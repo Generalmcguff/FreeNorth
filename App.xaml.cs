@@ -1,0 +1,151 @@
+using System;
+using System.IO;
+using System.Net.Http;
+using System.Threading;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Interop;
+using System.Windows.Threading;
+using FreeNorth.Interface;
+using FreeNorth.Nucleo;
+
+namespace FreeNorth;
+
+public partial class App : System.Windows.Application
+{
+    public const string AvisoDeJogo = "Jogo Aberto!, programa conectado e funcionando";
+
+    public bool IniciarNaBandeja { get; init; }
+    public bool Saindo { get; private set; }
+    public Config Config { get; private set; } = null!;
+    public Motor Motor { get; private set; } = null!;
+    public Bandeja Bandeja { get; private set; } = null!;
+    public Barra Barra { get; private set; } = null!;
+    private MainWindow? janela;
+
+    protected override async void OnStartup(StartupEventArgs e)
+    {
+        base.OnStartup(e);
+        ShutdownMode = ShutdownMode.OnExplicitShutdown;
+        DispatcherUnhandledException += AoFalhar;
+
+        Reversivel.RestaurarTudo();                       // sobra de uma queda anterior
+        MedidorFps.PararSessaoAntiga();
+        Atualizador.LimparSobras();
+        Config = Config.Carregar();
+        Temas.Aplicar(Config);
+
+        Abertura? abertura = null;
+        if (!IniciarNaBandeja)
+        {
+            abertura = new Abertura(Atualizador.Atual.ToString());
+            abertura.Show();
+            await abertura.MostrarLogo();
+            abertura.Procurando();
+
+            var procura = Atualizador.Procurar();
+            await Task.WhenAll(procura, Task.Delay(1200));   // tempo de ler o que está acontecendo
+            if (procura.Result is { } novidade && await Atualizar(novidade, abertura, false)) return;
+        }
+
+        Montar();
+        if (abertura is not null) await abertura.Sair();
+        if (!IniciarNaBandeja) Mostrar();
+        Motor.Iniciar();
+
+        // Abrindo junto com o Windows a procura é silenciosa e não atrapalha um jogo aberto.
+        if (IniciarNaBandeja)
+        {
+            await Task.Delay(TimeSpan.FromSeconds(15));
+            if (await Atualizador.Procurar() is { } nova && Motor.Ultimo.Jogo is null && !janela!.IsVisible)
+                await Atualizar(nova, null, true);
+        }
+    }
+
+    private void Montar()
+    {
+        Motor = new Motor(Config);
+        Bandeja = new Bandeja(Mostrar, () => Motor.Desfazer(), Sair);
+        janela = new MainWindow(this);
+        new WindowInteropHelper(janela).EnsureHandle();   // os atalhos valem mesmo com a janela escondida
+        Barra = new Barra(this);
+
+        Motor.Atualizado += foto => Dispatcher.BeginInvoke(() => janela.Receber(foto));
+        Motor.JogoAberto += jogo => Dispatcher.BeginInvoke(() =>
+        {
+            Barra.Escondida = false;
+            if (Config.Notificar) Bandeja.Avisar(AvisoDeJogo);
+            janela.Avisar($"{jogo.Nome} detectado");
+        });
+        Motor.JogoFechado += partida => Dispatcher.BeginInvoke(() => janela.AoFecharJogo(partida));
+
+        // Abrir o programa de novo traz a janela para a frente; o desinstalador pede para sair.
+        Ouvir(Program.NomeSinal, Mostrar);
+        Ouvir(Program.NomeSair, Sair);
+    }
+
+    private void Ouvir(string nome, Action acao)
+    {
+        var sinal = new EventWaitHandle(false, EventResetMode.AutoReset, nome);
+        ThreadPool.RegisterWaitForSingleObject(sinal, (_, _) => Dispatcher.BeginInvoke(acao), null, Timeout.Infinite, false);
+    }
+
+    // true = a versão nova vai abrir no lugar desta.
+    public async Task<bool> Atualizar(Novidade novidade, Abertura? abertura, bool naBandeja)
+    {
+        try
+        {
+            abertura?.Baixando(novidade.Versao.ToString());
+            await Atualizador.Baixar(novidade, new Progress<double>(v => abertura?.Progresso(v)));
+            abertura?.Dizer("Instalando e reiniciando...");
+            Motor?.Desfazer();
+            Atualizador.Aplicar(naBandeja);
+            Sair();
+            return true;
+        }
+        catch (Exception e) when (e is IOException or HttpRequestException or UnauthorizedAccessException or OperationCanceledException)
+        {
+            Registro.Anotar("Atualizar: " + e.Message);
+            abertura?.Dizer("Não deu para atualizar agora.");
+            if (abertura is not null) await Task.Delay(1500);
+            return false;
+        }
+    }
+
+    public void Mostrar()
+    {
+        if (janela is null) return;
+        janela.Show();
+        if (janela.WindowState == WindowState.Minimized) janela.WindowState = WindowState.Normal;
+        janela.Activate();
+    }
+
+    public void Sair()
+    {
+        if (Saindo) return;
+        Saindo = true;
+        janela?.Close();
+        Shutdown();
+    }
+
+    private void AoFalhar(object sender, DispatcherUnhandledExceptionEventArgs e)
+    {
+        Registro.Anotar(e.Exception.ToString());
+        Reversivel.RestaurarTudo();
+        e.Handled = true;
+        janela?.Avisar("Algo deu errado. Os detalhes estão em registro.txt");
+    }
+
+    protected override void OnSessionEnding(SessionEndingCancelEventArgs e)
+    {
+        Reversivel.RestaurarTudo();
+        base.OnSessionEnding(e);
+    }
+
+    protected override void OnExit(ExitEventArgs e)
+    {
+        Motor?.Dispose();
+        Bandeja?.Dispose();
+        base.OnExit(e);
+    }
+}

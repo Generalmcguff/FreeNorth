@@ -1,0 +1,171 @@
+using System;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using FreeNorth.Interface;
+using FreeNorth.Nucleo;
+
+namespace FreeNorth.Paginas;
+
+public sealed class PaginaJogos : Pagina
+{
+    private readonly WrapPanel ladrilhos = new() { Margin = new Thickness(-6, 12, -6, 0) };
+    private readonly StackPanel detalhe = new();
+    private readonly string grupo = Guid.NewGuid().ToString("N");
+    private string escolhido = "roblox";
+    private string? aberto;
+
+    public PaginaJogos(MainWindow janela) : base(janela, "Jogos", "Perfis prontos. O Free North reconhece o jogo quando ele abre.")
+    {
+        Conteudo.Children.Add(ladrilhos);
+        Conteudo.Children.Add(detalhe);
+    }
+
+    public override void AoMostrar() => Montar();
+
+    public override void AoAtualizar(Instantaneo foto)
+    {
+        if (aberto == foto.Jogo?.Id) return;
+        aberto = foto.Jogo?.Id;
+        Montar();
+    }
+
+    private void Montar()
+    {
+        var jogos = Catalogo.Todos(Config);
+        if (jogos.All(j => j.Id != escolhido)) escolhido = jogos[0].Id;
+
+        ladrilhos.Children.Clear();
+        foreach (var jogo in jogos)
+        {
+            var sigla = new Border
+            {
+                Width = 38, Height = 38, CornerRadius = new CornerRadius(11), HorizontalAlignment = HorizontalAlignment.Left,
+                Background = new SolidColorBrush(Temas.Cor(jogo.Cor)),
+                Child = new TextBlock
+                {
+                    Text = jogo.Sigla, Foreground = Brushes.White, FontWeight = FontWeights.Bold, FontSize = 12.5,
+                    HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
+                },
+            };
+            var nome = Ui.Texto(jogo.Nome, 12, negrito: true);
+            nome.Margin = new Thickness(0, 8, 0, 0);
+            nome.TextWrapping = TextWrapping.NoWrap;
+            nome.TextTrimming = TextTrimming.CharacterEllipsis;
+            var situacao = jogo.Id == aberto ? Ui.Texto("Aberto agora", 11, "Bom")
+                : Ui.Suave(Config.Perfil(jogo.Id).Ativo ? "Perfil ligado" : "Desligado", 11);
+
+            var ladrilho = new RadioButton
+            {
+                Width = 134, Height = 108, GroupName = grupo, IsChecked = jogo.Id == escolhido,
+                Content = Ui.Pilha(sigla, nome, situacao), ToolTip = jogo.Nome,
+            };
+            ladrilho.SetResourceReference(StyleProperty, "Ladrilho");
+            var atual = jogo;
+            ladrilho.Checked += (_, _) => { escolhido = atual.Id; Detalhar(atual); };
+            ladrilhos.Children.Add(ladrilho);
+        }
+
+        var novo = Ui.Botao("", Adicionar, principal: false);
+        var mais = Ui.Texto("+", 26, "TextoSuave");
+        var legenda = Ui.Texto("Adicionar jogo", 12);
+        mais.HorizontalAlignment = legenda.HorizontalAlignment = HorizontalAlignment.Center;
+        novo.Content = Ui.Pilha(mais, legenda);
+        System.Windows.Automation.AutomationProperties.SetName(novo, "Adicionar jogo");
+        novo.Padding = new Thickness(6);
+        novo.Width = 134;
+        novo.Height = 108;
+        novo.Margin = new Thickness(6);
+        ladrilhos.Children.Add(novo);
+
+        Detalhar(jogos.First(j => j.Id == escolhido));
+    }
+
+    private void Detalhar(Jogo jogo)
+    {
+        var perfil = Config.Perfil(jogo.Id);
+        void Mudar(Action<PerfilJogo> mudanca) => Config.MudarPerfil(jogo.Id, mudanca);
+
+        var opcoes = Ui.Pilha(
+            Ui.Titulo($"Perfil: {jogo.Nome}"),
+            Ui.Suave("Reconhecido por " + string.Join(", ", jogo.Executaveis), 11.5),
+            Ui.Linha("Otimizar este jogo", "Desligado, o Free North ignora o jogo.", Ui.Chave(perfil.Ativo, v => Mudar(p => p.Ativo = v))));
+
+        // 0 = segue o padrão geral; os outros são os modos na ordem da lista
+        var modos = Ui.Segmentos(new[] { "Padrão", "Não mexer", "Economia", "Congelar", "Fechar" },
+            perfil.Modo is { } m ? (int)m + 1 : 0,
+            i => Mudar(p => p.Modo = i == 0 ? null : (ModoFundo)(i - 1)));
+        modos.Margin = new Thickness(0, 6, 0, 0);
+        opcoes.Children.Add(new Border
+        {
+            Padding = new Thickness(0, 11, 0, 5),
+            Child = Ui.Pilha(Ui.Texto("Apps em segundo plano neste jogo", 13.5),
+                Ui.Suave("\"Padrão\" segue o que você escolheu na tela Otimizar.", 12), modos),
+        });
+
+        opcoes.Children.Add(Ui.Linha("Prioridade acima do normal", "O processador atende o jogo primeiro. Alguns anti-cheats não deixam.",
+            Ui.Chave(perfil.PrioridadeAlta, v => Mudar(p => p.PrioridadeAlta = v))));
+        opcoes.Children.Add(Ui.Linha("Plano de energia Alto desempenho", "Volta ao seu plano quando o jogo fecha.",
+            Ui.Chave(perfil.PlanoDesempenho, v => Mudar(p => p.PlanoDesempenho = v))));
+        opcoes.Children.Add(Ui.Linha("Placa de vídeo de alto desempenho", "Importa em notebooks com duas placas. Vale da próxima vez que o jogo abrir.",
+            Ui.Chave(perfil.GpuDesempenho, v => Mudar(p => p.GpuDesempenho = v))));
+        opcoes.Children.Add(Ui.Linha("Desligar otimizações de tela cheia", "Para testar: ajuda em alguns PCs e em outros não. Vale da próxima vez.",
+            Ui.Chave(perfil.SemTelaCheiaOtimizada, v => Mudar(p => p.SemTelaCheiaOtimizada = v)), separar: false));
+
+        if (jogo.Adicionado)
+        {
+            var remover = Ui.Botao("Remover este jogo", () =>
+            {
+                Config.Adicionados = Config.Adicionados.Where(a => "meu:" + a.Executavel.ToLowerInvariant() != jogo.Id).ToList();
+                Config.Salvar();
+                Montar();
+            }, principal: false);
+            remover.HorizontalAlignment = HorizontalAlignment.Left;
+            remover.Margin = new Thickness(0, 8, 0, 0);
+            opcoes.Children.Add(remover);
+        }
+
+        var dicas = Ui.Pilha(Ui.Titulo("Ajustes recomendados dentro do jogo"));
+        foreach (var dica in jogo.Dicas)
+        {
+            var linha = new DockPanel { Margin = new Thickness(0, 5, 0, 5) };
+            var icone = Ui.Icone("\uE76C", 11, "Destaque");
+            icone.Margin = new Thickness(0, 4, 10, 0);
+            icone.VerticalAlignment = VerticalAlignment.Top;
+            DockPanel.SetDock(icone, Dock.Left);
+            linha.Children.Add(icone);
+            linha.Children.Add(Ui.Texto(dica, 13));
+            dicas.Children.Add(linha);
+        }
+        var nota = Ui.Suave("O Free North não mexe nos arquivos do jogo: faça estes ajustes no menu dele. É daqui que vem o maior ganho de FPS.", 11.5);
+        nota.Margin = new Thickness(0, 8, 0, 0);
+        dicas.Children.Add(nota);
+
+        detalhe.Children.Clear();
+        detalhe.Children.Add(Ui.Cartao(dicas));
+        detalhe.Children.Add(Ui.Cartao(opcoes));
+    }
+
+    private void Adicionar()
+    {
+        var janela = new Microsoft.Win32.OpenFileDialog { Filter = "Programas (*.exe)|*.exe", Title = "Escolha o .exe do jogo" };
+        if (janela.ShowDialog() != true) return;
+
+        var caminho = janela.FileName;
+        var arquivo = Path.GetFileNameWithoutExtension(caminho);
+        if (Catalogo.Todos(Config).Any(j => j.CombinaNome(arquivo)))
+        {
+            Janela.Avisar("Este jogo já está na lista");
+            return;
+        }
+        var produto = FileVersionInfo.GetVersionInfo(caminho).ProductName;
+        var nome = string.IsNullOrWhiteSpace(produto) ? arquivo : produto.Trim();
+        Config.Adicionados = Config.Adicionados.Append(new JogoAdicionado { Nome = nome, Executavel = caminho }).ToList();
+        Config.Salvar();
+        escolhido = "meu:" + caminho.ToLowerInvariant();
+        Montar();
+    }
+}

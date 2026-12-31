@@ -1,0 +1,78 @@
+<Window x:Class="FreeNorth.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Free North" Width="1120" Height="720" MinWidth="980" MinHeight="640"
+        WindowStartupLocation="CenterScreen"
+        Background="#070B18" Foreground="{DynamicResource Texto}"
+        FontFamily="Segoe UI" FontSize="14"
+        UseLayoutRounding="True" TextOptions.TextFormattingMode="Display"
+        StateChanged="AoMudarEstado">
+
+  <WindowChrome.WindowChrome>
+    <WindowChrome CaptionHeight="44" ResizeBorderThickness="6" GlassFrameThickness="0,0,0,1"
+                  CornerRadius="0" UseAeroCaptionButtons="False" />
+  </WindowChrome.WindowChrome>
+
+  <Grid x:Name="Raiz">
+    <Grid>
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="218" />
+        <ColumnDefinition />
+      </Grid.ColumnDefinitions>
+
+      <Border Background="{DynamicResource Lateral}" BorderBrush="{DynamicResource Borda}" BorderThickness="0,0,1,0">
+        <DockPanel>
+          <StackPanel x:Name="Marca" DockPanel.Dock="Top" Orientation="Horizontal" Margin="18,20,0,26">
+            <TextBlock Text="Free North" Margin="12,0,0,0" FontSize="17" FontWeight="SemiBold" VerticalAlignment="Center" />
+          </StackPanel>
+
+          <Border DockPanel.Dock="Bottom" Margin="12,0,12,14" Padding="12,10" CornerRadius="11"
+                  Background="{DynamicResource Realce}">
+            <StackPanel Orientation="Horizontal">
+              <Ellipse x:Name="StatusPonto" Width="8" Height="8" Fill="{DynamicResource Destaque}" VerticalAlignment="Center" />
+              <TextBlock x:Name="StatusTexto" Text="Monitorando" Margin="10,0,0,0" FontSize="12" MaxWidth="150"
+                         TextTrimming="CharacterEllipsis" />
+            </StackPanel>
+          </Border>
+
+          <StackPanel x:Name="Menu" />
+        </DockPanel>
+      </Border>
+
+      <Grid Grid.Column="1">
+        <Grid.RowDefinitions>
+          <RowDefinition Height="44" />
+          <RowDefinition />
+        </Grid.RowDefinitions>
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
+          <Button Style="{StaticResource BotaoJanela}" Content="&#xE921;" Click="Minimizar" ToolTip="Minimizar" />
+          <Button x:Name="BotaoMaximizar" Style="{StaticResource BotaoJanela}" Content="&#xE922;" Click="Maximizar" ToolTip="Maximizar" />
+          <Button Style="{StaticResource BotaoJanela}" Tag="{StaticResource Perigo}" Content="&#xE8BB;" Click="Fechar" ToolTip="Fechar" />
+        </StackPanel>
+        <ContentControl x:Name="Area" Grid.Row="1" Focusable="False" IsTabStop="False" />
+      </Grid>
+    </Grid>
+
+    <!-- Aviso rápido no canto -->
+    <Border x:Name="Balao" Visibility="Collapsed" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,24,20"
+            Padding="16,11" CornerRadius="12" Background="{DynamicResource Caixa}" BorderBrush="{DynamicResource BordaVidro}"
+            BorderThickness="1">
+      <TextBlock x:Name="BalaoTexto" FontSize="13" />
+    </Border>
+
+    <!-- Pergunta de confirmação -->
+    <Grid x:Name="Veu" Visibility="Collapsed" Background="#C0040710">
+      <Border Width="440" HorizontalAlignment="Center" VerticalAlignment="Center" Padding="24" CornerRadius="18"
+              Background="{DynamicResource Caixa}" BorderBrush="{DynamicResource BordaVidro}" BorderThickness="1">
+        <StackPanel>
+          <TextBlock x:Name="VeuTitulo" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap" />
+          <TextBlock x:Name="VeuTexto" Margin="0,10,0,22" TextWrapping="Wrap" Foreground="{DynamicResource TextoSuave}" />
+          <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+            <Button Style="{StaticResource BotaoSuave}" Content="Cancelar" Click="Cancelar" />
+            <Button x:Name="VeuSim" Style="{StaticResource Botao}" Margin="10,0,0,0" Click="Aceitar" />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+    </Grid>
+  </Grid>
+</Window>

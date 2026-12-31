@@ -1,0 +1,27 @@
+# Ao enviar uma etiqueta v1.2.3, o GitHub compila e publica a versao.
+name: Publicar versao
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  publicar:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Compilar o programa e o instalador
+        shell: pwsh
+        run: |
+          $versao = "$env:GITHUB_REF_NAME".TrimStart('v')
+          dotnet publish FreeNorth.csproj -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -p:DebugType=none "-p:Version=$versao" -o saida
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          ./Instalador/compilar.ps1 -Saida saida
+      - name: Publicar
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create $env:GITHUB_REF_NAME saida/FreeNorth.exe saida/FreeNorthSetup.exe --title "Free North $env:GITHUB_REF_NAME" --generate-notes

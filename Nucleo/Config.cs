@@ -1,0 +1,138 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
+namespace FreeNorth.Nucleo;
+
+public enum ModoFundo { NaoMexer, Economia, Congelar, Fechar }
+
+public sealed class PerfilJogo
+{
+    public bool Ativo { get; set; } = true;
+    public ModoFundo? Modo { get; set; }          // null = usa o padrão geral
+    public bool PrioridadeAlta { get; set; } = true;
+    public bool PlanoDesempenho { get; set; } = true;
+    public bool GpuDesempenho { get; set; } = true;
+    public bool SemTelaCheiaOtimizada { get; set; }
+}
+
+public sealed class JogoAdicionado
+{
+    public string Nome { get; set; } = "";
+    public string Executavel { get; set; } = "";
+}
+
+public sealed class Config
+{
+    private readonly object trava = new();
+
+    public ModoFundo Fundo { get; set; } = ModoFundo.NaoMexer;
+    public bool DescongelarAoSair { get; set; } = true;
+    public bool ManterVoz { get; set; } = true;
+    public bool ManterMusica { get; set; } = true;
+    public bool ManterNavegador { get; set; }
+    public List<string> NuncaMexer { get; set; } = new();
+    public bool Notificar { get; set; } = true;
+    public bool FecharParaBandeja { get; set; } = true;
+    public bool JaAvisouBandeja { get; set; }
+    public string Tema { get; set; } = "liquid";
+    public string Destaque { get; set; } = "#5B8CFF";
+    public bool Animacoes { get; set; } = true;
+    public bool BarraNoJogo { get; set; } = true;
+    public Dictionary<string, PerfilJogo> Perfis { get; set; } = new();
+    public List<JogoAdicionado> Adicionados { get; set; } = new();
+    public Dictionary<string, int?> CapturaAnterior { get; set; } = new();
+    public List<string> GpuAplicada { get; set; } = new();
+    public List<string> TelaCheiaAplicada { get; set; } = new();
+
+    public PerfilJogo Perfil(string jogoId)
+    {
+        lock (trava) return Perfis.TryGetValue(jogoId, out var perfil) ? perfil : new PerfilJogo();
+    }
+
+    public void MudarPerfil(string jogoId, Action<PerfilJogo> mudar)
+    {
+        lock (trava)
+        {
+            if (!Perfis.TryGetValue(jogoId, out var perfil)) Perfis[jogoId] = perfil = new PerfilJogo();
+            mudar(perfil);
+        }
+        Salvar();
+    }
+
+    public void Salvar()
+    {
+        lock (trava) Gravar("config.json", this);
+    }
+
+    public static Config Carregar() => Ler<Config>("config.json");
+
+    // ---- arquivos ----
+
+    private static readonly object TravaArquivo = new();
+    private static readonly JsonSerializerOptions Opcoes = new()
+    {
+        WriteIndented = true,
+        Converters = { new JsonStringEnumConverter() },
+    };
+
+    public static string Pasta { get; private set; } = "";
+
+    public static void DefinirPasta(string pasta)
+    {
+        Pasta = pasta;
+        Directory.CreateDirectory(pasta);
+    }
+
+    public static T Ler<T>(string nome) where T : new()
+    {
+        try
+        {
+            var caminho = Path.Combine(Pasta, nome);
+            if (File.Exists(caminho))
+                return JsonSerializer.Deserialize<T>(File.ReadAllText(caminho), Opcoes) ?? new T();
+        }
+        catch (Exception e) when (e is IOException or JsonException or UnauthorizedAccessException)
+        {
+            Registro.Anotar($"Ler {nome}: {e.Message}");
+        }
+        return new T();
+    }
+
+    public static void Gravar<T>(string nome, T valor)
+    {
+        try
+        {
+            lock (TravaArquivo)
+            {
+                var caminho = Path.Combine(Pasta, nome);
+                var temporario = caminho + ".tmp";
+                File.WriteAllText(temporario, JsonSerializer.Serialize(valor, Opcoes));
+                File.Move(temporario, caminho, true);
+            }
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            Registro.Anotar($"Gravar {nome}: {e.Message}");
+        }
+    }
+}
+
+public static class Registro
+{
+    public static void Anotar(string texto)
+    {
+        try
+        {
+            var caminho = Path.Combine(Config.Pasta, "registro.txt");
+            if (File.Exists(caminho) && new FileInfo(caminho).Length > 200_000) File.Delete(caminho);
+            File.AppendAllText(caminho, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss}  {texto}{Environment.NewLine}");
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            // sem registro não há o que fazer
+        }
+    }
+}

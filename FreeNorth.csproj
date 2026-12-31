@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <AssemblyName>FreeNorth</AssemblyName>
+    <RootNamespace>FreeNorth</RootNamespace>
+    <AssemblyTitle>Free North</AssemblyTitle>
+    <Product>Free North</Product>
+    <Version>1.1.0</Version>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>FreeNorth.ico</ApplicationIcon>
+    <StartupObject>FreeNorth.Program</StartupObject>
+    <NoWarn>WFO0003</NoWarn>
+    <!-- -p:Autoteste=sim liga os testes de linha de comando; a versão normal não os leva -->
+    <DefineConstants Condition="'$(Autoteste)'=='sim'">$(DefineConstants);AUTOTESTE</DefineConstants>
+  </PropertyGroup>
+  <!-- O instalador é compilado à parte (Instalador\compilar.ps1) -->
+  <ItemGroup>
+    <Compile Remove="Instalador\**\*.cs" />
+  </ItemGroup>
+</Project>

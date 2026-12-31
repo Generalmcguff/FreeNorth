@@ -1,0 +1,194 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Linq;
+using System.Runtime.InteropServices;
+
+namespace FreeNorth.Nucleo;
+
+public sealed record Congelado(int Pid, long Criado, string Nome);
+public sealed record Rebaixado(int Pid, long Criado, uint Prioridade);
+
+public sealed class EstadoTemporario
+{
+    public List<Congelado> Congelados { get; set; } = new();
+    public List<Rebaixado> Rebaixados { get; set; } = new();
+    public string? PlanoAnterior { get; set; }
+}
+
+// Tudo que é temporário passa por aqui e fica anotado em disco antes de ser feito,
+// para poder ser desfeito mesmo depois de uma queda.
+public static class Reversivel
+{
+    private const string Arquivo = "estado.json";
+    private const uint Normal = 0x20, AcimaDoNormal = 0x8000, Alta = 0x80, AbaixoDoNormal = 0x4000;
+
+    private static readonly object Trava = new();
+    private static EstadoTemporario? estado;
+
+    private static EstadoTemporario Estado => estado ??= Config.Ler<EstadoTemporario>(Arquivo);
+    private static void Gravar() => Config.Gravar(Arquivo, Estado);
+
+    public static int QuantosCongelados { get { lock (Trava) return Estado.Congelados.Count; } }
+    public static int QuantosRebaixados { get { lock (Trava) return Estado.Rebaixados.Count; } }
+    public static bool EstaCongelado(int pid) { lock (Trava) return Estado.Congelados.Any(c => c.Pid == pid); }
+
+    // Só devolve a alça se o PID ainda for o mesmo processo (o Windows reaproveita números).
+    private static IntPtr Abrir(int pid, long criado, uint acesso)
+    {
+        var alca = Nativo.OpenProcess(acesso | Nativo.PROCESS_QUERY_LIMITED_INFORMATION, false, pid);
+        if (alca == IntPtr.Zero) return alca;
+        if (Nativo.GetProcessTimes(alca, out var real, out _, out _, out _) && real == criado) return alca;
+        Nativo.CloseHandle(alca);
+        return IntPtr.Zero;
+    }
+
+    public static int Congelar(IEnumerable<Proc> alvos)
+    {
+        lock (Trava)
+        {
+            var ja = Estado.Congelados.Select(c => (c.Pid, c.Criado)).ToHashSet();
+            var novos = alvos.Where(a => a.Criado != 0 && !ja.Contains((a.Id, a.Criado))).ToList();
+            if (novos.Count == 0) return 0;
+
+            Guardiao.Garantir();
+            Estado.Congelados.AddRange(novos.Select(a => new Congelado(a.Id, a.Criado, a.Nome)));
+            Gravar();
+
+            var feitos = 0;
+            foreach (var alvo in novos)
+            {
+                var alca = Abrir(alvo.Id, alvo.Criado, Nativo.PROCESS_SUSPEND_RESUME);
+                if (alca != IntPtr.Zero && Nativo.NtSuspendProcess(alca) == 0) feitos++;
+                else Estado.Congelados.RemoveAll(c => c.Pid == alvo.Id && c.Criado == alvo.Criado);
+                if (alca != IntPtr.Zero) Nativo.CloseHandle(alca);
+            }
+            Gravar();
+            return feitos;
+        }
+    }
+
+    // Modo economia: o app continua funcionando, mas fica atrás do jogo na fila do processador.
+    public static int Rebaixar(IEnumerable<Proc> alvos)
+    {
+        lock (Trava)
+        {
+            var ja = Estado.Rebaixados.Select(c => (c.Pid, c.Criado)).ToHashSet();
+            var feitos = 0;
+            foreach (var alvo in alvos.Where(a => a.Criado != 0 && !ja.Contains((a.Id, a.Criado))))
+            {
+                var alca = Abrir(alvo.Id, alvo.Criado, Nativo.PROCESS_SET_INFORMATION);
+                if (alca == IntPtr.Zero) continue;
+                var antes = Nativo.GetPriorityClass(alca);
+                if (antes is Normal or AcimaDoNormal or Alta)
+                {
+                    Guardiao.Garantir();
+                    Estado.Rebaixados.Add(new Rebaixado(alvo.Id, alvo.Criado, antes));
+                    Gravar();
+                    Nativo.SetPriorityClass(alca, AbaixoDoNormal);
+                    Economia(alca, true);
+                    feitos++;
+                }
+                Nativo.CloseHandle(alca);
+            }
+            return feitos;
+        }
+    }
+
+    private static void Economia(IntPtr alca, bool ligar)
+    {
+        var info = new Nativo.PowerThrottling { Version = 1, ControlMask = ligar ? 1u : 0u, StateMask = ligar ? 1u : 0u };
+        Nativo.SetProcessInformation(alca, 4 /* ProcessPowerThrottling */, ref info, Marshal.SizeOf<Nativo.PowerThrottling>());
+    }
+
+    public static void Descongelar()
+    {
+        lock (Trava)
+        {
+            if (Estado.Congelados.Count == 0 && Estado.Rebaixados.Count == 0) return;
+            foreach (var c in Estado.Congelados)
+            {
+                var alca = Abrir(c.Pid, c.Criado, Nativo.PROCESS_SUSPEND_RESUME);
+                if (alca == IntPtr.Zero) continue;
+                Nativo.NtResumeProcess(alca);
+                Nativo.CloseHandle(alca);
+            }
+            foreach (var r in Estado.Rebaixados)
+            {
+                var alca = Abrir(r.Pid, r.Criado, Nativo.PROCESS_SET_INFORMATION);
+                if (alca == IntPtr.Zero) continue;
+                Nativo.SetPriorityClass(alca, r.Prioridade);
+                Economia(alca, false);
+                Nativo.CloseHandle(alca);
+            }
+            Estado.Congelados.Clear();
+            Estado.Rebaixados.Clear();
+            Gravar();
+        }
+    }
+
+    public static bool PlanoAlto()
+    {
+        lock (Trava)
+        {
+            if (!Energia.Ativo(out var atual)) return false;
+            if (atual == Energia.AltoDesempenho) return true;
+            Guardiao.Garantir();
+            Estado.PlanoAnterior ??= atual.ToString();
+            Gravar();
+            if (Energia.Ativar(Energia.AltoDesempenho)) return true;
+            Estado.PlanoAnterior = null;
+            Gravar();
+            return false;
+        }
+    }
+
+    public static void RestaurarPlano()
+    {
+        lock (Trava)
+        {
+            if (Estado.PlanoAnterior is null) return;
+            if (Guid.TryParse(Estado.PlanoAnterior, out var plano)) Energia.Ativar(plano);
+            Estado.PlanoAnterior = null;
+            Gravar();
+        }
+    }
+
+    // Solta os apps primeiro: mudar o plano com apps parados pode deixar avisos presos.
+    public static void RestaurarTudo()
+    {
+        Descongelar();
+        RestaurarPlano();
+    }
+}
+
+public static class Guardiao
+{
+    private static Process? filho;
+
+    public static void Garantir()
+    {
+        if (filho is { HasExited: false }) return;
+        var inicio = new ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false, CreateNoWindow = true };
+        inicio.ArgumentList.Add("--guardiao");
+        inicio.ArgumentList.Add(Environment.ProcessId.ToString());
+        inicio.ArgumentList.Add("--dados");
+        inicio.ArgumentList.Add(Config.Pasta);
+        filho = Process.Start(inicio);
+    }
+
+    public static void Vigiar(int pai)
+    {
+        try
+        {
+            using var processo = Process.GetProcessById(pai);
+            processo.WaitForExit();
+        }
+        catch (Exception e) when (e is ArgumentException or InvalidOperationException)
+        {
+            // o pai já tinha saído
+        }
+        Reversivel.RestaurarTudo();
+        MedidorFps.PararSessaoAntiga();
+    }
+}
