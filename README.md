@@ -23,5 +23,5 @@ dotnet build -c Release
 Lançar uma versão nova (o GitHub compila e publica sozinho):
 
 ```powershell
-.\publicar.ps1 1.2.0
+powershell -ExecutionPolicy Bypass -File .\publicar.ps1 1.2.0
 ```
