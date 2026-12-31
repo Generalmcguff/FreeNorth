@@ -10,7 +10,7 @@
     <RootNamespace>FreeNorth</RootNamespace>
     <AssemblyTitle>Free North</AssemblyTitle>
     <Product>Free North</Product>
-    <Version>1.1.0</Version>
+    <Version>1.2.0</Version>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>FreeNorth.ico</ApplicationIcon>
     <StartupObject>FreeNorth.Program</StartupObject>
@@ -18,6 +18,9 @@
     <!-- -p:Autoteste=sim liga os testes de linha de comando; a versão normal não os leva -->
     <DefineConstants Condition="'$(Autoteste)'=='sim'">$(DefineConstants);AUTOTESTE</DefineConstants>
   </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="NOVIDADES.md" LogicalName="NOVIDADES.md" />
+  </ItemGroup>
   <!-- O instalador é compilado à parte (Instalador\compilar.ps1) -->
   <ItemGroup>
     <Compile Remove="Instalador\**\*.cs" />

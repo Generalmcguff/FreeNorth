@@ -45,10 +45,15 @@ public partial class MainWindow : Window
         Item("analises", "\uE9D2", "Análises", () => new PaginaAnalises(this));
         Item("apps", "\uE71D", "Aplicativos", () => new PaginaApps(this));
         Item("temas", "\uE790", "Temas", () => new PaginaTemas(this));
+        Item("novidades", "\uE789", "Novidades", () => new PaginaNovidades(this));
         Item("ajustes", "\uE713", "Ajustes", () => new PaginaAjustes(this));
 
         sumirBalao.Tick += (_, _) => { sumirBalao.Stop(); Balao.Visibility = Visibility.Collapsed; };
-        IsVisibleChanged += (_, _) => AtualizarVisibilidade();
+        IsVisibleChanged += (_, _) =>
+        {
+            AtualizarVisibilidade();
+            if (IsVisible) MostrarNovidades();
+        };
 
         AtualizarTema();
         Ir("painel");
@@ -128,7 +133,58 @@ public partial class MainWindow : Window
         sumirBalao.Start();
     }
 
-    public void Confirmar(string titulo, string texto, string botao, Action sim, Action? nao = null)
+    // Na primeira vez que a janela aparece numa versão nova.
+    private void MostrarNovidades()
+    {
+        var versao = Atualizador.Atual.ToString();
+        if (app.Config.VersaoVista == versao) return;
+        var novas = Mudancas.Desde(app.Config.VersaoVista);
+        if (novas.Count == 0)
+        {
+            MarcarNovidadesVistas();
+            return;
+        }
+
+        NovidadesTopo.Children.Clear();
+        NovidadesLista.Children.Clear();
+
+        var marca = Ui.Logo(52);
+        marca.HorizontalAlignment = HorizontalAlignment.Left;
+        marca.Margin = new Thickness(0, 0, 0, 10);
+        NovidadesTopo.Children.Add(marca);
+        NovidadesTopo.Children.Add(Ui.Texto($"Free North {versao}", 22, negrito: true));
+        NovidadesTopo.Children.Add(Ui.Suave(
+            app.Config.VersaoVista.Length > 0
+                ? $"Atualizado da {app.Config.VersaoVista} para a {versao}. Veja o que entrou:"
+                : "Veja o que entrou de novo nesta versão:", 13));
+
+        foreach (var edicao in novas)
+        {
+            // Quem pulou versões vê cada uma com seu título.
+            if (novas.Count > 1)
+            {
+                var titulo = Ui.Texto($"Versão {edicao.Numero}", 14, negrito: true);
+                titulo.Margin = new Thickness(0, 14, 0, 0);
+                NovidadesLista.Children.Add(titulo);
+            }
+            NovidadesLista.Children.Add(Ui.Lista(edicao.Itens));
+        }
+        VeuNovidades.Visibility = Visibility.Visible;
+    }
+
+    private void FecharNovidades(object sender, RoutedEventArgs e)
+    {
+        VeuNovidades.Visibility = Visibility.Collapsed;
+        MarcarNovidadesVistas();
+    }
+
+    private void MarcarNovidadesVistas()
+    {
+        app.Config.VersaoVista = Atualizador.Atual.ToString();
+        app.Config.Salvar();
+    }
+
+    public void Confirmar(string titulo,string texto, string botao, Action sim, Action? nao = null)
     {
         VeuTitulo.Text = titulo;
         VeuTexto.Text = texto;

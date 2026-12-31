@@ -6,6 +6,11 @@ param(
 $ErrorActionPreference = 'Stop'
 if ($Versao -notmatch '^\d+\.\d+\.\d+$') { throw 'Use o formato 1.2.0' }
 Set-Location $PSScriptRoot
+# Sem o texto das novidades a versao nao sai: e o que o programa mostra depois de atualizar.
+$novidades = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'NOVIDADES.md'))
+if ($novidades -notmatch "(?m)^## $([regex]::Escape($Versao))(\s|$)") {
+    throw "Escreva primeiro o que mudou em NOVIDADES.md, num bloco '## $Versao - data'."
+}
 $git = 'git'
 if (-not (Get-Command git -ErrorAction SilentlyContinue)) { $git = 'C:\Program Files\Git\cmd\git.exe' }
 

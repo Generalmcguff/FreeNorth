@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -135,6 +136,24 @@ public static class Ui
         grade.Children.Add(trilho);
         grade.Children.Add(cheio);
         return grade;
+    }
+
+    // Lista com marcadores; o texto longo quebra alinhado.
+    public static StackPanel Lista(IEnumerable<string> itens)
+    {
+        var lista = new StackPanel();
+        foreach (var item in itens)
+        {
+            var linha = new DockPanel { Margin = new Thickness(0, 7, 0, 0) };
+            var ponto = Ponto("Destaque", 6);
+            ponto.VerticalAlignment = VerticalAlignment.Top;
+            ponto.Margin = new Thickness(1, 7, 11, 0);
+            DockPanel.SetDock(ponto, Dock.Left);
+            linha.Children.Add(ponto);
+            linha.Children.Add(Texto(item, 13));
+            lista.Children.Add(linha);
+        }
+        return lista;
     }
 
     // Colunas de tabela: a primeira estica, as outras têm largura fixa.

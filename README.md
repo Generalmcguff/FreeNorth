@@ -20,7 +20,7 @@ Como o executável não tem assinatura digital paga, o Windows pode mostrar "O W
 dotnet build -c Release
 ```
 
-Lançar uma versão nova (o GitHub compila e publica sozinho):
+Lançar uma versão nova: escreva o que mudou em [NOVIDADES.md](NOVIDADES.md) e rode (o GitHub compila e publica sozinho):
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\publicar.ps1 1.2.0

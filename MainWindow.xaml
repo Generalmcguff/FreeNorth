@@ -53,6 +53,21 @@
       </Grid>
     </Grid>
 
+    <!-- O que entrou de novo, mostrado uma vez depois de atualizar -->
+    <Grid x:Name="VeuNovidades" Visibility="Collapsed" Background="#C0040710">
+      <Border Width="500" MaxHeight="560" Margin="0,30" HorizontalAlignment="Center" VerticalAlignment="Center" Padding="26,24"
+              CornerRadius="18" Background="{DynamicResource Caixa}" BorderBrush="{DynamicResource BordaVidro}" BorderThickness="1">
+        <DockPanel>
+          <StackPanel x:Name="NovidadesTopo" DockPanel.Dock="Top" Margin="0,0,0,8" />
+          <Button DockPanel.Dock="Bottom" Style="{StaticResource Botao}" Content="Entendi" Click="FecharNovidades"
+                  HorizontalAlignment="Right" Margin="0,20,0,0" AutomationProperties.AutomationId="Novidades_fechar" />
+          <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+            <StackPanel x:Name="NovidadesLista" Margin="0,0,6,0" />
+          </ScrollViewer>
+        </DockPanel>
+      </Border>
+    </Grid>
+
     <!-- Aviso rápido no canto -->
     <Border x:Name="Balao" Visibility="Collapsed" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,24,20"
             Padding="16,11" CornerRadius="12" Background="{DynamicResource Caixa}" BorderBrush="{DynamicResource BordaVidro}"

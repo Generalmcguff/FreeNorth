@@ -24,4 +24,13 @@ jobs:
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create $env:GITHUB_REF_NAME saida/FreeNorth.exe saida/FreeNorthSetup.exe --title "Free North $env:GITHUB_REF_NAME" --generate-notes
+        run: |
+          # A descricao da versao e o bloco dela no NOVIDADES.md.
+          $versao = [regex]::Escape("$env:GITHUB_REF_NAME".TrimStart('v'))
+          $dentro = $false
+          $notas = foreach ($linha in Get-Content NOVIDADES.md -Encoding utf8) {
+            if ($linha -match '^## ') { $dentro = $linha -match "^## $versao(\s|$)"; continue }
+            if ($dentro) { $linha }
+          }
+          Set-Content saida/notas.md $notas -Encoding utf8
+          gh release create $env:GITHUB_REF_NAME saida/FreeNorth.exe saida/FreeNorthSetup.exe --title "Free North $env:GITHUB_REF_NAME" --notes-file saida/notas.md
