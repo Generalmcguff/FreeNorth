@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Threading;
+using System.Windows;
 using FreeNorth.Nucleo;
 
 namespace FreeNorth;
@@ -31,6 +32,20 @@ public static class Program
             return 0;
         }
 
+        var pedirPermissao = !Elevacao.Sou;
+#if AUTOTESTE
+        // Os testes de tela rodam sem administrador; o --teste-admin passa pelo pedido de verdade.
+        if (args.Contains("--sem-admin") || (args.Length >= 1 && args[0].StartsWith("--teste") && args[0] != "--teste-admin"))
+            pedirPermissao = false;
+#endif
+        if (pedirPermissao)
+        {
+            if (!args.Contains(Elevacao.JaPediu) && Elevacao.Relancar(args)) return 0;
+            if (!args.Contains("--bandeja"))
+                MessageBox.Show("O Free North precisa da permissão de administrador para abrir.", "Free North");
+            return 1;
+        }
+
         if (args.Contains("--desinstalar")) return Desinstalar.Rodar();
 
 #if AUTOTESTE
@@ -51,7 +66,11 @@ public static class Program
             }
         }
 
-        using var unica = new Mutex(true, "FreeNorth.Instancia", out var primeira);
+        var nomeUnico = "FreeNorth.Instancia";
+#if AUTOTESTE
+        if (args.Contains("--sem-admin")) nomeUnico += ".Teste";      // abre ao lado do instalado
+#endif
+        using var unica = new Mutex(true, nomeUnico, out var primeira);
         if (!primeira)
         {
             if (EventWaitHandle.TryOpenExisting(NomeSinal, out var sinal))
@@ -61,6 +80,9 @@ public static class Program
             }
             return 0;
         }
+
+        // Instalado pela versão antiga na pasta do usuário: muda para Arquivos de Programas.
+        if (Instalacao.NaPastaAntiga && Instalacao.MudarEReabrir(args)) return 0;
 
         var app = new App { IniciarNaBandeja = args.Contains("--bandeja") };
         app.InitializeComponent();

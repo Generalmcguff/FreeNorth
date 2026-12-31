@@ -162,10 +162,11 @@ public sealed class Barra : Window
 
         var quadros = app.Motor.Fps;
         fps.Text = quadros is { } q ? $"{q:0}" : "—";
-        fps.ToolTip = app.Motor.EstadoFps == EstadoFps.SemPermissao ? "Ative o medidor de FPS em Ajustes" : null;
+        fps.ToolTip = app.Motor.EstadoFps is EstadoFps.SemPermissao or EstadoFps.Falhou ? "O medidor de FPS não ligou" : null;
 
         var parados = Reversivel.QuantosCongelados;
-        congelar.Content = parados > 0 ? $"Congelados {parados}" : "Congelar";
+        var liberada = app.Motor.MemoriaLiberada;
+        congelar.Content = parados == 0 ? "Congelar" : liberada > 0.05 ? $"+{liberada:0.0} GB livres" : $"Congelados {parados}";
         congelar.IsEnabled = parados == 0;
 
         MedirPing();

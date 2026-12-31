@@ -257,24 +257,36 @@ public static class Limpeza
     }
 }
 
+// Abre junto com o Windows. Como o programa roda como administrador, o pedido de permissão
+// também aparece nessa hora.
 public static class AutoInicio
 {
     private const string Chave = @"Software\Microsoft\Windows\CurrentVersion\Run";
+    public static string Nome = "FreeNorth";      // os testes usam outro nome
 
     public static bool Ligado
     {
         get
         {
             using var k = Registry.CurrentUser.OpenSubKey(Chave);
-            return k?.GetValue("FreeNorth") is string;
+            return k?.GetValue(Nome) is string;
         }
     }
 
     public static void Definir(bool ligar)
     {
+        if (ligar) Apontar(Environment.ProcessPath!);
+        else
+        {
+            using var k = Registry.CurrentUser.CreateSubKey(Chave);
+            k.DeleteValue(Nome, false);
+        }
+    }
+
+    public static void Apontar(string executavel)
+    {
         using var k = Registry.CurrentUser.CreateSubKey(Chave);
-        if (ligar) k.SetValue("FreeNorth", $"\"{Environment.ProcessPath}\" --bandeja");
-        else k.DeleteValue("FreeNorth", false);
+        k.SetValue(Nome, $"\"{executavel}\" --bandeja");
     }
 }
 

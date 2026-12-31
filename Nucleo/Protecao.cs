@@ -95,6 +95,8 @@ public static class Protecao
         if (config.ManterVoz && Voz.Contains(p.Nome)) return "Voz";
         if (config.ManterMusica && Musica.Contains(p.Nome)) return "Música";
         if (config.ManterNavegador && Navegadores.Contains(p.Nome)) return "Navegador";
+        // O Free North roda como administrador, mas só mexe em apps comuns.
+        if (!Elevacao.AppComum(p.Id)) return "Administrador";
         return null;
     }
 

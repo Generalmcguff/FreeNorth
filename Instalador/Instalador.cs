@@ -40,8 +40,9 @@ namespace FreeNorthInstalador
         private readonly Panel cheio = new Panel();
         private readonly Button fechar = new Button();
 
+        // Arquivos de Programas: o Free North roda como administrador, então o exe fica protegido.
         private static readonly string Pasta = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "FreeNorth");
+            Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "FreeNorth");
 
         public Janela()
         {
@@ -271,7 +272,9 @@ namespace FreeNorthInstalador
 
         private static void Registrar(string destino, string versao)
         {
-            using (var chave = Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\FreeNorth"))
+            const string lista = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\FreeNorth";
+            Registry.CurrentUser.DeleteSubKeyTree(lista, false);       // a entrada das versões antigas
+            using (var chave = Registry.LocalMachine.CreateSubKey(lista))
             {
                 chave.SetValue("DisplayName", "Free North");
                 chave.SetValue("DisplayVersion", versao);

@@ -10,8 +10,6 @@ namespace FreeNorth.Paginas;
 
 public sealed class PaginaAjustes : Pagina
 {
-    private static bool pediuFps;
-
     public PaginaAjustes(MainWindow janela) : base(janela, "Ajustes", "Comportamento do programa") { }
 
     public override void AoMostrar()
@@ -32,14 +30,13 @@ public sealed class PaginaAjustes : Pagina
                 Ui.Chave(Config.BarraNoJogo, v => { Config.BarraNoJogo = v; Config.Salvar(); })),
             Ui.Linha("Ver como ela é", "Aparece por 8 segundos.",
                 Ui.Botao("Ver", () => Aplicativo.Barra.Previa(8), principal: false)),
-            MedidorDeFps(),
             Ui.Linha("Atalhos", "Ctrl+Alt+F9 esconde ou mostra  ·  Ctrl+Alt+F10 congela  ·  Ctrl+Alt+F11 descongela. Úteis quando o jogo prende o mouse."),
             Ui.Linha("Não apareceu no jogo?", "Use o modo \"tela cheia em janela\" (sem bordas). Em tela cheia exclusiva o Windows não desenha nada por cima. O ping é até a internet (1.1.1.1), não até o servidor do jogo.",
                 separar: false))));
 
         Conteudo.Children.Add(Ui.Cartao(Ui.Pilha(
             Ui.Titulo("Funcionamento"),
-            Ui.Linha("Iniciar com o Windows", "Abre escondido, perto do relógio.", Ui.Chave(AutoInicio.Ligado, AutoInicio.Definir)),
+            Ui.Linha("Iniciar com o Windows", "Abre escondido, perto do relógio. O Windows pede a permissão de administrador nessa hora.",Ui.Chave(AutoInicio.Ligado, AutoInicio.Definir)),
             Ui.Linha("Fechar manda para a bandeja", "O programa precisa estar rodando para reconhecer os jogos.",
                 Ui.Chave(Config.FecharParaBandeja, v => { Config.FecharParaBandeja = v; Config.Salvar(); })),
             Ui.Linha("Atalho de emergência: Ctrl + Alt + F11",
@@ -58,24 +55,6 @@ public sealed class PaginaAjustes : Pagina
         marca.Margin = new Thickness(0, 0, 0, 8);
         sobre.Children.Insert(1, marca);
         Conteudo.Children.Add(Ui.Cartao(sobre));
-    }
-
-    private FrameworkElement MedidorDeFps()
-    {
-        if (PermissaoFps.NoGrupo)
-            return Ui.Linha("Medidor de FPS", "Pronto para medir.", Ui.Selo("Ativo", "Bom"));
-        if (pediuFps)
-            return Ui.Linha("Medidor de FPS", "Permissão dada. Saia da sua conta do Windows e entre de novo (ou reinicie) para valer.",
-                Ui.Selo("Falta reiniciar", "Aviso"));
-
-        return Ui.Linha("Medidor de FPS",
-            "O Windows só deixa medir quem está no grupo \"Usuários de log de desempenho\". O botão pede a permissão de administrador uma vez.",
-            Ui.Botao("Ativar", () =>
-            {
-                pediuFps = PermissaoFps.Pedir();
-                if (!pediuFps) Janela.Avisar("A permissão não foi dada");
-                AoMostrar();
-            }));
     }
 
     private UIElement Atualizacoes()

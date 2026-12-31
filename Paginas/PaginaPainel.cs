@@ -86,7 +86,7 @@ public sealed class PaginaPainel : Pagina
         var nomes = alvos.GroupBy(p => p.Nome).OrderByDescending(g => g.Sum(p => p.Memoria)).Select(g => g.Key).ToList();
         var exemplos = string.Join(", ", nomes.Take(8)) + (nomes.Count > 8 ? $" e mais {nomes.Count - 8}" : "");
         Janela.Confirmar("Congelar apps agora?",
-            $"Vão parar: {exemplos}.\n\nSão {alvos.Count} processos. Eles voltam quando você clicar em Desfazer.\nAtalho de emergência: Ctrl+Alt+F11.",
+            $"Vão parar: {exemplos}.\n\nSão {alvos.Count} processos. Eles voltam como estavam quando você clicar em Desfazer.\nAtalho de emergência: Ctrl+Alt+F11.",
             "Congelar",
             () => Janela.Avisar($"{Motor.CongelarAgora()} processos congelados"));
     }
@@ -161,6 +161,7 @@ public sealed class PaginaPainel : Pagina
         selos.Children.Clear();
         foreach (var nota in foto.Notas) selos.Children.Add(Ui.Selo(nota));
         if (foto.Congelados > 0) selos.Children.Add(Ui.Selo($"{foto.Congelados} processos congelados", "Texto"));
+        if (foto.MemoriaLiberada > 0.05) selos.Children.Add(Ui.Selo($"{Ui.Memoria(foto.MemoriaLiberada * 1024)} liberados", "Bom"));
         if (foto.Rebaixados > 0) selos.Children.Add(Ui.Selo($"{foto.Rebaixados} em modo economia", "Texto"));
         desfazer.Visibility = parados > 0 ? Visibility.Visible : Visibility.Collapsed;
 

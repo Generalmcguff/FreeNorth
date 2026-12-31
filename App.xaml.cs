@@ -32,6 +32,9 @@ public partial class App : System.Windows.Application
         Reversivel.RestaurarTudo();                       // sobra de uma queda anterior
         MedidorFps.PararSessaoAntiga();
         Atualizador.LimparSobras();
+        Instalacao.Arrumar();
+        // Ao desligar o PC, ser avisado antes dos outros para soltar os apps a tempo de salvarem.
+        SetProcessShutdownParameters(0x3FF, 0);
         Config = Config.Carregar();
         Temas.Aplicar(Config);
 
@@ -62,6 +65,9 @@ public partial class App : System.Windows.Application
         }
     }
 
+    [System.Runtime.InteropServices.DllImport("kernel32.dll")]
+    private static extern bool SetProcessShutdownParameters(uint nivel, uint flags);
+
     private void Montar()
     {
         Motor = new Motor(Config);
@@ -78,6 +84,7 @@ public partial class App : System.Windows.Application
             janela.Avisar($"{jogo.Nome} detectado");
         });
         Motor.JogoFechado += partida => Dispatcher.BeginInvoke(() => janela.AoFecharJogo(partida));
+        Motor.Liberou += gb => Dispatcher.BeginInvoke(() => janela.Avisar($"{Ui.Memoria(gb * 1024)} de memória RAM liberados"));
 
         // Abrir o programa de novo traz a janela para a frente; o desinstalador pede para sair.
         Ouvir(Program.NomeSinal, Mostrar);

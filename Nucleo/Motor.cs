@@ -72,6 +72,7 @@ public sealed class Instantaneo
     public double JogoGpu { get; init; }
     public double JogoRam { get; init; }
     public double? Fps { get; init; }
+    public double MemoriaLiberada { get; init; }      // GB, enquanto há apps congelados
     public int Congelados { get; init; }
     public int Rebaixados { get; init; }
     public string[] Notas { get; init; } = Array.Empty<string>();
@@ -174,6 +175,29 @@ public sealed class Motor : IDisposable
     public double? Fps { get; private set; }
     public EstadoFps EstadoFps => quadros.Estado;
 
+    private double liberada;
+    public double MemoriaLiberada => Reversivel.QuantosCongelados > 0 ? liberada : 0;
+    public event Action<double>? Liberou;
+
+    // Depois de congelar, tira os apps parados da RAM sem travar quem pediu.
+    private void LiberarMemoria()
+    {
+        liberada = 0;
+        if (!config.LiberarMemoria || Reversivel.QuantosCongelados == 0) return;
+        Task.Run(() =>
+        {
+            try
+            {
+                liberada = Reversivel.LiberarMemoria();
+                if (MemoriaLiberada > 0.05) Liberou?.Invoke(liberada);
+            }
+            catch (Exception e)
+            {
+                Registro.Anotar("Liberar memória: " + e);
+            }
+        });
+    }
+
     public Motor(Config config) => this.config = config;
 
     // O jogo aberto é a janela que está na frente agora?
@@ -273,7 +297,7 @@ public sealed class Motor : IDisposable
             {
                 Cpu = cpu, Gpu = usoGpu, RamUsada = usada, RamTotal = total, Processos = processos,
                 Jogo = ativa?.Jogo, Duracao = ativa?.Idade ?? TimeSpan.Zero,
-                JogoCpu = ativa?.Cpu ?? 0, JogoGpu = ativa?.Gpu ?? 0, JogoRam = ativa?.Ram ?? 0, Fps = Fps,
+                JogoCpu = ativa?.Cpu ?? 0, JogoGpu = ativa?.Gpu ?? 0, JogoRam = ativa?.Ram ?? 0, Fps = Fps, MemoriaLiberada = MemoriaLiberada,
                 Congelados = Reversivel.QuantosCongelados, Rebaixados = Reversivel.QuantosRebaixados,
                 Notas = ativa?.Notas.ToArray() ?? Array.Empty<string>(),
             };
@@ -330,8 +354,8 @@ public sealed class Motor : IDisposable
             PorJogo.TelaCheia(caminho, perfil.SemTelaCheiaOtimizada, config);
         }
 
-        if (quadros.Iniciar() == EstadoFps.SemPermissao)
-            partida.Notas.Add("FPS desligado: ative em Ajustes");
+        if (quadros.Iniciar() != EstadoFps.Medindo)
+            partida.Notas.Add("Não consegui ligar o medidor de FPS");
 
         partida.Somar(dele, todos);
         return partida;
@@ -413,6 +437,7 @@ public sealed class Motor : IDisposable
                 Reversivel.Congelar(alvos.Where(p => !nomes.Contains(p.Nome)));
                 break;
         }
+        if (modo != ModoFundo.Economia) LiberarMemoria();
         partida.Aplicado = true;
     }
 
@@ -428,6 +453,7 @@ public sealed class Motor : IDisposable
             var alvos = Protecao.Candidatos(Ultimo.Processos, config, ativa?.Pids ?? new HashSet<int>());
             Reversivel.PlanoAlto();
             var feitos = Reversivel.Congelar(alvos);
+            LiberarMemoria();
             manual = true;
             return feitos;
         }

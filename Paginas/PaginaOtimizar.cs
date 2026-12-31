@@ -14,7 +14,7 @@ public sealed class PaginaOtimizar : Pagina
     {
         "Nada é feito com os outros programas.",
         "Os apps continuam funcionando, mas com prioridade baixa. O modo mais seguro: música, chamadas e downloads seguem.",
-        "Os apps param de usar o processador até o jogo fechar. Enquanto isso não respondem nem baixam nada. A memória que eles ocupam continua ocupada.",
+        "Os apps param como se estivessem fechados: não usam o processador e liberam boa parte da memória. Depois voltam abertos, do jeito que estavam. Enquanto isso não respondem nem baixam nada.",
         "Apps com janela recebem o pedido para fechar (podem perguntar se você quer salvar) e os de segundo plano são congelados. Libera memória, mas você abre tudo de novo depois.",
     };
 
@@ -31,6 +31,8 @@ public sealed class PaginaOtimizar : Pagina
             Ui.Titulo("Apps em segundo plano quando um jogo abre"),
             escolha,
             explicacao,
+            Ui.Linha("Liberar a memória dos apps congelados", "O Windows guarda o conteúdo comprimido ou no disco e devolve quando o app volta. Nada se perde enquanto o PC continuar ligado.",
+                Ui.Chave(Config.LiberarMemoria, v => { Config.LiberarMemoria = v; Config.Salvar(); })),
             Ui.Linha("Soltar os apps quando eu sair do jogo", "No Alt+Tab tudo volta a responder; ao voltar para o jogo, para de novo.",
                 Ui.Chave(Config.DescongelarAoSair, v => { Config.DescongelarAoSair = v; Config.Salvar(); })),
             Ui.Linha("Não mexer na voz", "Discord, TeamSpeak e Mumble continuam.",
@@ -45,7 +47,7 @@ public sealed class PaginaOtimizar : Pagina
         DockPanel.SetDock(atualizar, Dock.Right);
         lista.Children.Add(atualizar);
         lista.Children.Add(Ui.Pilha(Ui.Titulo("Quem seria afetado agora"),
-            Ui.Suave("Sempre ficam de fora: Windows, anti-cheat, Steam, Riot, Epic e outros lançadores, drivers, áudio, mouse e teclado, antivírus, VPN, gravação e OneDrive.", 11.5)));
+            Ui.Suave("Sempre ficam de fora: Windows, anti-cheat, Steam, Riot, Epic e outros lançadores, drivers, áudio, mouse e teclado, antivírus, VPN, gravação, OneDrive e tudo que roda como administrador.", 11.5)));
         Conteudo.Children.Add(Ui.Cartao(Ui.Pilha(lista, afetados)));
 
         Conteudo.Children.Add(Ui.Cartao(windows));
@@ -55,7 +57,7 @@ public sealed class PaginaOtimizar : Pagina
         var fora = Ui.Pilha(Ui.Titulo("O que deixamos de fora, de propósito"));
         foreach (var (titulo, motivo) in new[]
         {
-            ("Limpador de memória RAM", "O Windows já administra a memória; esvaziar à força costuma causar travadas depois."),
+            ("Esvaziar a RAM de apps funcionando", "Eles puxam tudo de volta na hora e isso causa travadas. Só sai da memória o que está congelado."),
             ("Ajuste de \"timer resolution\"", "Desde o Windows 10 2004 um programa não muda mais o relógio dos outros."),
             ("FastFlags do Roblox", "O jogo ignora o que não está na lista liberada por ele."),
             ("Truques de registro \"mágicos\"", "Sem ganho comprovado e difíceis de desfazer."),

@@ -11,13 +11,10 @@ namespace FreeNorth.Nucleo;
 // Chamado por "Aplicativos e recursos" do Windows. Remove só o que o instalador colocou.
 public static class Desinstalar
 {
-    public const string ChaveRegistro = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\FreeNorth";
-
     public static int Rodar()
     {
         var exe = Environment.ProcessPath!;
-        var pasta = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "FreeNorth");
-        if (!string.Equals(Path.GetDirectoryName(exe), pasta, StringComparison.OrdinalIgnoreCase))
+        if (!Instalacao.Instalado && !Instalacao.NaPastaAntiga)
         {
             MessageBox.Show("Esta cópia não foi instalada pelo instalador; é só apagar o arquivo.", "Free North");
             return 1;
@@ -41,12 +38,14 @@ public static class Desinstalar
         AutoInicio.Definir(false);
 
         foreach (var onde in new[] { Environment.SpecialFolder.DesktopDirectory, Environment.SpecialFolder.Programs })
-            File.Delete(Path.Combine(Environment.GetFolderPath(onde), "Free North.lnk"));
-        Registry.CurrentUser.DeleteSubKeyTree(ChaveRegistro, false);
+            File.Delete(Path.Combine(Environment.GetFolderPath(onde), Instalacao.Atalho + ".lnk"));
+        Registry.LocalMachine.DeleteSubKeyTree(Instalacao.Chave, false);
+        Registry.CurrentUser.DeleteSubKeyTree(Instalacao.Chave, false);
 
         MessageBox.Show("Free North removido.", "Free North");
 
         // Um programa não apaga a si mesmo aberto: o cmd espera alguns segundos e apaga estes arquivos.
+        var pasta = Path.GetDirectoryName(exe);
         var comando = $"/c ping -n 4 127.0.0.1 >nul & del /q \"{exe}\" \"{exe}.antigo\" \"{exe}.novo\" & rmdir \"{pasta}\"";
         Process.Start(new ProcessStartInfo("cmd.exe", comando) { CreateNoWindow = true, UseShellExecute = false, WorkingDirectory = Path.GetTempPath() });
         return 0;

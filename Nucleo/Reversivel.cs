@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
 using System.Runtime.InteropServices;
+using System.Threading;
 
 namespace FreeNorth.Nucleo;
 
@@ -66,6 +67,26 @@ public static class Reversivel
             Gravar();
             return feitos;
         }
+    }
+
+    // Tira da RAM os apps que estão parados. Devolve quantos GB a mais ficaram livres.
+    public static double LiberarMemoria()
+    {
+        List<Congelado> parados;
+        lock (Trava) parados = Estado.Congelados.ToList();
+        if (parados.Count == 0) return 0;
+
+        var antes = MedidorSistema.Memoria().Usada;
+        foreach (var c in parados)
+        {
+            var alca = Abrir(c.Pid, c.Criado, Paginacao.PROCESS_SET_QUOTA);
+            if (alca == IntPtr.Zero) continue;
+            Paginacao.Aparar(alca);
+            Nativo.CloseHandle(alca);
+        }
+        Paginacao.GravarAlteradas();
+        Thread.Sleep(1500);      // o Windows termina de gravar antes de medir
+        return Math.Max(0, antes - MedidorSistema.Memoria().Usada);
     }
 
     // Modo economia: o app continua funcionando, mas fica atrás do jogo na fila do processador.

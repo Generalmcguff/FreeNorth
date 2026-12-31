@@ -30,6 +30,7 @@ public sealed class Config
 
     public ModoFundo Fundo { get; set; } = ModoFundo.NaoMexer;
     public bool DescongelarAoSair { get; set; } = true;
+    public bool LiberarMemoria { get; set; } = true;   // tirar da RAM os apps congelados
     public bool ManterVoz { get; set; } = true;
     public bool ManterMusica { get; set; } = true;
     public bool ManterNavegador { get; set; }

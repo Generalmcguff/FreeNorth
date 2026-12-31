@@ -250,39 +250,3 @@ public sealed class MedidorFps : IDisposable
     [DllImport("advapi32.dll")]
     private static extern int CloseTrace(ulong alca);
 }
-
-// Para medir FPS sem abrir o programa como administrador, o usuário do Windows precisa estar no
-// grupo "Usuários de log de desempenho". Só muda se a própria pessoa aceitar o pedido do Windows.
-public static class PermissaoFps
-{
-    private const string Grupo = "S-1-5-32-559";
-
-    public static bool NoGrupo
-    {
-        get
-        {
-            using var eu = WindowsIdentity.GetCurrent();
-            return eu.Groups?.Any(g => g.Value == Grupo) == true || new WindowsPrincipal(eu).IsInRole(WindowsBuiltInRole.Administrator);
-        }
-    }
-
-    public static bool Pedir()
-    {
-        using var eu = WindowsIdentity.GetCurrent();
-        var comando = $"try {{ Add-LocalGroupMember -SID {Grupo} -Member '{eu.User!.Value}' -ErrorAction Stop }} " +
-                      "catch { if ($_.FullyQualifiedErrorId -notlike 'MemberExists*') { exit 1 } }";
-        try
-        {
-            using var processo = Process.Start(new ProcessStartInfo("powershell.exe", $"-NoProfile -Command \"{comando}\"")
-            {
-                UseShellExecute = true, Verb = "runas", WindowStyle = ProcessWindowStyle.Hidden,
-            });
-            processo!.WaitForExit();
-            return processo.ExitCode == 0;
-        }
-        catch (System.ComponentModel.Win32Exception)
-        {
-            return false;       // o pedido foi recusado
-        }
-    }
-}
