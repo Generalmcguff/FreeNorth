@@ -214,5 +214,39 @@ public static class Janelas
         return pid;
     }
 
+    // A janela da frente é do jogo e o desenho dele ocupa o monitor inteiro? (F11 ou tela cheia de verdade)
+    public static bool TelaCheia(ICollection<int> pids)
+    {
+#if AUTOTESTE
+        // nos testes "estar em tela cheia" é um arquivo existir, sem janela nenhuma na frente
+        if (Environment.GetEnvironmentVariable("FN_TELA") is { } marca) return System.IO.File.Exists(marca);
+#endif
+        var janela = Nativo.GetForegroundWindow();
+        if (janela == IntPtr.Zero) return false;
+        Nativo.GetWindowThreadProcessId(janela, out var pid);
+        return pids.Contains(pid) && CobreOMonitor(janela);
+    }
+
+    // Só o miolo conta: uma janela maximizada perde espaço para a barra de título e a de tarefas.
+    internal static bool CobreOMonitor(IntPtr janela)
+    {
+        var monitor = new Monitor_ { Tamanho = System.Runtime.InteropServices.Marshal.SizeOf<Monitor_>() };
+        var canto = new Retangulo();     // Esquerda e Topo servem de ponto (x, y)
+        return GetClientRect(janela, out var miolo) && ClientToScreen(janela, ref canto) && GetMonitorInfo(MonitorFromWindow(janela, 2), ref monitor)
+            && canto.Esquerda <= monitor.Total.Esquerda && canto.Topo <= monitor.Total.Topo
+            && canto.Esquerda + miolo.Direita >= monitor.Total.Direita && canto.Topo + miolo.Base >= monitor.Total.Base;
+    }
+
+    [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
+    private struct Retangulo { public int Esquerda, Topo, Direita, Base; }
+
+    [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
+    private struct Monitor_ { public int Tamanho; public Retangulo Total, Util; public int Opcoes; }
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern bool GetClientRect(IntPtr janela, out Retangulo area);
+    [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern bool ClientToScreen(IntPtr janela, ref Retangulo ponto);
+    [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern IntPtr MonitorFromWindow(IntPtr janela, uint opcoes);
+    [System.Runtime.InteropServices.DllImport("user32.dll", EntryPoint = "GetMonitorInfoW")] private static extern bool GetMonitorInfo(IntPtr monitor, ref Monitor_ info);
+
     public static void PedirParaFechar(IntPtr janela) => Nativo.PostMessage(janela, 0x0010 /* WM_CLOSE */, IntPtr.Zero, IntPtr.Zero);
 }

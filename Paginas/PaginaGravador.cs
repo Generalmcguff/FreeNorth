@@ -270,7 +270,9 @@ public sealed class PaginaGravador : Pagina
             Ui.Suave(Opcoes.Som == OrigemSom.Jogo ? "Discord, música e avisos ficam de fora. Sem jogo aberto, grava o som do PC."
                 : Opcoes.Som == OrigemSom.Tudo ? "Grava tudo o que sai nos seus fones ou caixas." : "O vídeo não leva o som do computador.", 12),
             Ui.Linha("Gravar o microfone", "Sua voz entra junto com o som.",
-                Ui.Chave(Opcoes.Microfone, v => Mudar(() => Opcoes.Microfone = v)), separar: false));
+                Ui.Chave(Opcoes.Microfone, v => Mudar(() => Opcoes.Microfone = v))),
+            Ui.Linha("Separar o som por programa", "Cada programa e o microfone ficam em uma trilha, para você mutar depois no editor do vídeo.",
+                Ui.Chave(Opcoes.SepararSom, v => Mudar(() => Opcoes.SepararSom = v, false)), separar: false));
 
         if (Opcoes.Microfone)
         {
@@ -283,7 +285,42 @@ public sealed class PaginaGravador : Pagina
                 pilha.Children.Add(Ui.Segmentos(nomes, atual, i => Mudar(() => Opcoes.MicrofoneId = i == 0 ? "" : microfones[i - 1].Id, false)));
             }
         }
+        if (Opcoes.Som == OrigemSom.Tudo) pilha.Children.Add(Programas_());
         return Ui.Cartao(pilha);
+    }
+
+    // Os programas que a pessoa não quer nos vídeos: os que estão com som agora e os já mutados.
+    private UIElement Programas_()
+    {
+        var selos = new WrapPanel();
+        var caixa = Ui.Pilha(
+            Ui.Linha("Programas nos vídeos", "Clique num programa para deixá-lo de fora (Discord, Spotify, navegador). Vale na hora.",
+                Ui.Botao("Atualizar lista", AoMostrar, principal: false), separar: false),
+            selos);
+        void Preencher(System.Collections.Generic.List<ProgramaComSom> comSom)
+        {
+            var todos = comSom.Select(p => (p.Chave, p.Nome))
+                .Concat(Opcoes.ProgramasMudos.Where(m => !comSom.Any(p => p.Chave.Equals(m, StringComparison.OrdinalIgnoreCase))).Select(m => (Chave: m, Nome: m)))
+                .OrderBy(p => p.Nome, StringComparer.OrdinalIgnoreCase)
+                .ToList();
+            selos.Children.Clear();
+            if (todos.Count == 0) selos.Children.Add(Ui.Suave("Nenhum programa com som aberto agora.", 12));
+            foreach (var (chave, nome) in todos)
+            {
+                var fora = Opcoes.ProgramasMudos.Contains(chave, StringComparer.OrdinalIgnoreCase);
+                var botao = Ui.Botao((fora ? "\U0001F507 " : "\U0001F50A ") + nome, () =>
+                {
+                    gravador.MudarProgramaMudo(chave, !fora);
+                    Preencher(comSom);
+                }, principal: !fora);
+                botao.Margin = new Thickness(0, 0, 8, 8);
+                botao.ToolTip = fora ? "Fora dos vídeos. Clique para voltar a gravar." : "Gravado. Clique para deixar de fora.";
+                AutomationProperties.SetAutomationId(botao, "Gravador_programa_" + chave);
+                selos.Children.Add(botao);
+            }
+        }
+        Preencher(Programas.Listar());
+        return caixa;
     }
 
     private UIElement Atalhos()
@@ -292,12 +329,21 @@ public sealed class PaginaGravador : Pagina
             Ui.Titulo("Atalhos"),
             Ui.Linha("Começar e parar de gravar", Aviso(0), Tecla("Gravador_teclaGravar", Opcoes.AtalhoGravar, t => Opcoes.AtalhoGravar = t)),
             Ui.Linha("Salvar clipe", Aviso(1), Tecla("Gravador_teclaClipe", Opcoes.AtalhoClipe, t => Opcoes.AtalhoClipe = t)),
-            Ui.Linha("Opções rápidas por cima do jogo", Aviso(2), Tecla("Gravador_teclaPainel", Opcoes.AtalhoPainel, t => Opcoes.AtalhoPainel = t), separar: false)));
+            Ui.Linha("Opções rápidas por cima do jogo", Aviso(2), Tecla("Gravador_teclaPainel", Opcoes.AtalhoPainel, t => Opcoes.AtalhoPainel = t)),
+            Ui.Linha("Mutar e desmutar o microfone", Aviso(3), Tecla("Gravador_teclaMudo", Opcoes.AtalhoMudo, t => Opcoes.AtalhoMudo = t)),
+            Ui.Linha("A tecla do microfone muta", Opcoes.MudoNoPc
+                ? "O microfone no PC inteiro: Discord e jogo também param de ouvir você."
+                : "Só a sua voz nos vídeos e clipes. No Discord e no jogo continuam ouvindo.",
+                Ui.Segmentos(new[] { "No PC todo", "Só na gravação" }, Opcoes.MudoNoPc ? 0 : 1, i => Mudar(() =>
+                {
+                    gravador.SoltarMudo();
+                    Opcoes.MudoNoPc = i == 0;
+                })), separar: false)));
     }
 
     private string Aviso(int qual)
     {
-        var atalho = new[] { Opcoes.AtalhoGravar, Opcoes.AtalhoClipe, Opcoes.AtalhoPainel }[qual];
+        var atalho = new[] { Opcoes.AtalhoGravar, Opcoes.AtalhoClipe, Opcoes.AtalhoPainel, Opcoes.AtalhoMudo }[qual];
         return atalho.Tecla != 0 && !Janela.AtalhosDoGravador[qual]
             ? "Outro programa já usa esta combinação. Escolha outra."
             : "Clique no botão e aperte a combinação. Apagar remove, Esc cancela.";

@@ -49,6 +49,10 @@ public sealed class Config
     public List<string> GpuAplicada { get; set; } = new();
     public List<string> TelaCheiaAplicada { get; set; } = new();
     public Gravacao.OpcoesGravador Gravador { get; set; } = new();
+    public bool RobloxFps { get; set; }                  // desbloqueio de FPS do Roblox
+    public int RobloxLimite { get; set; } = 9999;        // 9999 = sem limite
+    public bool RobloxMexido { get; set; }               // há algo nosso nos arquivos do Roblox para desfazer
+    public int? RobloxLimiteAntes { get; set; }
 
     public PerfilJogo Perfil(string jogoId)
     {

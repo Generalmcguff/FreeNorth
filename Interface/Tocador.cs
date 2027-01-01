@@ -18,8 +18,16 @@ public sealed class Tocador : DockPanel
     private readonly TextBlock tempo = Ui.Suave("0:00", 12);
     private readonly Border cheio = new() { CornerRadius = new CornerRadius(3), HorizontalAlignment = HorizontalAlignment.Left, Width = 0 };
     private readonly Grid trilho = new() { Height = 18, Background = Brushes.Transparent, Cursor = Cursors.Hand };
+    private readonly Border selecao = new()     // o trecho que o corte vai manter
+    {
+        Height = 14, HorizontalAlignment = HorizontalAlignment.Left, BorderThickness = new Thickness(3, 0, 3, 0),
+        Visibility = Visibility.Collapsed, IsHitTestVisible = false,
+    };
+    private readonly PainelDeEdicao painel;
 
-    public Tocador(Video video, Action fechar)
+    public bool Salvou => painel.Salvou;
+
+    public Tocador(Video video, Action fechar, Action<Video> abrir)
     {
         Margin = new Thickness(40, 30, 40, 30);
         Focusable = true;
@@ -33,6 +41,12 @@ public sealed class Tocador : DockPanel
         var titulo = Ui.Texto(video.Nome, 15, negrito: true);
         titulo.VerticalAlignment = VerticalAlignment.Center;
         cima.Children.Add(titulo);
+        painel = new PainelDeEdicao(video, () => tela.Posicao, caminho => abrir(Videos.Um(caminho)));
+        painel.Mudou += () =>
+        {
+            sair.Content = painel.Salvando ? "Cancelar e fechar" : "Fechar";
+            Marcar();
+        };
         SetDock(cima, Dock.Top);
         Children.Add(cima);
 
@@ -47,7 +61,15 @@ public sealed class Tocador : DockPanel
             Pausar();
             Process.Start("explorer.exe", $"\"{video.Caminho}\"");   // abre como usuário comum, não como administrador
         }, principal: false);
-        grande.Margin = pasta.Margin = fora.Margin = new Thickness(8, 0, 0, 0);
+        var editar = Ui.Botao("Editar", () =>
+        {
+            painel.Visibility = painel.Visibility == Visibility.Visible ? Visibility.Collapsed : Visibility.Visible;
+            if (painel.Visibility == Visibility.Visible) painel.Preparar();
+            Marcar();
+        });
+        System.Windows.Automation.AutomationProperties.SetAutomationId(editar, "Tocador_editar");
+        editar.ToolTip = "Cortar, mutar programas e compactar";
+        editar.Margin = grande.Margin = pasta.Margin = fora.Margin = new Thickness(8, 0, 0, 0);
 
         var trilha = new Border { Height = 6, CornerRadius = new CornerRadius(3), VerticalAlignment = VerticalAlignment.Center };
         trilha.SetResourceReference(Border.BackgroundProperty, "Trilho");
@@ -55,6 +77,10 @@ public sealed class Tocador : DockPanel
         cheio.SetResourceReference(Border.BackgroundProperty, "Destaque");
         trilho.Children.Add(trilha);
         trilho.Children.Add(cheio);
+        selecao.SetResourceReference(Border.BackgroundProperty, "DestaqueSuave");
+        selecao.SetResourceReference(Border.BorderBrushProperty, "Texto");
+        trilho.Children.Add(selecao);
+        trilho.SizeChanged += (_, _) => Marcar();
         trilho.MouseLeftButtonDown += (_, e) => { trilho.CaptureMouse(); Ir(e.GetPosition(trilho).X); };
         trilho.MouseMove += (_, e) => { if (trilho.IsMouseCaptured) Ir(e.GetPosition(trilho).X); };
         trilho.MouseLeftButtonUp += (_, _) => trilho.ReleaseMouseCapture();
@@ -64,6 +90,7 @@ public sealed class Tocador : DockPanel
         SetDock(fora, Dock.Right);
         SetDock(pasta, Dock.Right);
         SetDock(grande, Dock.Right);
+        SetDock(editar, Dock.Right);
         SetDock(tempo, Dock.Right);
         tempo.VerticalAlignment = VerticalAlignment.Center;
         tempo.Margin = new Thickness(12, 0, 8, 0);
@@ -71,11 +98,14 @@ public sealed class Tocador : DockPanel
         baixo.Children.Add(fora);
         baixo.Children.Add(pasta);
         baixo.Children.Add(grande);
+        baixo.Children.Add(editar);
         baixo.Children.Add(tempo);
         trilho.Margin = new Thickness(14, 0, 0, 0);
         baixo.Children.Add(trilho);
         SetDock(baixo, Dock.Bottom);
         Children.Add(baixo);
+        SetDock(painel, Dock.Bottom);
+        Children.Add(painel);
 
         Children.Add(new Border { Background = Brushes.Black, Child = tela });
 
@@ -86,14 +116,29 @@ public sealed class Tocador : DockPanel
         relogio.Tick += (_, _) => Atualizar();
         PreviewKeyDown += (_, e) =>
         {
-            if (e.Key == Key.Escape) fechar();
+            if (e.Key == Key.Escape) { if (!painel.Salvando) fechar(); }     // não joga fora o que está salvando
             else if (e.Key == Key.Space) Alternar();
             else return;
             e.Handled = true;
         };
         Loaded += (_, _) => { Focus(); relogio.Start(); };
-        Unloaded += (_, _) => { relogio.Stop(); tela.Dispose(); };
+        Unloaded += (_, _) => { relogio.Stop(); painel.Cancelar(); tela.Dispose(); };
         IsVisibleChanged += (_, _) => { if (!IsVisible) Pausar(); };
+    }
+
+    private void Marcar()
+    {
+        var mostrar = painel.Visibility == Visibility.Visible && painel.Total > 0;
+        selecao.Visibility = mostrar ? Visibility.Visible : Visibility.Collapsed;
+        if (!mostrar) return;
+        selecao.Margin = new Thickness(trilho.ActualWidth * painel.Inicio / painel.Total, 0, 0, 0);
+        selecao.Width = Math.Max(6, trilho.ActualWidth * (painel.Fim - painel.Inicio) / painel.Total);
+    }
+
+    internal static string Hora(double segundos)
+    {
+        var t = TimeSpan.FromSeconds(segundos);
+        return t.TotalHours >= 1 ? t.ToString(@"h\:mm\:ss") : t.ToString(@"m\:ss");
     }
 
     public static void Mostrar(string caminho) => Process.Start("explorer.exe", $"/select,\"{caminho}\"");
@@ -160,12 +205,7 @@ public sealed class Tocador : DockPanel
         botao.Content = tela.Tocando ? "Pausar" : "Tocar";
         var total = tela.Duracao;
         if (total <= 0) return;
-        static string Texto(double segundos)
-        {
-            var t = TimeSpan.FromSeconds(segundos);
-            return t.TotalHours >= 1 ? t.ToString(@"h\:mm\:ss") : t.ToString(@"m\:ss");
-        }
-        tempo.Text = $"{Texto(tela.Posicao)} / {Texto(total)}";
+        tempo.Text = $"{Hora(tela.Posicao)} / {Hora(total)}";
         cheio.Width = trilho.ActualWidth * Math.Clamp(tela.Posicao / total, 0, 1);
     }
 }

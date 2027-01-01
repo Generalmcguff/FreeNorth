@@ -3,6 +3,13 @@
 <!-- Antes de publicar uma versao, escreva aqui o que mudou: "## 1.3.0 - data" e uma linha com "- " para cada item.
      O programa mostra este texto depois de atualizar, e o GitHub usa como descricao da versao. -->
 
+## 1.6.0 - 01/01/2027
+- Novo: modo Focus, no botão ao lado de minimizar. Com o jogo em tela cheia, ele mede o FPS, para quase tudo (inclusive partes do Windows) e mostra na aba Análises quanto você ganhou. Desliga sozinho se você sair do jogo ou da tela cheia.
+- Novo: o gravador pode separar o som por programa (Discord, Spotify, navegador...) e você escolhe quais ficam mudos.
+- Novo: editor no player. Corte o começo e o fim, mute programas e compacte o vídeo para ocupar menos espaço. O vídeo original não é alterado.
+- Novo: atalho para mutar o microfone (Ctrl+Alt+M, dá para trocar).
+- Novo: desbloqueio de FPS do Roblox, na aba Jogos. Vale na próxima vez que o Roblox abrir.
+
 ## 1.5.0 - 01/01/2027
 - Novo: gravação em até 1440p, 144 fps e 144 Mbps. O Free North avisa se o seu PC não der conta do que você escolheu.
 - Gravador mais leve: usa cerca de metade do codificador da placa de vídeo, sem perder nitidez, e não copia mais a tela inteira a cada quadro.

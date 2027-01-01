@@ -57,6 +57,60 @@ public sealed class ControleGravador : IDisposable
         }
     }
 
+    public bool MicrofoneMudo { get; private set; }
+
+    public void AlternarMicrofone()
+    {
+        if (Opcoes.MudoNoPc)
+        {
+            var ids = AudioWindows.MicrofonesDaTecla(Opcoes.MicrofoneId);
+            if (ids.Count == 0)
+            {
+                Avisou?.Invoke("Nenhum microfone encontrado.");
+                return;
+            }
+            // vale o estado real: a pessoa pode ter mexido pelo Windows
+            var mudar = !(MicrofoneMudo || AudioWindows.EstaMudo(ids[0]) == true);
+            if (mudar) Reversivel.MutarMicrofone(ids);
+            else
+            {
+                Reversivel.SoltarMicrofone();
+                foreach (var id in ids) AudioWindows.Mutar(id, false);
+            }
+            MicrofoneMudo = mudar;
+        }
+        else
+        {
+            if (!MicrofoneMudo && !Opcoes.Microfone)
+            {
+                Avisou?.Invoke("O microfone não está sendo gravado.");
+                return;
+            }
+            MicrofoneMudo = !MicrofoneMudo;
+        }
+        Enviar(new Pedido { Tipo = "mudo", Mudo = MicrofoneMudo });
+        Avisou?.Invoke(MicrofoneMudo ? "Microfone mutado" : "Microfone ligado");
+        Mudou?.Invoke();
+    }
+
+    // Mutar um programa vale na hora, sem religar o gravador (religar perderia o que está guardado).
+    public void MudarProgramaMudo(string chave, bool mudo)
+    {
+        Opcoes.ProgramasMudos.RemoveAll(p => p.Equals(chave, StringComparison.OrdinalIgnoreCase));
+        if (mudo) Opcoes.ProgramasMudos.Add(chave);
+        config.Salvar();
+        Enviar(new Pedido { Tipo = "sons", Opcoes = Opcoes });
+    }
+
+    // Trocando entre "no PC todo" e "só na gravação" o mudo volta ao começo.
+    public void SoltarMudo()
+    {
+        Reversivel.SoltarMicrofone();
+        MicrofoneMudo = false;
+        Enviar(new Pedido { Tipo = "mudo", Mudo = false });
+        Mudou?.Invoke();
+    }
+
     public void AlternarGravacao()
     {
         if (Gravando) Parar();
@@ -147,7 +201,7 @@ public sealed class ControleGravador : IDisposable
     private string Montagem() => JsonSerializer.Serialize(new object[]
     {
         Opcoes.PastaEfetiva, Opcoes.Fonte, Opcoes.Tela, Opcoes.Altura, Opcoes.Fps, Opcoes.Qualidade, Opcoes.Som,
-        Opcoes.Microfone, Opcoes.MicrofoneId, Opcoes.Cursor, Opcoes.MinutosDoClipe, QuerReserva,
+        Opcoes.Microfone, Opcoes.MicrofoneId, Opcoes.Cursor, Opcoes.MinutosDoClipe, Opcoes.SepararSom, QuerReserva,
         Opcoes.Fonte == FonteVideo.Jogo && janela != 0 ? MonitorFromWindow((IntPtr)janela, 2).ToInt64() : 0,
     });
 
@@ -201,6 +255,7 @@ public sealed class ControleGravador : IDisposable
         (filho, montagem) = (processo, nova);
         Estado = new Resposta();
         Enviar(new Pedido { Tipo = "ligar", Opcoes = Opcoes, Janela = janela, PidJogo = pid, Jogo = jogo, Reserva = QuerReserva });
+        if (MicrofoneMudo) Enviar(new Pedido { Tipo = "mudo", Mudo = true });
         if (Gravando) Enviar(new Pedido { Tipo = "gravar", Jogo = jogo });
     }
 

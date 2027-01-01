@@ -25,13 +25,28 @@ public partial class App : System.Windows.Application
     private MainWindow? janela;
     private PainelDoGravador? painel;
 
+#if AUTOTESTE
+    public Action<App>? ParaTeste { get; init; }     // monta o programa sem atualizador, instalação ou janela na tela
+#endif
+
     protected override async void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
         ShutdownMode = ShutdownMode.OnExplicitShutdown;
         DispatcherUnhandledException += AoFalhar;
+#if AUTOTESTE
+        if (ParaTeste is { } teste)
+        {
+            Config = Config.Carregar();
+            Temas.Aplicar(Config);
+            Montar();
+            teste(this);
+            return;
+        }
+#endif
 
         Reversivel.RestaurarTudo();                       // sobra de uma queda anterior
+        Reversivel.SoltarMicrofone();
         MedidorFps.PararSessaoAntiga();
         Atualizador.LimparSobras();
         Instalacao.Arrumar();
@@ -103,7 +118,21 @@ public partial class App : System.Windows.Application
             if (Config.Notificar) Bandeja.Avisar(AvisoDeJogo);
             janela.Avisar($"{jogo.Nome} detectado");
         });
-        Motor.JogoFechado += partida => Dispatcher.BeginInvoke(() => janela.AoFecharJogo(partida));
+        Motor.JogoFechado += partida => Dispatcher.BeginInvoke(() =>
+        {
+            janela.AoFecharJogo(partida);
+            if (partida.JogoId == "roblox") Roblox.Aplicar(Config);     // ele acabou de regravar as configurações
+        });
+        Motor.FocoMudou += () => Dispatcher.BeginInvoke(() =>
+        {
+            janela.AoMudarFocus();
+            if (Motor.Foco == EstadoFoco.Desligado && Motor.AvisoFoco.Length > 0 && !janela.IsActive) Bandeja.Avisar("Focus desligado. " + Motor.AvisoFoco);
+        });
+        // O Roblox se atualiza e regrava arquivos por conta própria: confere de tempos em tempos.
+        Roblox.Aplicar(Config);
+        var roblox = new DispatcherTimer { Interval = TimeSpan.FromSeconds(30) };
+        roblox.Tick += (_, _) => Roblox.Aplicar(Config);
+        roblox.Start();
         Motor.Liberou += gb => Dispatcher.BeginInvoke(() => janela.Avisar($"{Ui.Memoria(gb * 1024)} de memória RAM liberados"));
 
         // Abrir o programa de novo traz a janela para a frente; o desinstalador pede para sair.
@@ -187,12 +216,14 @@ public partial class App : System.Windows.Application
     protected override void OnSessionEnding(SessionEndingCancelEventArgs e)
     {
         Reversivel.RestaurarTudo();
+        Reversivel.SoltarMicrofone();
         base.OnSessionEnding(e);
     }
 
     protected override void OnExit(ExitEventArgs e)
     {
         Gravador?.Dispose();        // salva o que estiver gravando
+        Reversivel.SoltarMicrofone();
         Motor?.Dispose();
         Bandeja?.Dispose();
         base.OnExit(e);

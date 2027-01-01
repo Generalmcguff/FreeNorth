@@ -24,6 +24,11 @@ public sealed class Barra : Window
     private readonly TextBlock fps = Numero(), ping = Numero(), cpu = Numero();
     private readonly Grafico grafico = new() { Eixos = false, Capacidade = 45, Width = 74, Height = 24, IsHitTestVisible = false };
     private readonly Button congelar, descongelar;
+    private readonly Border fundo;
+    private readonly StackPanel normal, focus = new() { Orientation = Orientation.Horizontal };
+    private readonly TextBlock fpsFocus = Numero();
+    private readonly Infinito infinito = new() { Margin = new Thickness(10, 0, 4, 0) };
+    private bool emFocus;
     private DateTime previaAte;
     private IntPtr alca;
     private long ultimoPing;
@@ -66,7 +71,12 @@ public sealed class Barra : Window
         linha.Children.Add(congelar);
         linha.Children.Add(descongelar);
 
-        var fundo = new Border
+        normal = linha;
+        // no modo Focus só o FPS e o infinito
+        focus.Children.Add(Medida(fpsFocus, "FPS", 46, "Barra_fpsFocus"));
+        focus.Children.Add(infinito);
+
+        fundo = new Border
         {
             CornerRadius = new CornerRadius(14), BorderThickness = new Thickness(1), Padding = new Thickness(12, 6, 8, 6),
             Child = linha,
@@ -135,6 +145,16 @@ public sealed class Barra : Window
             if (historico.Count > 45) historico.RemoveAt(0);
         }
 
+        var agoraEmFocus = app.Motor.Foco == EstadoFoco.Ativo;
+        if (agoraEmFocus != emFocus)
+        {
+            emFocus = agoraEmFocus;
+            fundo.Child = emFocus ? focus : normal;
+            if (emFocus) fundo.Background = new SolidColorBrush(Color.FromRgb(0x17, 0x05, 0x2E));
+            else fundo.ClearValue(Border.BackgroundProperty);
+            metade = true;          // redesenha já com os números
+        }
+
         var previa = DateTime.Now < previaAte;
         var mostrar = previa || (app.Config.BarraNoJogo && !Escondida && app.Motor.JogoNaFrente());
         if (!mostrar)
@@ -161,6 +181,12 @@ public sealed class Barra : Window
 
         var quadros = app.Motor.Fps;
         fps.Text = quadros is { } q ? $"{q:0}" : "—";
+        fpsFocus.Text = fps.Text;
+        if (emFocus)
+        {
+            infinito.Brilhar();
+            return;
+        }
         fps.ToolTip = app.Motor.EstadoFps is EstadoFps.SemPermissao or EstadoFps.Falhou ? "O medidor de FPS não ligou" : null;
 
         var parados = Reversivel.QuantosCongelados;

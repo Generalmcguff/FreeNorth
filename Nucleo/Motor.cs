@@ -152,7 +152,7 @@ internal sealed class PartidaAtiva
 }
 
 // Observa os jogos, aplica o perfil quando um abre e desfaz quando fecha.
-public sealed class Motor : IDisposable
+public sealed partial class Motor : IDisposable
 {
     private readonly Config config;
     private readonly object trava = new();
@@ -363,6 +363,11 @@ public sealed class Motor : IDisposable
 
     private Partida Encerrar()
     {
+        if (Foco != EstadoFoco.Desligado)
+        {
+            EncerrarFoco("O jogo fechou.");
+            FocoMudou?.Invoke();
+        }
         var partida = ativa!;
         ativa = null;
         manual = false;
@@ -380,6 +385,7 @@ public sealed class Motor : IDisposable
     {
         lock (trava)
         {
+            if (Foco != EstadoFoco.Desligado) return;     // no Focus quem manda é ele
             var foco = Janelas.PidEmFoco();
             if (manual)
             {
@@ -415,6 +421,9 @@ public sealed class Motor : IDisposable
     {
         var partida = ativa!;
         var alvos = Protecao.Candidatos(Ultimo.Processos, config, partida.Pids);
+#if AUTOTESTE
+        if (Environment.GetEnvironmentVariable("FN_FOCO_SO") is not null) alvos.Clear();     // teste do Focus: só ele congela
+#endif
         switch (modo)
         {
             case ModoFundo.Congelar:
@@ -450,6 +459,7 @@ public sealed class Motor : IDisposable
     {
         lock (trava)
         {
+            if (Foco != EstadoFoco.Desligado) return 0;
             var alvos = Protecao.Candidatos(Ultimo.Processos, config, ativa?.Pids ?? new HashSet<int>());
             Reversivel.PlanoAlto();
             var feitos = Reversivel.Congelar(alvos);
@@ -466,6 +476,11 @@ public sealed class Motor : IDisposable
 
     private void DesfazerSemTrava()
     {
+        if (Foco != EstadoFoco.Desligado)
+        {
+            EncerrarFoco("Desligado pelo atalho.");
+            FocoMudou?.Invoke();
+        }
         Reversivel.Descongelar();
         if (ativa is null || !ativa.Perfil.PlanoDesempenho) Reversivel.RestaurarPlano();
         manual = false;
@@ -481,6 +496,7 @@ public sealed class Motor : IDisposable
         catch (AggregateException e) { Registro.Anotar("Parar motor: " + e.Message); }
         lock (trava)
         {
+            EncerrarFoco("");
             if (ativa is not null)
             {
                 var resumo = ativa.Resumo();

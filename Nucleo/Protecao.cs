@@ -100,6 +100,73 @@ public static class Protecao
         return null;
     }
 
+    // ---- modo Focus: só o jogo e o que o PC precisa para ele rodar ----
+
+    // Partes do Windows que dá para pausar sem travar a área de trabalho nem o teclado.
+    private static readonly HashSet<string> DoWindowsNoFocus = Nomes(
+        "searchapp", "searchhost", "searchui", "startmenuexperiencehost", "shellexperiencehost", "widgets", "widgetservice",
+        "systemsettings", "backgroundtaskhost", "lockapp", "securityhealthsystray", "yourphone", "phoneexperiencehost",
+        "useroobebroker", "compattelrunner", "smartscreen");
+
+    // Lançadores só ficam se o jogo aberto for deles: (começo do nome, pastas que indicam o jogo).
+    private static readonly (string Nome, string[] Pastas)[] Lancadores =
+    {
+        ("steam", new[] { @"\steamapps\" }),
+        ("riot", new[] { @"\riot games\" }),
+        ("leagueclient", new[] { @"\riot games\" }),
+        ("epic", new[] { @"\epic games\" }),
+        ("eadesktop", new[] { @"\ea games\", @"\electronic arts\", @"\origin games\" }),
+        ("eabackground", new[] { @"\ea games\", @"\electronic arts\", @"\origin games\" }),
+        ("upc", new[] { @"\ubisoft" }),
+        ("uplay", new[] { @"\ubisoft" }),
+        ("ubisoft", new[] { @"\ubisoft" }),
+        ("battle.net", new[] { @"\overwatch", @"\call of duty", @"\world of warcraft", @"\diablo", @"\battle.net\" }),
+        ("socialclub", new[] { @"\rockstar games\", @"\grand theft auto" }),
+        ("minecraftlauncher", new[] { @"\minecraft" }),
+    };
+
+    private static string? MotivoFocus(Proc p, Config config, IReadOnlyDictionary<int, Proc> todos, ISet<int> doJogo,
+        List<string> pastasDoJogo, int sessao, int profundidade = 0)
+    {
+        if (p.Id == Environment.ProcessId || p.Nome.Equals("FreeNorth", Igual)) return "Free North";
+        if (p.Id <= 4 || p.SessaoWindows != sessao || p.Caminho is null || p.Criado == 0) return "Sistema";
+        if (doJogo.Contains(p.Id) || Catalogo.Todos(config).Any(j => j.CombinaNome(p.Nome))) return "Jogo";
+        if (config.NuncaMexer.Contains(p.Nome, StringComparer.OrdinalIgnoreCase)) return "Sua lista";
+
+        if (p.Nome.Equals("msedgewebview2", Igual))
+        {
+            var dono = todos.GetValueOrDefault(p.Pai);
+            if (dono is null || dono.Criado > p.Criado || profundidade > 8) return "Componente";
+            return MotivoFocus(dono, config, todos, doJogo, pastasDoJogo, sessao, profundidade + 1);
+        }
+
+        var doWindows = p.Caminho.StartsWith(PastaWindows, Igual);
+        if (doWindows && !DoWindowsNoFocus.Contains(p.Nome)) return "Windows";
+        if (!doWindows)
+        {
+            if (Sistema.Contains(p.Nome) && !DoWindowsNoFocus.Contains(p.Nome)) return "Windows";
+            var lancador = Lancadores.FirstOrDefault(l => p.Nome.StartsWith(l.Nome, Igual));
+            if (lancador.Nome is not null)
+            {
+                if (pastasDoJogo.Any(c => lancador.Pastas.Any(x => c.Contains(x, Igual)))) return "Lançador do jogo";
+            }
+            else if (Essenciais.Contains(p.Nome)
+                || Prefixos.Any(x => p.Nome.StartsWith(x, Igual))
+                || Trechos.Any(x => p.Nome.Contains(x, Igual))
+                || Pastas.Any(x => p.Caminho.Contains(x, Igual))) return "Essencial";
+        }
+        return Elevacao.AppComum(p.Id) ? null : "Administrador";
+    }
+
+    public static List<Proc> CandidatosFocus(List<Proc> todos, Config config, ISet<int> doJogo)
+    {
+        var mapa = todos.ToDictionary(p => p.Id);
+        using var eu = Process.GetCurrentProcess();
+        var sessao = eu.SessionId;
+        var pastas = todos.Where(p => doJogo.Contains(p.Id) && p.Caminho is not null).Select(p => p.Caminho!).ToList();
+        return todos.Where(p => MotivoFocus(p, config, mapa, doJogo, pastas, sessao) is null).ToList();
+    }
+
     public static List<Proc> Candidatos(List<Proc> todos, Config config, ISet<int> doJogo)
     {
         var mapa = todos.ToDictionary(p => p.Id);

@@ -11,7 +11,7 @@ namespace FreeNorth.Gravacao;
 // Só a linha que grava mexe aqui; quem copia um clipe só lê os pedaços que reservou.
 internal sealed class Reserva : IDisposable
 {
-    private readonly record struct Item(bool Video, bool Chave, long Tempo, long Posicao, int Tamanho);
+    private readonly record struct Item(bool Video, byte Faixa, bool Chave, long Tempo, long Posicao, int Tamanho);
 
     private sealed class Trecho
     {
@@ -68,7 +68,7 @@ internal sealed class Reserva : IDisposable
         }
         if (atual is null) return;      // o primeiro pedaço começa num quadro-chave
 
-        atual.Itens.Add(new Item(pacote.Video, pacote.Chave, pacote.Tempo, atual.Bytes, pacote.Dados.Length));
+        atual.Itens.Add(new Item(pacote.Video, (byte)pacote.Faixa, pacote.Chave, pacote.Tempo, atual.Bytes, pacote.Dados.Length));
         atual.Arquivo.Write(pacote.Dados);
         atual.Bytes += pacote.Dados.Length;
         if (pacote.Video) ultimoTempo = pacote.Tempo;
@@ -123,7 +123,7 @@ internal sealed class Reserva : IDisposable
                         if (espaco.Length < item.Tamanho) espaco = new byte[item.Tamanho * 2];
                         if (leitor.Position != item.Posicao) leitor.Position = item.Posicao;
                         leitor.ReadExactly(espaco, 0, item.Tamanho);
-                        mp4.Escrever(item.Video, item.Tempo - comeco, item.Chave, espaco.AsSpan(0, item.Tamanho));
+                        mp4.Escrever(item.Video, item.Tempo - comeco, item.Chave, espaco.AsSpan(0, item.Tamanho), item.Faixa);
                     }
                 }
             },

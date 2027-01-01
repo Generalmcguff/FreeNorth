@@ -24,8 +24,7 @@ public static class Videos
             return new DirectoryInfo(pasta).GetFiles("*.mp4")
                 .OrderByDescending(f => f.LastWriteTime)
                 .Take(maximo)
-                .Select(f => new Video(f.FullName, Path.GetFileNameWithoutExtension(f.Name), f.LastWriteTime, f.Length,
-                    Duracao(f.FullName), f.Name.StartsWith("Clipe ", StringComparison.OrdinalIgnoreCase)))
+                .Select(De)
                 .ToList();
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
@@ -34,6 +33,11 @@ public static class Videos
             return new List<Video>();
         }
     }
+
+    public static Video Um(string caminho) => De(new FileInfo(caminho));
+
+    private static Video De(FileInfo f) => new(f.FullName, Path.GetFileNameWithoutExtension(f.Name), f.LastWriteTime, f.Length,
+        Duracao(f.FullName), f.Name.StartsWith("Clipe ", StringComparison.OrdinalIgnoreCase));
 
     // Lê só os cabeçalhos do MP4 até achar a duração.
     private static TimeSpan Duracao(string caminho)

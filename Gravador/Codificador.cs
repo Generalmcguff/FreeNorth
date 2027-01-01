@@ -14,6 +14,7 @@ namespace FreeNorth.Gravacao;
 internal sealed class Pacote
 {
     public bool Video;
+    public int Faixa;          // trilha de som: 0 = tudo junto; as outras são um programa ou o microfone
     public bool Chave;
     public long Tempo;
     public byte[] Dados = Array.Empty<byte>();
@@ -312,9 +313,14 @@ internal sealed class CodificadorDeSom : IDisposable
     private long entrados;
     private readonly Action<Pacote> entregar;
 
-    public CodificadorDeSom(Action<Pacote> entregar)
+    private readonly int faixa;
+
+    // comecaEm: a posição (em amostras) em que esta trilha entra na gravação
+    public CodificadorDeSom(Action<Pacote> entregar, int faixa = 0, long comecaEm = 0)
     {
         this.entregar = entregar;
+        this.faixa = faixa;
+        entrados = comecaEm;
         var pcm = new RegisterTypeInfo { GuidMajorType = MediaTypeGuids.Audio, GuidSubtype = AudioFormatGuids.Pcm };
         var aac = new RegisterTypeInfo { GuidMajorType = MediaTypeGuids.Audio, GuidSubtype = AudioFormatGuids.Aac };
         using var lista = MediaFactory.MFTEnumEx(TransformCategoryGuids.AudioEncoder,
@@ -384,7 +390,7 @@ internal sealed class CodificadorDeSom : IDisposable
             var dados = new byte[tamanho];
             Marshal.Copy(origem, dados, 0, tamanho);
             junto.Unlock();
-            if (tamanho > 0) entregar(new Pacote { Video = false, Chave = true, Tempo = destino.SampleTime, Dados = dados });
+            if (tamanho > 0) entregar(new Pacote { Video = false, Faixa = faixa, Chave = true, Tempo = destino.SampleTime, Dados = dados });
         }
     }
 

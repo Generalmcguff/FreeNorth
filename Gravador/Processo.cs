@@ -66,6 +66,8 @@ public static class ProcessoGravador
                     case "parar": sessao?.Parar(); break;
                     case "clipe": sessao?.SalvarClipe(pedido.Opcoes.MinutosDoClipe, pedido.Jogo); break;
                     case "alvo": sessao?.MudarAlvo(pedido.Janela, pedido.PidJogo, pedido.Jogo); break;
+                    case "mudo": sessao?.MudarMicrofone(pedido.Mudo); break;
+                    case "sons": sessao?.MudarMudos(pedido.Opcoes.ProgramasMudos); break;
                 }
             }
             sessao?.Dispose();

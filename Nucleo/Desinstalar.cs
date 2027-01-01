@@ -33,6 +33,8 @@ public static class Desinstalar
 
         Reversivel.RestaurarTudo();
         var config = Config.Carregar();
+        config.RobloxFps = false;
+        Roblox.Aplicar(config);
         foreach (var jogo in config.GpuAplicada.ToList()) PorJogo.PlacaDeVideo(jogo, false, config);
         foreach (var jogo in config.TelaCheiaAplicada.ToList()) PorJogo.TelaCheia(jogo, false, config);
         AutoInicio.Definir(false);

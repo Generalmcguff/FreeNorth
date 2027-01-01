@@ -35,7 +35,10 @@
             </StackPanel>
           </Border>
 
-          <StackPanel x:Name="Menu" />
+          <Grid VerticalAlignment="Top">
+            <StackPanel x:Name="Menu" />
+            <StackPanel x:Name="MenuFocus" Visibility="Collapsed" />
+          </Grid>
         </DockPanel>
       </Border>
 
@@ -45,6 +48,8 @@
           <RowDefinition />
         </Grid.RowDefinitions>
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
+          <Button x:Name="BotaoFocus" Style="{StaticResource BotaoFocus}" Content="&#x221E;  Focus" Margin="0,0,10,0"
+                  Click="AlternarFocus" ToolTip="Modo Focus" AutomationProperties.AutomationId="Botao_focus" />
           <Button Style="{StaticResource BotaoJanela}" Content="&#xE921;" Click="Minimizar" ToolTip="Minimizar" />
           <Button x:Name="BotaoMaximizar" Style="{StaticResource BotaoJanela}" Content="&#xE922;" Click="Maximizar" ToolTip="Maximizar" />
           <Button Style="{StaticResource BotaoJanela}" Tag="{StaticResource Perigo}" Content="&#xE8BB;" Click="Fechar" ToolTip="Fechar" />

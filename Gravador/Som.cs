@@ -15,9 +15,17 @@ internal sealed class Misturador
     private readonly float[] anel = new float[Capacidade * 2];
     private readonly object trava = new();
     private long entregue;
+    private volatile bool soou;
+
+    public Misturador(long comecaEm = 0) => entregue = comecaEm;
+
+    public long Entregue { get { lock (trava) return entregue; } }
+    public bool Soou => soou;
 
     public void Somar(long posicao, float[] amostras, int quadros)
     {
+        for (var i = 0; !soou && i < quadros * 2; i++)
+            if (Math.Abs(amostras[i]) > 0.002f) soou = true;
         lock (trava)
         {
             for (var i = 0; i < quadros; i++)
@@ -60,10 +68,12 @@ internal sealed class FonteDeSom : IDisposable
     private Exception? falha;
 
     public long QuadrosRecebidos { get; private set; }
+    private volatile bool mudo;
+    public bool Mudo { get => mudo; set => mudo = value; }
 
-    private FonteDeSom(string nome, Func<IAudioClient> abrir, uint opcoes, Misturador misturador, long inicio)
+    private FonteDeSom(string nome, Func<IAudioClient> abrir, uint opcoes, Action<long, float[], int> entregar, long inicio)
     {
-        linha = new Thread(() => Rodar(nome, abrir, opcoes, misturador, inicio)) { IsBackground = true, Name = nome, Priority = ThreadPriority.AboveNormal };
+        linha = new Thread(() => Rodar(nome, abrir, opcoes, entregar, inicio)) { IsBackground = true, Name = nome, Priority = ThreadPriority.AboveNormal };
         linha.Start();
         aberta.Wait(5000);
         if (falha is not null) throw new InvalidOperationException($"{nome}: {falha.Message}", falha);
@@ -72,25 +82,25 @@ internal sealed class FonteDeSom : IDisposable
     private const uint Comum = AudioWindows.ComEvento | AudioWindows.Converter | AudioWindows.BoaConversao;
 
     // Tudo o que sai pelos alto-falantes ou fones.
-    public static FonteDeSom Sistema(Misturador misturador, long inicio) => new("Som do PC", () =>
+    public static FonteDeSom Sistema(Action<long, float[], int> entregar, long inicio) => new("Som do PC", () =>
     {
         AudioWindows.Enumerador().GetDefaultAudioEndpoint(0 /* saída */, 0, out var saida);
         return AudioWindows.Cliente(saida);
-    }, Comum | AudioWindows.Loopback, misturador, inicio);
+    }, Comum | AudioWindows.Loopback, entregar, inicio);
 
-    public static FonteDeSom Processo(int pid, Misturador misturador, long inicio) =>
-        new("Som do jogo", () => AudioWindows.ClienteDoProcesso(pid), Comum | AudioWindows.Loopback, misturador, inicio);
+    public static FonteDeSom Processo(int pid, string nome, Action<long, float[], int> entregar, long inicio) =>
+        new("Som de " + nome, () => AudioWindows.ClienteDoProcesso(pid), Comum | AudioWindows.Loopback, entregar, inicio);
 
-    public static FonteDeSom Microfone(string id, Misturador misturador, long inicio) => new("Microfone", () =>
+    public static FonteDeSom Microfone(string id, Action<long, float[], int> entregar, long inicio) => new("Microfone", () =>
     {
         var aparelhos = AudioWindows.Enumerador();
         IMMDevice microfone;
         if (id.Length > 0) aparelhos.GetDevice(id, out microfone);
         else aparelhos.GetDefaultAudioEndpoint(1 /* entrada */, 0, out microfone);
         return AudioWindows.Cliente(microfone);
-    }, Comum, misturador, inicio);
+    }, Comum, entregar, inicio);
 
-    private void Rodar(string nome, Func<IAudioClient> abrir, uint opcoes, Misturador misturador, long inicio)
+    private void Rodar(string nome, Func<IAudioClient> abrir, uint opcoes, Action<long, float[], int> entregar, long inicio)
     {
         IAudioClient? cliente = null;
         using var chegou = new AutoResetEvent(false);
@@ -136,11 +146,11 @@ internal sealed class FonteDeSom : IDisposable
                     if (Math.Abs(posicao - esperado) < Misturador.Taxa / 50) posicao = esperado;
                     esperado = posicao + quadros;
 
-                    if ((avisos & 2) == 0)          // 2 = silêncio
+                    if ((avisos & 2) == 0 && !mudo)     // 2 = silêncio
                     {
                         if (amostras.Length < quadros * 2) amostras = new float[quadros * 2];
                         Marshal.Copy(dados, amostras, 0, (int)quadros * 2);
-                        misturador.Somar(posicao, amostras, (int)quadros);
+                        entregar(posicao, amostras, (int)quadros);
                     }
                     QuadrosRecebidos += quadros;
                     captura.ReleaseBuffer(quadros);

@@ -26,9 +26,7 @@ internal sealed class Sessao : IDisposable
 
     private readonly Captura captura;
     private readonly CodificadorDeVideo video;
-    private readonly CodificadorDeSom? codificadorSom;
-    private readonly Misturador misturador = new();
-    private FonteDeSom? somPrincipal, somMicrofone;
+    private readonly Sons? sons;
     private Reserva? reserva;
 
     private Thread? linhaVideo, linhaSom, linhaGravar;
@@ -80,18 +78,7 @@ internal sealed class Sessao : IDisposable
         video = new CodificadorDeVideo(captura.Aparelho, largura, altura, fps, bitrate, fila.Add);
 
         if (opcoes.Som != OrigemSom.Nenhum || opcoes.Microfone)
-        {
-            codificadorSom = new CodificadorDeSom(fila.Add);
-            AbrirSomPrincipal();
-            if (opcoes.Microfone)
-            {
-                try { somMicrofone = FonteDeSom.Microfone(opcoes.MicrofoneId, misturador, inicio); }
-                catch (Exception e) when (e is InvalidOperationException)
-                {
-                    Avisar("Não consegui abrir o microfone. Gravando sem ele.", e);
-                }
-            }
-        }
+            sons = new Sons(opcoes, inicio, pidJogo, jogo, fila.Add, Avisar);
 
         if (guardarReserva) reserva = new Reserva(pasta, opcoes.MinutosDoClipe);
 
@@ -99,46 +86,19 @@ internal sealed class Sessao : IDisposable
         linhaVideo = new Thread(Filmar) { IsBackground = true, Name = "Filmar", Priority = ThreadPriority.Highest };
         linhaGravar.Start();
         linhaVideo.Start();
-        if (codificadorSom is not null)
+        if (sons is not null)
         {
             linhaSom = new Thread(Escutar) { IsBackground = true, Name = "Som", Priority = ThreadPriority.AboveNormal };
             linhaSom.Start();
         }
     }
 
-    private bool TemSom => codificadorSom is not null;
+    private bool TemSom => sons is not null;
 
     private void Avisar(string texto, Exception? e = null)
     {
         if (e is not null) Registro.Anotar($"Gravador: {texto} {e.Message}");
         responder(new Resposta { Tipo = "aviso", Texto = texto });
-    }
-
-    private void AbrirSomPrincipal()
-    {
-        somPrincipal?.Dispose();
-        somPrincipal = null;
-        if (opcoes.Som == OrigemSom.Nenhum) return;
-        try
-        {
-            if (opcoes.Som == OrigemSom.Jogo && pidJogo > 0)
-            {
-                try
-                {
-                    somPrincipal = FonteDeSom.Processo(pidJogo, misturador, inicio);
-                    return;
-                }
-                catch (InvalidOperationException e)
-                {
-                    Avisar("Este Windows não deixou separar o som do jogo. Gravando o som do PC.", e);
-                }
-            }
-            somPrincipal = FonteDeSom.Sistema(misturador, inicio);
-        }
-        catch (InvalidOperationException e)
-        {
-            Avisar("Não consegui abrir o som. Gravando sem ele.", e);
-        }
     }
 
     public void MudarAlvo(long novaJanela, int novoPid, string novoJogo)
@@ -147,8 +107,12 @@ internal sealed class Sessao : IDisposable
         Interlocked.Exchange(ref janela, novaJanela);
         pidJogo = novoPid;
         jogo = novoJogo;
-        if (mudouPid && TemSom && opcoes.Som == OrigemSom.Jogo) AbrirSomPrincipal();
+        if (mudouPid) sons?.MudarAlvo(novoPid, novoJogo);
     }
+
+    public void MudarMicrofone(bool mudo) => sons?.MudarMicrofone(mudo);
+
+    public void MudarMudos(IEnumerable<string> programas) => sons?.MudarMudos(programas);
 
     // ---- imagem ----
 
@@ -291,7 +255,7 @@ internal sealed class Sessao : IDisposable
                 Thread.Sleep(20);
                 // 150 ms de folga para as fontes atrasadas chegarem antes de fechar o pedaço
                 var ate = (Relogio.Agora() - inicio - Relogio.Segundo * 15 / 100) * Misturador.Taxa / Relogio.Segundo;
-                codificadorSom!.Codificar(misturador.Retirar(ate));
+                sons!.Codificar(ate);
             }
         }
         catch (Exception e) when (e is SharpGenException or COMException)
@@ -344,6 +308,7 @@ internal sealed class Sessao : IDisposable
     {
         Largura = captura.LarguraSaida, Altura = captura.AlturaSaida, Fps = opcoes.FpsEfetivo,
         Sps = video.Sps!, Pps = video.Pps!, Som = TemSom,
+        NomeDaFaixa = sons is null ? null : sons.NomeDaFaixa,
     };
 
     private void Gravar()
@@ -401,7 +366,7 @@ internal sealed class Sessao : IDisposable
     private void Receber(Pacote pacote)
     {
         if (pacote.Video) ultimoVideo = pacote.Tempo;
-        else ultimoSom = pacote.Tempo;
+        else if (pacote.Faixa == 0) ultimoSom = pacote.Tempo;
 
         reserva?.Juntar(pacote);
 
@@ -413,7 +378,7 @@ internal sealed class Sessao : IDisposable
             fimGravacao = -1;
         }
         if (gravacao is not null && pacote.Tempo >= inicioGravacao && (fimGravacao < 0 || pacote.Tempo <= fimGravacao))
-            gravacao.Escrever(pacote.Video, pacote.Tempo - inicioGravacao, pacote.Chave, pacote.Dados);
+            gravacao.Escrever(pacote.Video, pacote.Tempo - inicioGravacao, pacote.Chave, pacote.Dados, pacote.Faixa);
     }
 
     private void Concluir()
@@ -507,14 +472,12 @@ internal sealed class Sessao : IDisposable
         parar.Set();
         linhaVideo?.Join(3000);
         linhaSom?.Join(2000);
-        somPrincipal?.Dispose();
-        somMicrofone?.Dispose();
+        sons?.Dispose();
         video.Dispose();
         fila.CompleteAdding();
         linhaGravar?.Join(5000);
         gravacao?.Dispose();
         reserva?.Dispose();
-        codificadorSom?.Dispose();
         captura.Dispose();
     }
 

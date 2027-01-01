@@ -13,6 +13,7 @@ internal sealed class FormatoDoVideo
     public int Largura, Altura, Fps;
     public byte[] Sps = Array.Empty<byte>(), Pps = Array.Empty<byte>();
     public bool Som;
+    public Func<int, string>? NomeDaFaixa;        // trilha de som 0 é a principal
 }
 
 // Escreve o .mp4 sem recodificar nada. O índice (moov) vai no final; enquanto grava, um arquivo
@@ -30,7 +31,9 @@ internal sealed class EscritorMp4 : IDisposable
     private readonly FormatoDoVideo formato;
     private readonly FileStream arquivo;
     private readonly BinaryWriter? indice;
-    private readonly List<Item> video = new(), som = new();
+    private readonly List<Item> video = new();
+    private readonly SortedDictionary<int, List<Item>> som = new();    // uma lista por trilha
+    private readonly Dictionary<int, string> nomes = new();
     private long fim = TamanhoFtyp + TamanhoCabecalhoDados;
     private bool fechado;
 
@@ -44,7 +47,7 @@ internal sealed class EscritorMp4 : IDisposable
         if (!recuperavel) return;
 
         indice = new BinaryWriter(new FileStream(caminho + ".indice", FileMode.Create, FileAccess.Write, FileShare.Read));
-        indice.Write("FNI1");
+        indice.Write("FNI2");
         indice.Write(formato.Largura);
         indice.Write(formato.Altura);
         indice.Write(formato.Fps);
@@ -56,13 +59,28 @@ internal sealed class EscritorMp4 : IDisposable
     }
 
     // tempo em 100 ns desde o começo deste arquivo
-    public void Escrever(bool ehVideo, long tempo, bool chave, ReadOnlySpan<byte> dados)
+    public void Escrever(bool ehVideo, long tempo, bool chave, ReadOnlySpan<byte> dados, int faixa = 0)
     {
         arquivo.Write(dados);
-        (ehVideo ? video : som).Add(new Item(fim, dados.Length, tempo, chave));
+        var lista = video;
+        if (!ehVideo && !som.TryGetValue(faixa, out lista!))
+        {
+            som[faixa] = lista = new List<Item>();
+            var nome = formato.NomeDaFaixa?.Invoke(faixa) ?? "Som";
+            nomes[faixa] = nome;
+            // registro do nome da trilha, para a recuperação
+            if (indice is not null)
+            {
+                indice.Write((byte)2);
+                indice.Write((byte)faixa);
+                indice.Write(nome);
+            }
+        }
+        lista.Add(new Item(fim, dados.Length, tempo, chave));
         if (indice is not null)
         {
-            indice.Write(ehVideo);
+            indice.Write((byte)(ehVideo ? 1 : 0));
+            indice.Write((byte)faixa);
             indice.Write(chave);
             indice.Write(dados.Length);
             indice.Write(fim);
@@ -82,7 +100,7 @@ internal sealed class EscritorMp4 : IDisposable
         if (fechado) return video.Count > 0;
         fechado = true;
         var temVideo = video.Count > 0;
-        if (temVideo) Terminar(arquivo, formato, video, som, fim);
+        if (temVideo) Terminar(arquivo, formato, video, som, nomes, fim);
         arquivo.Dispose();
         indice?.Dispose();
 
@@ -90,6 +108,17 @@ internal sealed class EscritorMp4 : IDisposable
         else File.Delete(Caminho + ".parcial");
         File.Delete(Caminho + ".indice");
         return temVideo;
+    }
+
+    // Desiste do arquivo (edição cancelada ou com erro).
+    public void Abandonar()
+    {
+        if (fechado) return;
+        fechado = true;
+        arquivo.Dispose();
+        indice?.Dispose();
+        File.Delete(Caminho + ".parcial");
+        File.Delete(Caminho + ".indice");
     }
 
     public void Dispose()
@@ -119,34 +148,54 @@ internal sealed class EscritorMp4 : IDisposable
                 }
                 var formato = new FormatoDoVideo();
                 var video = new List<Item>();
-                var som = new List<Item>();
+                var som = new SortedDictionary<int, List<Item>>();
+                var nomes = new Dictionary<int, string>();
                 long fim = TamanhoFtyp + TamanhoCabecalhoDados;
                 using (var arquivo = new FileStream(final + ".parcial", FileMode.Open, FileAccess.ReadWrite, FileShare.None))
                 {
                     // FileShare.None acima: se outro gravador ainda escreve, cai no catch e fica quieto.
                     using var leitor = new BinaryReader(File.OpenRead(caminhoIndice));
-                    if (leitor.ReadString() != "FNI1") continue;
+                    var versao = leitor.ReadString();
+                    if (versao is not ("FNI1" or "FNI2")) continue;
                     formato.Largura = leitor.ReadInt32();
                     formato.Altura = leitor.ReadInt32();
                     formato.Fps = leitor.ReadInt32();
                     formato.Som = leitor.ReadBoolean();
                     formato.Sps = leitor.ReadBytes(leitor.ReadInt32());
                     formato.Pps = leitor.ReadBytes(leitor.ReadInt32());
-                    while (leitor.BaseStream.Length - leitor.BaseStream.Position >= 22)
+                    try
                     {
-                        var ehVideo = leitor.ReadBoolean();
-                        var chave = leitor.ReadBoolean();
-                        var item = new Item(0, leitor.ReadInt32(), 0, chave);
-                        item = item with { Posicao = leitor.ReadInt64(), Tempo = leitor.ReadInt64() };
-                        if (item.Posicao + item.Tamanho > arquivo.Length) break;
-                        (ehVideo ? video : som).Add(item);
-                        fim = item.Posicao + item.Tamanho;
+                        while (leitor.BaseStream.Position < leitor.BaseStream.Length)
+                        {
+                            var tipo = leitor.ReadByte();           // 0 som, 1 vídeo, 2 nome de trilha
+                            var faixa = versao == "FNI2" ? leitor.ReadByte() : (byte)0;
+                            if (tipo == 2)
+                            {
+                                nomes[faixa] = leitor.ReadString();
+                                continue;
+                            }
+                            var chave = leitor.ReadBoolean();
+                            var tamanho = leitor.ReadInt32();
+                            var item = new Item(leitor.ReadInt64(), tamanho, leitor.ReadInt64(), chave);
+                            if (item.Posicao + item.Tamanho > arquivo.Length) break;
+                            if (tipo == 1) video.Add(item);
+                            else
+                            {
+                                if (!som.TryGetValue(faixa, out var lista)) som[faixa] = lista = new List<Item>();
+                                lista.Add(item);
+                            }
+                            fim = item.Posicao + item.Tamanho;
+                        }
+                    }
+                    catch (EndOfStreamException)
+                    {
+                        // o último registro ficou pela metade
                     }
                     if (video.Count > 0)
                     {
                         arquivo.SetLength(fim);
                         arquivo.Position = fim;
-                        Terminar(arquivo, formato, video, som, fim);
+                        Terminar(arquivo, formato, video, som, nomes, fim);
                     }
                 }
                 if (video.Count > 0)
@@ -165,9 +214,10 @@ internal sealed class EscritorMp4 : IDisposable
         return prontos;
     }
 
-    private static void Terminar(FileStream arquivo, FormatoDoVideo formato, List<Item> video, List<Item> som, long fim)
+    private static void Terminar(FileStream arquivo, FormatoDoVideo formato, List<Item> video,
+        SortedDictionary<int, List<Item>> som, Dictionary<int, string> nomes, long fim)
     {
-        var temSom = formato.Som && som.Count > 0;
+        var trilhasDeSom = formato.Som ? som.Where(s => s.Value.Count > 0).ToList() : new();
 
         // duração de cada quadro, na escala do vídeo
         long Na90k(long tempo) => tempo * 9 / 1000;
@@ -177,14 +227,15 @@ internal sealed class EscritorMp4 : IDisposable
 
         var totalVideo = duracoes.Sum(d => (long)d);
         var msVideo = totalVideo * 1000 / EscalaVideo;
-        var totalSom = (long)som.Count * 1024;
-        var msSom = totalSom * 1000 / Misturador.Taxa;
-        var atrasoSom = temSom ? Math.Max(0, (som[0].Tempo - video[0].Tempo) / 10_000) : 0;
-        var msTotal = Math.Max(msVideo, temSom ? atrasoSom + msSom : 0);
+        // o som de cada trilha pode começar depois do primeiro quadro (ex.: um programa aberto no meio)
+        long Atraso(List<Item> itens) => Math.Max(0, (itens[0].Tempo - video[0].Tempo) / 10_000);
+        long Duracao(List<Item> itens) => (long)itens.Count * 1024 * 1000 / Misturador.Taxa;
+        var msTotal = trilhasDeSom.Select(s => Atraso(s.Value) + Duracao(s.Value)).Append(msVideo).Max();
 
         var trilhas = new List<byte[]>
         {
-            Caixa("mvhd", N32(0, 0, 0, 1000, (uint)msTotal, 0x00010000), N16(0x0100, 0), new byte[8], Matriz(), new byte[24], N32(temSom ? 3u : 2u)),
+            Caixa("mvhd", N32(0, 0, 0, 1000, (uint)msTotal, 0x00010000), N16(0x0100, 0), new byte[8], Matriz(), new byte[24],
+                N32((uint)(2 + trilhasDeSom.Count))),
         };
 
         var descricaoVideo = Caixa("avc1", new byte[6], N16(1, 0, 0), new byte[12],
@@ -194,17 +245,19 @@ internal sealed class EscritorMp4 : IDisposable
         var chaves = video.Select((v, i) => (v.Chave, Numero: (uint)(i + 1))).Where(v => v.Chave).Select(v => v.Numero).ToArray();
 
         trilhas.Add(Trilha(1, true, formato, (uint)msVideo, EscalaVideo, (uint)totalVideo, descricaoVideo, Repetidos(duracoes),
-            Caixa("stss", N32(0, (uint)chaves.Length), N32(chaves)), video, null));
+            Caixa("stss", N32(0, (uint)chaves.Length), N32(chaves)), video, null, "Video"));
 
-        if (temSom)
+        var numero = 2u;
+        foreach (var (faixa, itens) in trilhasDeSom)
         {
             var descricaoSom = Caixa("mp4a", new byte[6], N16(1), new byte[8], N16(2, 16, 0, 0), N32((uint)Misturador.Taxa << 16),
                 Caixa("esds", N32(0), Esds()));
-            // o som pode começar alguns milissegundos depois do primeiro quadro
-            var edicao = atrasoSom <= 0 ? null : Caixa("edts", Caixa("elst",
-                N32(0, 2, (uint)atrasoSom, uint.MaxValue), N16(1, 0), N32((uint)msSom, 0), N16(1, 0)));
-            trilhas.Add(Trilha(2, false, formato, (uint)(atrasoSom + msSom), Misturador.Taxa, (uint)totalSom, descricaoSom,
-                Caixa("stts", N32(0, 1, (uint)som.Count, 1024)), null, som, edicao));
+            var (atraso, duracao) = (Atraso(itens), Duracao(itens));
+            var edicao = atraso <= 0 ? null : Caixa("edts", Caixa("elst",
+                N32(0, 2, (uint)atraso, uint.MaxValue), N16(1, 0), N32((uint)duracao, 0), N16(1, 0)));
+            trilhas.Add(Trilha(numero++, false, formato, (uint)(atraso + duracao), Misturador.Taxa, (uint)((long)itens.Count * 1024), descricaoSom,
+                Caixa("stts", N32(0, 1, (uint)itens.Count, 1024)), null, itens, edicao,
+                nomes.GetValueOrDefault(faixa, "Som"), tocar: faixa == trilhasDeSom[0].Key));
         }
 
         arquivo.Write(Caixa("moov", trilhas.ToArray()));
@@ -214,7 +267,7 @@ internal sealed class EscritorMp4 : IDisposable
     }
 
     private static byte[] Trilha(uint numero, bool ehVideo, FormatoDoVideo formato, uint duracaoMs, uint escala, uint duracao,
-        byte[] descricao, byte[] tempos, byte[]? chaves, List<Item> itens, byte[]? edicao)
+        byte[] descricao, byte[] tempos, byte[]? chaves, List<Item> itens, byte[]? edicao, string nome, bool tocar = true)
     {
         // pedaços seguidos no arquivo formam um bloco só
         var inicios = new List<ulong>();
@@ -244,11 +297,11 @@ internal sealed class EscritorMp4 : IDisposable
         };
         if (chaves is not null) tabelas.Add(chaves);
 
-        var cabecalho = Caixa("tkhd", N32(7, 0, 0, numero, 0, duracaoMs), new byte[8], N16(0, 0, ehVideo ? (ushort)0 : (ushort)0x0100, 0), Matriz(),
+        var cabecalho = Caixa("tkhd", N32(tocar ? 7u : 6u, 0, 0, numero, 0, duracaoMs), new byte[8], N16(0, ehVideo ? (ushort)0 : (ushort)1, ehVideo ? (ushort)0 : (ushort)0x0100, 0), Matriz(),
             N32(ehVideo ? (uint)formato.Largura << 16 : 0, ehVideo ? (uint)formato.Altura << 16 : 0));
         var midia = Caixa("mdia",
             Caixa("mdhd", N32(0, 0, 0, escala, duracao), N16(0x55C4, 0)),
-            Caixa("hdlr", N32(0, 0), Letras(ehVideo ? "vide" : "soun"), new byte[12], Letras(ehVideo ? "Video\0" : "Audio\0")),
+            Caixa("hdlr", N32(0, 0), Letras(ehVideo ? "vide" : "soun"), new byte[12], Encoding.UTF8.GetBytes(nome + "\0")),
             Caixa("minf",
                 ehVideo ? Caixa("vmhd", N32(1), new byte[8]) : Caixa("smhd", N32(0), new byte[4]),
                 Caixa("dinf", Caixa("dref", N32(0, 1), Caixa("url ", N32(1)))),

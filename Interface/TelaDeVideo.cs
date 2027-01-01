@@ -89,6 +89,9 @@ public sealed class TelaDeVideo : HwndHost
             case MediaEngineEvent.LoadedMetadata:
                 if (ComecarEm > 0) motor.CurrentTime = ComecarEm;
                 Ajustar();
+#if AUTOTESTE
+                motor.Muted = true;     // os testes não fazem barulho
+#endif
                 motor.Play();
                 break;
             case MediaEngineEvent.FirstFrameReady:

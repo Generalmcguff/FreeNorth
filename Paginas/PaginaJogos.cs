@@ -145,8 +145,46 @@ public sealed class PaginaJogos : Pagina
         dicas.Children.Add(nota);
 
         detalhe.Children.Clear();
+        if (jogo.Id == "roblox") detalhe.Children.Add(Ui.Cartao(FpsDoRoblox()));
         detalhe.Children.Add(Ui.Cartao(dicas));
         detalhe.Children.Add(Ui.Cartao(opcoes));
+    }
+
+    private UIElement FpsDoRoblox()
+    {
+        var situacao = Ui.Suave("", 12);
+        situacao.Margin = new Thickness(0, 8, 0, 0);
+        void Aplicar()
+        {
+            Config.Salvar();
+            var (texto, cor) = Roblox.Aplicar(Config) switch
+            {
+                SituacaoRoblox.Aplicado => ("Aplicado. Abra o Roblox e confira o FPS com Shift + F5.", "Bom"),
+                SituacaoRoblox.EsperandoFechar => ("O Roblox está aberto: vale quando você fechar e abrir de novo.", "TextoSuave"),
+                SituacaoRoblox.SemArquivo => ("Abra e feche o Roblox uma vez para ele criar as configurações; o Free North aplica sozinho.", "TextoSuave"),
+                SituacaoRoblox.NaoInstalado => ("Não achei o Roblox instalado neste usuário.", "Perigo"),
+                SituacaoRoblox.Falhou => ("Não consegui mudar os arquivos do Roblox. Detalhes em registro.txt.", "Perigo"),
+                _ => ("Desligado: o Roblox usa o limite escolhido no menu dele.", "TextoSuave"),
+            };
+            situacao.Text = texto;
+            situacao.SetResourceReference(TextBlock.ForegroundProperty, cor);
+        }
+
+        var rotulos = Roblox.Limites.Select(l => l == Roblox.SemLimite ? "Sem limite" : l + " fps").ToArray();
+        var limite = Ui.Segmentos(rotulos, Math.Max(0, Array.IndexOf(Roblox.Limites, Config.RobloxLimite)), i =>
+        {
+            Config.RobloxLimite = Roblox.Limites[i];
+            Aplicar();
+        });
+        var chave = Ui.Chave(Config.RobloxFps, v => { Config.RobloxFps = v; Aplicar(); });
+        System.Windows.Automation.AutomationProperties.SetAutomationId(chave, "Jogos_robloxFps");
+        var cartao = Ui.Pilha(
+            Ui.Titulo("Desbloquear o FPS do Roblox"),
+            Ui.Linha("Passar do limite do Roblox", "Muda o limite de quadros nas configurações do próprio Roblox e grava a FastFlag de FPS. Nada é injetado no jogo. Com isto ligado, não mexa na Taxa máxima de quadros no menu dele.", chave),
+            limite,
+            situacao);
+        Aplicar();
+        return cartao;
     }
 
     private void Adicionar()

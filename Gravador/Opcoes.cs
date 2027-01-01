@@ -53,11 +53,15 @@ public sealed class OpcoesGravador
     public Qualidade Qualidade { get; set; } = Qualidade.Boa;
     public OrigemSom Som { get; set; } = OrigemSom.Jogo;
     public bool Microfone { get; set; }
+    public bool SepararSom { get; set; } = true;          // uma trilha por programa, para mutar depois
+    public List<string> ProgramasMudos { get; set; } = new();   // programas que não entram nos vídeos (nome do .exe)
     public string MicrofoneId { get; set; } = "";         // vazio = o padrão do Windows
     public bool Cursor { get; set; } = true;
     public Atalho AtalhoGravar { get; set; } = new(3, 0x52);    // Ctrl + Alt + R
     public Atalho AtalhoClipe { get; set; } = new(3, 0x53);     // Ctrl + Alt + S
     public Atalho AtalhoPainel { get; set; } = new(3, 0x56);    // Ctrl + Alt + V
+    public Atalho AtalhoMudo { get; set; } = new(3, 0x4D);      // Ctrl + Alt + M
+    public bool MudoNoPc { get; set; } = true;                  // false = a tecla só tira a voz das gravações
 
     public const int SomBitsPorSegundo = 192_000;
 
@@ -108,8 +112,9 @@ public sealed class OpcoesGravador
 // O que o programa pede ao processo do gravador.
 public sealed class Pedido
 {
-    public string Tipo { get; set; } = "";               // "ligar", "gravar", "parar", "clipe", "sair"
+    public string Tipo { get; set; } = "";               // "ligar", "gravar", "parar", "clipe", "alvo", "mudo", "sons", "sair"
     public OpcoesGravador Opcoes { get; set; } = new();
+    public bool Mudo { get; set; }                       // microfone mutado pela tecla
     public long Janela { get; set; }                     // janela do jogo; 0 = nenhum
     public int PidJogo { get; set; }
     public string Jogo { get; set; } = "";

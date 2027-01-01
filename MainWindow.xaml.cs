@@ -25,6 +25,9 @@ public partial class MainWindow : Window
     private readonly Dictionary<string, RadioButton> itens = new();
     private readonly DispatcherTimer sumirBalao = new() { Interval = TimeSpan.FromSeconds(3.5) };
     private Pagina? atual;
+    private string atualId = "painel", antesDoFocus = "painel";
+    private bool telaFocus;
+    private Nebulosa? nebulosa;
     private Action? aoAceitar, aoCancelar;
 
     public List<(double Cpu, double Ram, double Gpu)> Historia { get; } = new();
@@ -48,6 +51,11 @@ public partial class MainWindow : Window
         Item("temas", "\uE790", "Temas", () => new PaginaTemas(this));
         Item("novidades", "\uE789", "Novidades", () => new PaginaNovidades(this));
         Item("ajustes", "\uE713", "Ajustes", () => new PaginaAjustes(this));
+        // no modo Focus o menu vira só estas duas
+        Item("focus-analises", "\uE9D2", "Análises", () => new PaginaFocusAnalises(this), MenuFocus);
+        Item("focus", "\uE890", "Focus", () => new PaginaFocus(this), MenuFocus);
+        Activated += (_, _) => AtualizarVisibilidade();
+        Deactivated += (_, _) => AtualizarVisibilidade();
 
         sumirBalao.Tick += (_, _) => { sumirBalao.Stop(); Balao.Visibility = Visibility.Collapsed; };
         IsVisibleChanged += (_, _) =>
@@ -60,13 +68,13 @@ public partial class MainWindow : Window
         Ir("painel");
     }
 
-    private void Item(string id, string icone, string nome, Func<Pagina> criar)
+    private void Item(string id, string icone, string nome, Func<Pagina> criar, Panel? onde = null)
     {
         var item = new RadioButton { Tag = icone, Content = nome };
         item.SetResourceReference(StyleProperty, "ItemMenu");
         AutomationProperties.SetAutomationId(item, "Menu_" + id);
         item.Checked += (_, _) => Abrir(id);
-        Menu.Children.Add(item);
+        (onde ?? Menu).Children.Add(item);
         itens[id] = item;
         fabricas[id] = criar;
     }
@@ -77,6 +85,7 @@ public partial class MainWindow : Window
     {
         if (!paginas.TryGetValue(id, out var pagina)) paginas[id] = pagina = fabricas[id]();
         atual = pagina;
+        atualId = id;
         Area.Content = pagina;
         pagina.AoMostrar();
         pagina.AoAtualizar(Foto);
@@ -98,13 +107,94 @@ public partial class MainWindow : Window
         Temas.Aplicar(app.Config);
         Background = new SolidColorBrush(Temas.Cor(Temas.Atual(app.Config.Tema).Topo));
         cenario.Configurar(app.Config.Tema, Temas.Cor(app.Config.Destaque), app.Config.Animacoes);
+        if (telaFocus) PintarDeFocus();
+    }
+
+    // ---- modo Focus ----
+
+    private void AlternarFocus(object sender, RoutedEventArgs e)
+    {
+        if (telaFocus) SairDoFocus();
+        else EntrarNoFocus();
+    }
+
+    // Só a interface muda aqui: quem liga o Focus de verdade é o botão da aba.
+    private void EntrarNoFocus()
+    {
+        telaFocus = true;
+        antesDoFocus = atualId;
+        BotaoFocus.Tag = "ligado";
+        PintarDeFocus();
+
+        if (nebulosa is not null) Raiz.Children.Remove(nebulosa);
+        nebulosa = new Nebulosa { Animar = app.Config.Animacoes, Opacity = 0 };
+        Raiz.Children.Insert(1, nebulosa);
+        nebulosa.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromSeconds(0.9)));
+
+        Menu.Visibility = Visibility.Collapsed;
+        MenuFocus.Visibility = Visibility.Visible;
+        MenuFocus.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromSeconds(0.6)));
+        Ir("focus");
+        AtualizarVisibilidade();
+    }
+
+    private void SairDoFocus()
+    {
+        telaFocus = false;
+        app.Motor.DesligarFoco();      // o mesmo botão desliga o Focus
+        BotaoFocus.Tag = null;
+        var recursos = System.Windows.Application.Current.Resources;
+        foreach (var chave in new[] { "Caixa", "Borda" }) recursos.Remove(chave);
+        AtualizarTema();
+
+        if (nebulosa is { } saindo)
+        {
+            var sumir = new DoubleAnimation(0, TimeSpan.FromSeconds(0.5));
+            sumir.Completed += (_, _) =>
+            {
+                Raiz.Children.Remove(saindo);
+                if (nebulosa == saindo) nebulosa = null;
+            };
+            saindo.BeginAnimation(OpacityProperty, sumir);
+        }
+
+        MenuFocus.Visibility = Visibility.Collapsed;
+        Menu.Visibility = Visibility.Visible;
+        Menu.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromSeconds(0.5)));
+        Ir(antesDoFocus);
+        AtualizarVisibilidade();
+    }
+
+    private static void PintarDeFocus()
+    {
+        var recursos = System.Windows.Application.Current.Resources;
+        foreach (var (chave, cor) in new[]
+        {
+            ("Destaque", "#A855F7"), ("DestaqueSuave", "#55A855F7"), ("Lateral", "#B30E0222"),
+            ("Vidro", "#A6180636"), ("Caixa", "#F21B0838"), ("Borda", "#4DC084FC"),
+        }) recursos[chave] = new SolidColorBrush(Temas.Cor(cor));
+    }
+
+    private bool focoLigado;
+
+    // O Focus ligou ou desligou, talvez sozinho.
+    public void AoMudarFocus()
+    {
+        var caiu = focoLigado && app.Motor.Foco == EstadoFoco.Desligado && app.Motor.AvisoFoco.Length > 0;
+        focoLigado = app.Motor.Foco != EstadoFoco.Desligado;
+        atual?.AoAtualizar(Foto);
+        if (!caiu) return;
+        // saiu do jogo ou da tela cheia: o modo fecha inteiro, com o tema junto
+        if (telaFocus) SairDoFocus();
+        Avisar("Focus desligado. " + app.Motor.AvisoFoco);
     }
 
     private void AtualizarVisibilidade()
     {
         var visivel = IsVisible && WindowState != WindowState.Minimized;
         app.Motor.JanelaVisivel = visivel;
-        cenario.Pausado = !visivel || Foto.Jogo is not null;
+        cenario.Pausado = !visivel || Foto.Jogo is not null || telaFocus;
+        if (nebulosa is not null) nebulosa.Parada = !visivel || !IsActive;
     }
 
     public void Receber(Instantaneo foto)
@@ -185,15 +275,26 @@ public partial class MainWindow : Window
         app.Config.Salvar();
     }
 
+    private Tocador? tocador;
+    private bool videosNovos;     // o editor salvou algo: a lista precisa ser relida ao fechar
+
     public void Tocar(Gravacao.Video video)
     {
+        videosNovos |= tocador?.Salvou == true;
         VeuTocador.Children.Clear();
-        VeuTocador.Children.Add(new Tocador(video, () =>
-        {
-            VeuTocador.Children.Clear();
-            VeuTocador.Visibility = Visibility.Collapsed;
-        }));
+        VeuTocador.Children.Add(tocador = new Tocador(video, FecharTocador, Tocar));
         VeuTocador.Visibility = Visibility.Visible;
+    }
+
+    private void FecharTocador()
+    {
+        videosNovos |= tocador?.Salvou == true;
+        tocador = null;
+        VeuTocador.Children.Clear();
+        VeuTocador.Visibility = Visibility.Collapsed;
+        if (!videosNovos) return;
+        videosNovos = false;
+        atual?.AoMostrar();
     }
 
     public void Confirmar(string titulo,string texto, string botao, Action sim, Action? nao = null)
@@ -231,13 +332,13 @@ public partial class MainWindow : Window
     }
 
     // Os atalhos do gravador, que a pessoa pode trocar. false = outro programa já usa a combinação.
-    public bool[] AtalhosDoGravador { get; } = new bool[3];
+    public bool[] AtalhosDoGravador { get; } = new bool[4];
 
     public void RegistrarAtalhos()
     {
         var alca = new WindowInteropHelper(this).Handle;
         var opcoes = app.Config.Gravador;
-        var teclas = new[] { opcoes.AtalhoGravar, opcoes.AtalhoClipe, opcoes.AtalhoPainel };
+        var teclas = new[] { opcoes.AtalhoGravar, opcoes.AtalhoClipe, opcoes.AtalhoPainel, opcoes.AtalhoMudo };
         SoltarAtalhos();
         for (var i = 0; i < teclas.Length; i++)
             AtalhosDoGravador[i] = teclas[i].Tecla != 0
@@ -248,7 +349,7 @@ public partial class MainWindow : Window
     public void SoltarAtalhos()
     {
         var alca = new WindowInteropHelper(this).Handle;
-        for (var i = 0; i < 3; i++) UnregisterHotKey(alca, 4 + i);
+        for (var i = 0; i < AtalhosDoGravador.Length; i++) UnregisterHotKey(alca, 4 + i);
     }
 
     [System.Runtime.InteropServices.DllImport("user32.dll")]
@@ -278,6 +379,9 @@ public partial class MainWindow : Window
                     break;
                 case 6:
                     app.PainelRapido();
+                    break;
+                case 7:
+                    app.Gravador.AlternarMicrofone();
                     break;
             }
             tratada = true;

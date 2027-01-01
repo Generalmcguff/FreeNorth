@@ -59,7 +59,7 @@ public sealed class PaginaOtimizar : Pagina
         {
             ("Esvaziar a RAM de apps funcionando", "Eles puxam tudo de volta na hora e isso causa travadas. Só sai da memória o que está congelado."),
             ("Ajuste de \"timer resolution\"", "Desde o Windows 10 2004 um programa não muda mais o relógio dos outros."),
-            ("FastFlags do Roblox", "O jogo ignora o que não está na lista liberada por ele."),
+            ("Listas de FastFlags \"mágicas\" do Roblox", "O jogo ignora o que não está na lista liberada por ele. O desbloqueio de FPS fica na aba Jogos."),
             ("Truques de registro \"mágicos\"", "Sem ganho comprovado e difíceis de desfazer."),
         })
             fora.Children.Add(Ui.Linha(titulo, motivo, separar: false));

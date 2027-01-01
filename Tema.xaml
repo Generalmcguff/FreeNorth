@@ -51,6 +51,43 @@
     </Setter>
   </Style>
 
+  <!-- O botão do modo Focus, ao lado do minimizar. Tag="ligado" acende. -->
+  <Style x:Key="BotaoFocus" TargetType="Button">
+    <Setter Property="Height" Value="25" />
+    <Setter Property="Foreground" Value="#D8B4FE" />
+    <Setter Property="FontSize" Value="12" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="Focusable" Value="False" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="WindowChrome.IsHitTestVisibleInChrome" Value="True" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="Button">
+          <Border x:Name="Raiz" CornerRadius="12.5" Background="#1AA855F7" BorderBrush="#99A855F7" BorderThickness="1" Padding="12,0">
+            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+          </Border>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+              <Setter TargetName="Raiz" Property="Background" Value="#4DA855F7" />
+              <Setter Property="Foreground" Value="White" />
+            </Trigger>
+            <Trigger Property="Tag" Value="ligado">
+              <Setter TargetName="Raiz" Property="Background" Value="#9333EA" />
+              <Setter TargetName="Raiz" Property="BorderBrush" Value="#E9D5FF" />
+              <Setter TargetName="Raiz" Property="Effect">
+                <Setter.Value>
+                  <DropShadowEffect Color="#A855F7" BlurRadius="16" ShadowDepth="0" />
+                </Setter.Value>
+              </Setter>
+              <Setter Property="Foreground" Value="White" />
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
   <Style x:Key="ItemMenu" TargetType="RadioButton">
     <Setter Property="Height" Value="42" />
     <Setter Property="Margin" Value="12,2" />

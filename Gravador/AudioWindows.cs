@@ -19,6 +19,75 @@ internal static class AudioWindows
         return (IAudioClient)objeto;
     }
 
+    // Quem está com o som aberto num aparelho (fora os avisos do próprio Windows).
+    public static List<int> PidsComSom(IMMDevice aparelho)
+    {
+        var pids = new List<int>();
+        var tipo = typeof(IAudioSessionManager2).GUID;
+        aparelho.Activate(ref tipo, 23, IntPtr.Zero, out var objeto);
+        ((IAudioSessionManager2)objeto).GetSessionEnumerator(out var sessoes);
+        sessoes.GetCount(out var quantas);
+        for (var i = 0; i < quantas; i++)
+        {
+            sessoes.GetSession(i, out var sessao);
+            if (sessao is IAudioSessionControl2 detalhe && detalhe.GetProcessId(out var pid) >= 0 && pid > 4) pids.Add((int)pid);
+        }
+        return pids;
+    }
+
+    // Os microfones que a tecla de mutar alcança: o escolhido, ou os padrão do Windows (jogo e chamada).
+    public static List<string> MicrofonesDaTecla(string escolhido)
+    {
+        var ids = new List<string>();
+        if (escolhido.Length > 0) ids.Add(escolhido);
+        else
+        {
+            foreach (var papel in new[] { 0 /* geral */, 2 /* chamada */ })
+            {
+                try
+                {
+                    Enumerador().GetDefaultAudioEndpoint(1 /* entrada */, papel, out var dispositivo);
+                    dispositivo.GetId(out var id);
+                    if (!ids.Contains(id)) ids.Add(id);
+                }
+                catch (Exception e) when (e is COMException or InvalidCastException)
+                {
+                    // sem microfone neste papel
+                }
+            }
+        }
+        return ids;
+    }
+
+    public static bool? EstaMudo(string id) => NoVolume(id, volume =>
+    {
+        volume.GetMute(out var mudo);
+        return mudo;
+    });
+
+    public static bool Mutar(string id, bool mudo) => NoVolume(id, volume =>
+    {
+        var nenhum = Guid.Empty;
+        volume.SetMute(mudo, ref nenhum);
+        return true;
+    }) == true;
+
+    private static bool? NoVolume(string id, Func<IAudioEndpointVolume, bool> acao)
+    {
+        try
+        {
+            Enumerador().GetDevice(id, out var dispositivo);
+            var tipo = typeof(IAudioEndpointVolume).GUID;
+            dispositivo.Activate(ref tipo, 23, IntPtr.Zero, out var objeto);
+            return acao((IAudioEndpointVolume)objeto);
+        }
+        catch (Exception e) when (e is COMException or InvalidCastException or System.IO.FileNotFoundException)
+        {
+            Nucleo.Registro.Anotar("Microfone: " + e.Message);
+            return null;
+        }
+    }
+
     // Microfones ligados agora, para a pessoa escolher.
     public static List<(string Id, string Nome)> Microfones()
     {
@@ -141,6 +210,58 @@ internal interface IMMDevice
     void Activate(ref Guid iid, int contexto, IntPtr parametros, [MarshalAs(UnmanagedType.IUnknown)] out object objeto);
     void OpenPropertyStore(int acesso, out IPropertyStore propriedades);
     void GetId([MarshalAs(UnmanagedType.LPWStr)] out string id);
+}
+
+// As sessões de som: cada programa que abriu o som tem uma. Os métodos não usados mantêm a ordem.
+[ComImport, Guid("77AA99A0-1BD6-484F-8BC7-2C654C9A9B6F"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+internal interface IAudioSessionManager2
+{
+    void GetAudioSessionControl(IntPtr id, uint opcoes, out IntPtr controle);
+    void GetSimpleAudioVolume(IntPtr id, uint opcoes, out IntPtr volume);
+    void GetSessionEnumerator(out IAudioSessionEnumerator sessoes);
+}
+
+[ComImport, Guid("E2F5BB11-0570-40CA-ACDD-3AA01277DEE8"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+internal interface IAudioSessionEnumerator
+{
+    void GetCount(out int quantas);
+    void GetSession(int indice, [MarshalAs(UnmanagedType.IUnknown)] out object sessao);
+}
+
+[ComImport, Guid("BFB7FF88-7239-4FC9-8FA2-07C950BE9C6D"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+internal interface IAudioSessionControl2
+{
+    void GetState(out int estado);
+    void GetDisplayName(out IntPtr nome);
+    void SetDisplayName(IntPtr nome, IntPtr quem);
+    void GetIconPath(out IntPtr icone);
+    void SetIconPath(IntPtr icone, IntPtr quem);
+    void GetGroupingParam(out Guid grupo);
+    void SetGroupingParam(IntPtr grupo, IntPtr quem);
+    void RegisterAudioSessionNotification(IntPtr aviso);
+    void UnregisterAudioSessionNotification(IntPtr aviso);
+    void GetSessionIdentifier(out IntPtr id);
+    void GetSessionInstanceIdentifier(out IntPtr id);
+    [PreserveSig] int GetProcessId(out uint pid);
+}
+
+// Só SetMute e GetMute são usados; os outros estão aqui para manter a ordem que o Windows espera.
+[ComImport, Guid("5CDF2C82-841E-4546-9722-0CF74078229A"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+internal interface IAudioEndpointVolume
+{
+    void RegisterControlChangeNotify(IntPtr aviso);
+    void UnregisterControlChangeNotify(IntPtr aviso);
+    void GetChannelCount(out uint quantos);
+    void SetMasterVolumeLevel(float nivel, ref Guid quem);
+    void SetMasterVolumeLevelScalar(float nivel, ref Guid quem);
+    void GetMasterVolumeLevel(out float nivel);
+    void GetMasterVolumeLevelScalar(out float nivel);
+    void SetChannelVolumeLevel(uint canal, float nivel, ref Guid quem);
+    void SetChannelVolumeLevelScalar(uint canal, float nivel, ref Guid quem);
+    void GetChannelVolumeLevel(uint canal, out float nivel);
+    void GetChannelVolumeLevelScalar(uint canal, out float nivel);
+    void SetMute([MarshalAs(UnmanagedType.Bool)] bool mudo, ref Guid quem);
+    void GetMute([MarshalAs(UnmanagedType.Bool)] out bool mudo);
 }
 
 [ComImport, Guid("886D8EEB-8CF2-4446-8D02-CDBA1DBDCF99"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]

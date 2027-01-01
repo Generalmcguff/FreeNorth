@@ -16,6 +16,7 @@ public sealed class Indicador : Window
     private readonly DispatcherTimer relogio = new() { Interval = TimeSpan.FromMilliseconds(500) };
     private readonly Ellipse ponto = new() { Width = 10, Height = 10, Fill = new SolidColorBrush(Color.FromRgb(0xE5, 0x48, 0x4D)), VerticalAlignment = VerticalAlignment.Center };
     private readonly TextBlock tempo = Ui.Texto("", 13, negrito: true), aviso = Ui.Texto("", 13);
+    private readonly TextBlock mudo = Ui.Icone("\uE720", 14, "Perigo");     // fica na tela enquanto o microfone está mutado
     private DateTime avisoAte;
     private bool escondida;
 
@@ -33,8 +34,11 @@ public sealed class Indicador : Window
 
         tempo.Margin = new Thickness(8, 0, 0, 0);
         var linha = new StackPanel { Orientation = Orientation.Horizontal };
+        mudo.Text = "\uE720 mutado";
+        mudo.FontFamily = new FontFamily("Segoe MDL2 Assets, Segoe UI");
         linha.Children.Add(ponto);
         linha.Children.Add(tempo);
+        linha.Children.Add(mudo);
         linha.Children.Add(aviso);
         Content = new Border { Padding = new Thickness(13, 8, 13, 8), Child = linha };
         SobreOJogo.CantosRedondos(this, 10);
@@ -56,7 +60,8 @@ public sealed class Indicador : Window
     {
         var gravando = gravador.Gravando;
         var avisando = DateTime.Now < avisoAte;
-        if (!gravando && !avisando)
+        var mutado = gravador.MicrofoneMudo;
+        if (!gravando && !avisando && !mutado)
         {
             relogio.Stop();
             if (IsVisible) Hide();
@@ -65,8 +70,10 @@ public sealed class Indicador : Window
 
         ponto.Visibility = tempo.Visibility = gravando ? Visibility.Visible : Visibility.Collapsed;
         if (gravando) tempo.Text = (DateTime.Now - gravador.InicioGravacao).ToString(@"h\:mm\:ss");
+        mudo.Visibility = mutado ? Visibility.Visible : Visibility.Collapsed;
+        mudo.Margin = new Thickness(gravando ? 14 : 0, 0, 0, 0);
         aviso.Visibility = avisando ? Visibility.Visible : Visibility.Collapsed;
-        aviso.Margin = new Thickness(gravando ? 14 : 0, 0, 0, 0);
+        aviso.Margin = new Thickness(gravando || mutado ? 14 : 0, 0, 0, 0);
 
         if (!IsVisible)
         {

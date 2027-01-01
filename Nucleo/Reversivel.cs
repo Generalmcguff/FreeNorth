@@ -15,6 +15,8 @@ public sealed class EstadoTemporario
     public List<Congelado> Congelados { get; set; } = new();
     public List<Rebaixado> Rebaixados { get; set; } = new();
     public string? PlanoAnterior { get; set; }
+    public List<string> ServicosParados { get; set; } = new();     // serviços do Windows parados pelo Focus
+    public List<string> MicrofonesMutados { get; set; } = new();   // só os que o Free North mutou
 }
 
 // Tudo que é temporário passa por aqui e fica anotado em disco antes de ser feito,
@@ -148,6 +150,79 @@ public static class Reversivel
         }
     }
 
+    private static int vezServicos;     // uma pausa nova cancela as tentativas de religar que ficaram pendentes
+
+    public static bool ServicosPendentes { get { lock (Trava) return Estado.ServicosParados.Count > 0; } }
+
+    // Anota antes de parar: se o programa cair, o guardião religa.
+    public static int PararServicos(IEnumerable<string> nomes)
+    {
+        lock (Trava)
+        {
+            vezServicos++;
+            var feitos = 0;
+            foreach (var nome in nomes)
+            {
+                if (Estado.ServicosParados.Contains(nome) || !Servicos.Rodando(nome)) continue;
+                Guardiao.Garantir();
+                Estado.ServicosParados.Add(nome);
+                Gravar();
+                if (Servicos.Parar(nome)) feitos++;
+                else Estado.ServicosParados.Remove(nome);
+            }
+            Gravar();
+            return feitos;
+        }
+    }
+
+    public static void RestaurarServicos(int tentativas = 6)
+    {
+        lock (Trava)
+        {
+            if (Estado.ServicosParados.Count == 0) return;
+            // um serviço que ainda está parando não religa na hora: tenta de novo logo, e o que sobrar fica anotado
+            Estado.ServicosParados.RemoveAll(nome => Servicos.Iniciar(nome) || Servicos.Ligado(nome));
+            Gravar();
+            if (Estado.ServicosParados.Count == 0 || tentativas == 0) return;
+            var vez = vezServicos;
+            System.Threading.Tasks.Task.Delay(5000).ContinueWith(_ =>
+            {
+                lock (Trava)
+                    if (vez == vezServicos) RestaurarServicos(tentativas - 1);
+            });
+        }
+    }
+
+    // Muta no Windows e anota, para o microfone não ficar mudo se o programa cair.
+    // Fica fora do RestaurarTudo: soltar os apps congelados não deve abrir o microfone de ninguém.
+    public static bool MutarMicrofone(IEnumerable<string> ids)
+    {
+        lock (Trava)
+        {
+            var feito = false;
+            foreach (var id in ids)
+            {
+                if (Gravacao.AudioWindows.EstaMudo(id) != false) continue;     // já estava mudo: não é nosso para abrir depois
+                Guardiao.Garantir();
+                Estado.MicrofonesMutados.Add(id);
+                Gravar();
+                if (Gravacao.AudioWindows.Mutar(id, true)) feito = true;
+            }
+            return feito;
+        }
+    }
+
+    public static void SoltarMicrofone()
+    {
+        lock (Trava)
+        {
+            if (Estado.MicrofonesMutados.Count == 0) return;
+            foreach (var id in Estado.MicrofonesMutados) Gravacao.AudioWindows.Mutar(id, false);
+            Estado.MicrofonesMutados.Clear();
+            Gravar();
+        }
+    }
+
     public static bool PlanoAlto()
     {
         lock (Trava)
@@ -179,6 +254,7 @@ public static class Reversivel
     public static void RestaurarTudo()
     {
         Descongelar();
+        RestaurarServicos();
         RestaurarPlano();
     }
 }
@@ -210,6 +286,13 @@ public static class Guardiao
             // o pai já tinha saído
         }
         Reversivel.RestaurarTudo();
+        Reversivel.SoltarMicrofone();
         MedidorFps.PararSessaoAntiga();
+        // o guardião sai em seguida, então ele mesmo insiste nos serviços
+        for (var i = 0; i < 6 && Reversivel.ServicosPendentes; i++)
+        {
+            System.Threading.Thread.Sleep(5000);
+            Reversivel.RestaurarServicos(0);
+        }
     }
 }
