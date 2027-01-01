@@ -19,6 +19,7 @@ internal sealed class PainelDeEdicao : Border
     private static readonly (string Nome, string Detalhe)[] Niveis =
     {
         ("Qualidade original", "Sem perder nada"), ("Leve", "Um pouco menor"), ("Média", "Até 1080p"), ("Forte", "Até 720p, o menor"),
+        ("Discord", "Menos de 20 MB"),
     };
 
     private readonly Video video;
@@ -26,6 +27,7 @@ internal sealed class PainelDeEdicao : Border
     private readonly RadioButton[] opcoes = new RadioButton[Niveis.Length];
     private readonly TextBlock[] pesos = new TextBlock[Niveis.Length];
     private readonly TextBlock resumo = Ui.Suave("", 12);
+    private readonly TextBlock detalheDiscord = Ui.Suave("Menos de 20 MB", 11);
     private readonly TextBlock situacao = Ui.Suave("", 12);
     private readonly StackPanel depois = new();
     private readonly Button salvar;
@@ -73,7 +75,8 @@ internal sealed class PainelDeEdicao : Border
             var nivel = (Compactacao)i;
             pesos[i] = Ui.Suave("", 12);
             pesos[i].VerticalAlignment = VerticalAlignment.Center;
-            var nomes = Ui.Pilha(Ui.Texto(Niveis[i].Nome, 13), Ui.Suave(Niveis[i].Detalhe, 11));
+            var nomes = Ui.Pilha(Ui.Texto(Niveis[i].Nome, 13),
+                nivel == Compactacao.Discord ? detalheDiscord : Ui.Suave(Niveis[i].Detalhe, 11));
             var linha = new DockPanel();
             DockPanel.SetDock(pesos[i], Dock.Right);
             linha.Children.Add(pesos[i]);
@@ -133,11 +136,21 @@ internal sealed class PainelDeEdicao : Border
     {
         if (dados is null || cortes is null) return;
         var mudou = cortes.Cortado || cortes.Mudas.Count > 0 || compactar != Compactacao.Nao;
-        salvar.IsEnabled = Salvando || mudou;
-        for (var i = 0; i < pesos.Length; i++) pesos[i].Text = "~ " + Peso(Editor.Estimar(dados, Pedido((Compactacao)i)));
+        var discord = Editor.Planejar(dados, Pedido(Compactacao.Discord));
+        var longo = compactar == Compactacao.Discord && discord is null;
+        salvar.IsEnabled = Salvando || mudou && !longo;
+        for (var i = 0; i < pesos.Length; i++)
+        {
+            var peso = Editor.Estimar(dados, Pedido((Compactacao)i));
+            pesos[i].Text = peso > 0 ? "~ " + Peso(peso) : "—";
+        }
+        detalheDiscord.Text = discord is null ? "Só até 8 minutos"
+            : discord.SemRecomprimir ? "Já cabe: sem perder nada"
+            : $"Até 20 MB: {discord.Altura}p, {discord.Fps} fps";
 
         var sem = dados.Trilhas.Where(t => cortes.Mudas.Contains(t.Indice)).Select(t => t.Nome).ToList();
-        resumo.Text = !mudou ? "Para salvar, faça um corte, mute um programa ou escolha uma qualidade menor."
+        resumo.Text = longo ? $"Para o Discord o vídeo precisa ter até 8 minutos (agora tem {Tocador.Hora(cortes.Duracao)}): corte um pedaço."
+            : !mudou ? "Para salvar, faça um corte, mute um programa ou escolha uma qualidade menor."
             : $"Duração: {Tocador.Hora(cortes.Duracao)} (o original tem {Tocador.Hora(dados.Segundos)})"
               + (sem.Count > 0 ? "\nSem o som de: " + string.Join(", ", sem) : "");
     }

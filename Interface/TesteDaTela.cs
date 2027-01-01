@@ -480,6 +480,32 @@ internal static class TesteDaTela
         return 0;
     }
 
+    // Saltos bruscos de uma amostra para a outra (o som "granulado"). Tons puros e baixos nunca passam disso.
+    private static int Estalos(float[] estereo)
+    {
+        var quantos = 0;
+        for (var i = 2400; i + 1 < estereo.Length / 2; i++)
+            if (Math.Abs(estereo[(i + 1) * 2] - 2 * estereo[i * 2] + estereo[(i - 1) * 2]) > 0.008f) quantos++;
+        return quantos;
+    }
+
+    // O som de uma trilha do arquivo, quadro atrás de quadro, como um player toca.
+    private static float[] Decodificado(string arquivo, int trilha)
+    {
+        var amostras = Gravacao.LeitorMp4.Abrir(arquivo).Sons[trilha].Amostras;
+        var som = new List<float>();
+        using var fonte = File.OpenRead(arquivo);
+        using var decodificador = new Gravacao.DecodificadorDeSom();
+        foreach (var amostra in amostras)
+        {
+            var dados = new byte[amostra.Tamanho];
+            fonte.Position = amostra.Posicao;
+            fonte.ReadExactly(dados);
+            decodificador.Decodificar(dados, amostra.Tempo, (_, pcm) => som.AddRange(pcm));
+        }
+        return som.ToArray();
+    }
+
     // --teste-editor <video> <pasta>: usa o editor como uma pessoa (arrasta, corta, apaga, muta e salva)
     public static int Editor(string caminho, string pasta)
     {
@@ -583,7 +609,7 @@ internal static class TesteDaTela
                     var ouvido = som?.Gravado() ?? Array.Empty<float>();
                     relato.AppendLine($"{quando}: player mudo {tocador.PlayerMudo}, previa tocando {som?.Tocando == true} trilhas [{string.Join(",", som?.Trilhas ?? Array.Empty<int>())}], " +
                         $"som {ouvido.Length / 96000.0:0.00}s, 440 Hz {Tom(ouvido, 440):0.0000}, 1500 Hz {Tom(ouvido, 1500):0.0000}, " +
-                        $"som - imagem {(som?.Tocando == true ? som.Posicao - tocador.PosicaoDoVideo : 0):0.000}s, falhou {som?.Falhou == true}");
+                        $"som - imagem {(som?.Tocando == true ? som.Posicao - tocador.PosicaoDoVideo : 0):0.000}s, falhou {som?.Falhou == true}, estalos {Estalos(ouvido)}");
                     Clicar(janela, "Tocador_tocar");
                     await Task.Delay(300);
                 }
@@ -617,6 +643,25 @@ internal static class TesteDaTela
                 relato.AppendLine($"puxar o fim para 7s -> {Ficam()}");
                 relato.AppendLine("mutar: " + Clicar(janela, "Edicao_som_1") + $" -> mudas {cortes.Mudas.Count}");
 
+                // parado no meio do arrasto, o player vai até o quadro exato; mexendo, volta a prévia rápida
+                linha.Apertar(new Point(linha.X(5), 5));
+                linha.Mover(new Point(linha.X(5.43), 5));
+                await Task.Delay(800);
+                relato.AppendLine($"arrasto parado em 5,43: previa na frente {tocador.Previa is not null}, video em {tocador.PosicaoDoVideo:0.00}s, agulha {linha.Em:0.00}s");
+                linha.Mover(new Point(linha.X(6.7), 5));
+                await Task.Delay(40);
+                relato.AppendLine($"voltou a mexer: previa na frente {tocador.Previa is not null}");
+                await Task.Delay(800);
+                relato.AppendLine($"parou em 6,70: previa na frente {tocador.Previa is not null}, video em {tocador.PosicaoDoVideo:0.00}s");
+                linha.Soltar(new Point(linha.X(6.7), 5));
+                await Task.Delay(500);
+
+                // cortar em qualquer ponto, não só de segundo em segundo
+                tocador.IrPara(5.37);
+                await Task.Delay(500);
+                relato.AppendLine($"cortar em 5,37: {Clicar(janela, "Edicao_cortar")} -> pedacos comecam em {string.Join(" ", cortes.Pedacos.Select(p => p.Inicio.ToString("0.00")))}");
+                Clicar(janela, "Edicao_desfazer");
+
                 // tocando, o que foi apagado é pulado
                 tocador.IrPara(1.5);
                 await Task.Delay(600);
@@ -638,6 +683,9 @@ internal static class TesteDaTela
 
                 relato.AppendLine("abrir exportar: " + Clicar(janela, "Tocador_exportar"));
                 await Task.Delay(500);
+                Tudo<RadioButton>(janela).First(r => System.Windows.Automation.AutomationProperties.GetAutomationId(r) == "Edicao_nivel_4").IsChecked = true;
+                await Task.Delay(800);
+                Foto(janela, Path.Combine(pasta, "editor_discord.png"));
                 Tudo<RadioButton>(janela).First(r => System.Windows.Automation.AutomationProperties.GetAutomationId(r) == "Edicao_nivel_3").IsChecked = true;
                 await Task.Delay(1000);
                 Foto(janela, Path.Combine(pasta, "editor2.png"));
@@ -664,6 +712,10 @@ internal static class TesteDaTela
                 await Conferir(Directory.GetFiles(pasta, "*compactado*.mp4").First(), "compactado sem a 1a");
                 var copia = await Gravacao.Editor.Salvar(caminho, new Gravacao.PedidoDeEdicao(new[] { new Gravacao.Trecho(0, 6) }, Array.Empty<int>(), Gravacao.Compactacao.Nao), _ => { }, default);
                 await Conferir(copia, "copia so cortada");
+                var discord = await Gravacao.Editor.Salvar(caminho, new Gravacao.PedidoDeEdicao(new[] { new Gravacao.Trecho(0.4, 7.3) }, Array.Empty<int>(), Gravacao.Compactacao.Discord), _ => { }, default);
+                await Conferir(discord, $"discord ({new FileInfo(discord).Length / 1000000.0:0.00} MB, estalos {Estalos(Decodificado(discord, 0))})");
+                relato.AppendLine($"estalos no original (2a trilha, sem misturar): {Estalos(Decodificado(caminho, 2))}");
+                relato.AppendLine($"estalos no salvo sem a 1a (som misturado de novo): {Estalos(Decodificado(Directory.GetFiles(pasta, "*compactado*.mp4").First(), 0))}");
 
                 // na menor janela que o programa aceita, nada pode ficar cortado
                 (janela.Width, janela.Height) = (980, 600);

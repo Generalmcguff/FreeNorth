@@ -233,13 +233,13 @@
   <!-- Uma opção de qualidade na hora de exportar -->
   <Style x:Key="OpcaoExportar" TargetType="RadioButton">
     <Setter Property="Foreground" Value="{DynamicResource Texto}" />
-    <Setter Property="Margin" Value="0,0,0,6" />
+    <Setter Property="Margin" Value="0,0,0,4" />
     <Setter Property="Cursor" Value="Hand" />
     <Setter Property="Focusable" Value="False" />
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="RadioButton">
-          <Border x:Name="Raiz" CornerRadius="10" Padding="12,6" Background="Transparent"
+          <Border x:Name="Raiz" CornerRadius="10" Padding="12,3" Background="Transparent"
                   BorderThickness="1" BorderBrush="{DynamicResource Borda}">
             <ContentPresenter />
           </Border>

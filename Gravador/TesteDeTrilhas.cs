@@ -40,12 +40,13 @@ internal static class TesteDeTrilhas
     }
 
     // --teste-gerar <saida.mp4> <segundos> <mbps>: video 1080p144 pesado e sem som, desenhado aqui, para medir o player
-    public static int Gerar(string caminho, int segundos, int mbps)
+    public static int Gerar(string caminho, int segundos, int mbps, int quadrosPorSegundo = 144)
     {
         var linha = new Thread(() =>
         {
             MediaFactory.MFStartup(false).CheckError();
-            const int largura = 1920, altura = 1080, fps = 144;
+            const int largura = 1920, altura = 1080;
+            var fps = quadrosPorSegundo;
             using var captura = new Captura("", largura, altura, fps);
             var prontos = new byte[24][];
             for (var q = 0; q < prontos.Length; q++)
@@ -107,6 +108,134 @@ internal static class TesteDeTrilhas
         linha.Join();
         File.WriteAllText(Path.Combine(pasta, "trilhas.txt"), texto.ToString());
         return 0;
+    }
+
+    // --teste-edicao <original.mp4 do teste-trilhas> <pasta>: sem som nenhum, só as edições sobre um vídeo já gravado.
+    // Cortes em quadros quebrados: confere a cópia quadro por quadro.
+    public static int Edicao(string original, string pasta)
+    {
+        var texto = new StringBuilder();
+        var erros = 0;
+        var linha = new Thread(() =>
+        {
+            try { erros = Cortar(original, pasta, texto); }
+            catch (Exception e) { texto.AppendLine("ERRO " + e); erros = 1; }
+        });
+        linha.SetApartmentState(ApartmentState.MTA);
+        linha.Start();
+        linha.Join();
+        texto.AppendLine("erros: " + erros);
+        File.WriteAllText(Path.Combine(pasta, "edicao.txt"), texto.ToString());
+        return erros;
+    }
+
+    private static int Cortar(string fonte, string pasta, StringBuilder texto)
+    {
+        MediaFactory.MFStartup(false).CheckError();
+        foreach (var velho in Directory.GetFiles(pasta, "video*.mp4")) File.Delete(velho);
+        var original = Path.Combine(pasta, "video.mp4");
+        File.Copy(fonte, original);
+        var dados = Editor.Examinar(original);
+        var quantos = dados.Quadros.Count;
+        texto.AppendLine($"original: {quantos} quadros, {dados.Fps} fps, {dados.Chaves.Count} quadros-chave");
+        double Em(int quadro) => quadro >= quantos ? dados.Segundos : dados.Quadros[quadro];
+        var erros = 0;
+
+        void Conferir(string nome, Compactacao nivel, int[] mudas, params int[] de)     // de: pares [primeiro, fim) em quadros
+        {
+            var pares = Enumerable.Range(0, de.Length / 2).Select(i => (De: de[i * 2], Ate: Math.Min(quantos, de[i * 2 + 1]))).ToList();
+            var esperados = pares.SelectMany(p => Enumerable.Range(p.De, p.Ate - p.De)).ToList();
+            var relogio = Stopwatch.StartNew();
+            var saida = Editor.Salvar(original, new PedidoDeEdicao(pares.Select(p => new Trecho(Em(p.De), Em(p.Ate))).ToArray(), mudas, nivel), _ => { },
+                CancellationToken.None).GetAwaiter().GetResult();
+            var levou = relogio.Elapsed.TotalSeconds;
+            var lido = LeitorMp4.Abrir(saida);
+            var barras = Barras(saida, Enumerable.Range(0, lido.Video.Amostras.Count).ToArray());
+            // os primeiros quadros do original têm a barra cortada na beirada: não dá para saber qual é
+            var trocados = Enumerable.Range(0, Math.Min(barras.Length, esperados.Count))
+                .Where(i => esperados[i] >= 10 && Math.Abs((barras[i] + 3.5) / 7 - esperados[i]) > 1.5).ToList();
+            var duracao = lido.Duracao / 1e7;
+            var certa = esperados.Count / (double)dados.Fps;
+            var ok = lido.Video.Amostras.Count == esperados.Count && trocados.Count == 0 && barras.All(b => b >= 0) && Math.Abs(duracao - certa) < 0.05;
+            if (!ok) erros++;
+            texto.AppendLine(string.Format(CultureInfo.InvariantCulture, "{0} {1}: {2} quadros (esperado {3}), {4:0.000}s (esperado {5:0.000}), {6} trocados, {7} sem barra, {8}, {9:0.0}s para salvar",
+                ok ? "ok   " : "FALHA", nome, lido.Video.Amostras.Count, esperados.Count, duracao, certa, trocados.Count, barras.Count(b => b < 0), Editor.UltimoCorte, levou));
+            if (trocados.Count > 0)
+                texto.AppendLine("      " + string.Join("  ", trocados.Take(6).Select(i => $"{i}: veio {(barras[i] + 3.5) / 7:0}, era {esperados[i]}")));
+            Descrever(nome, saida, texto);
+        }
+
+        var nenhuma = Array.Empty<int>();
+        var primeiro = dados.Trilhas[0].Indice;
+        Conferir("comeca no meio de um segundo", Compactacao.Nao, nenhuma, 75, 183);
+        Conferir("apaga um pedaco quebrado", Compactacao.Nao, nenhuma, 0, 52, 101, 240);
+        Conferir("um quadro antes do quadro-chave", Compactacao.Nao, nenhuma, 29, 95);
+        Conferir("pedacinho dentro de um segundo", Compactacao.Nao, nenhuma, 66, 81);
+        Conferir("varios pedacos sem um programa", Compactacao.Nao, new[] { primeiro }, 14, 47, 100, 141, 167, 229);
+        Conferir("no quadro-chave, sem emenda", Compactacao.Nao, nenhuma, 60, 180);
+        Conferir("quebrado e compactado", Compactacao.Forte, nenhuma, 17, 77, 130, 207);
+        return erros;
+    }
+
+    // --teste-discord <video> <pasta>: salva para o Discord (inteiro e cortado) e confere tamanho, trilhas e duração.
+    public static int Discord(string fonte, string pasta)
+    {
+        var texto = new StringBuilder();
+        var erros = 0;
+        var linha = new Thread(() =>
+        {
+            try
+            {
+                MediaFactory.MFStartup(false).CheckError();
+                foreach (var velho in Directory.GetFiles(pasta, "video*.mp4")) File.Delete(velho);
+                var original = Path.Combine(pasta, "video.mp4");
+                File.Copy(fonte, original);
+                var dados = Editor.Examinar(original);
+                texto.AppendLine(string.Format(CultureInfo.InvariantCulture, "original: {0:0.0} MB, {1:0.0}s, {2}x{3} {4} fps, {5} trilhas para mutar",
+                    dados.Bytes / 1e6, dados.Segundos, dados.Largura, dados.Altura, dados.Fps, dados.Trilhas.Count));
+
+                void Salvar(string nome, double de, double ate, int[] mudas)
+                {
+                    ate = Math.Min(ate, dados.Segundos);
+                    var pedido = new PedidoDeEdicao(new[] { new Trecho(de, ate) }, mudas, Compactacao.Discord);
+                    var plano = Editor.Planejar(dados, pedido);
+                    var relogio = Stopwatch.StartNew();
+                    var saida = Editor.Salvar(original, pedido, _ => { }, CancellationToken.None).GetAwaiter().GetResult();
+                    var levou = relogio.Elapsed.TotalSeconds;
+                    var lido = LeitorMp4.Abrir(saida);
+                    var tamanho = new FileInfo(saida).Length;
+                    var duracao = lido.Duracao / 1e7;
+                    var quadros = lido.Video.Amostras.Count;
+                    var ok = tamanho < Editor.TetoDiscord && lido.Sons.Count <= 1 && Math.Abs(duracao - (ate - de)) < 0.15 && saida.Contains(" (discord)");
+                    if (!ok) erros++;
+                    texto.AppendLine(string.Format(CultureInfo.InvariantCulture, "{0} {1}: {2:0.00} MB (estimado {3:0.00}), {4}x{5}, {6:0.0} quadros/s, {7:0.00}s, {8} trilha(s) de som, {9} tentativa(s), {10:0.0}s para salvar",
+                        ok ? "ok   " : "FALHA", nome, tamanho / 1e6, Editor.Estimar(dados, pedido) / 1e6, lido.Video.Largura, lido.Video.Altura, quadros / duracao, duracao, lido.Sons.Count,
+                        Editor.TentativasDoDiscord, levou));
+                    texto.AppendLine($"      tentativas:{Editor.HistoricoDoDiscord}");
+                    Descrever(nome, saida, texto);
+                }
+
+                Salvar("inteiro", 0, dados.Segundos, Array.Empty<int>());
+                if (dados.Trilhas.Count > 1) Salvar("sem o primeiro programa", 0, dados.Segundos, new[] { dados.Trilhas[0].Indice });
+                if (dados.Segundos > 5) Salvar("pedaco de 4 s no meio", 1.5, 5.5, Array.Empty<int>());
+            }
+            catch (Exception e) { texto.AppendLine("ERRO " + e); erros++; }
+        });
+        linha.SetApartmentState(ApartmentState.MTA);
+        linha.Start();
+        linha.Join();
+
+        // as escolhas para cada duração, num vídeo de 1080p 144 fps a 40 Mbps (só a conta, sem gravar)
+        var modelo = new DadosDoVideo(900, 4_500_000_000, 1920, 1080, new[] { (0, "Som") }, false, Array.Empty<double>(), Array.Empty<double>(), 144, 4_500_000_000);
+        foreach (var segundos in new[] { 3, 10, 15, 30, 60, 90, 120, 180, 300, 480, 500 })
+        {
+            var plano = Editor.Planejar(modelo, new PedidoDeEdicao(new[] { new Trecho(0, segundos) }, Array.Empty<int>(), Compactacao.Discord));
+            texto.AppendLine($"conta {segundos}s: " + (plano is null ? "longo demais" : plano.SemRecomprimir ? "cabe sem recomprimir"
+                : $"{plano.Altura}p {plano.Fps} fps, imagem {plano.BitsVideo / 1000} kbps, som {plano.BitsSom / 1000} kbps"));
+        }
+        texto.AppendLine("erros: " + erros);
+        File.WriteAllText(Path.Combine(pasta, "discord.txt"), texto.ToString());
+        return erros;
     }
 
     private static void Testar(string pasta, StringBuilder texto)

@@ -3,6 +3,13 @@
 <!-- Antes de publicar uma versao, escreva aqui o que mudou: "## 1.3.0 - data" e uma linha com "- " para cada item.
      O programa mostra este texto depois de atualizar, e o GitHub usa como descricao da versao. -->
 
+## 1.8.0 - 01/01/2027
+- Nova aba Rede: o programa analisa qual é o seu roteador e mostra o desenho dele em 3D, girando. Se ele não informar o modelo, você escolhe entre 33 desenhos.
+- Gráficos ao vivo da latência (internet e roteador), do que o PC está recebendo e do que está enviando.
+- Teste de internet com ping, download e upload.
+- No editor o corte agora é livre, em qualquer ponto do vídeo.
+- Nova opção "Discord" ao exportar: o vídeo sai com menos de 20 MB, na melhor qualidade que couber (vídeos de até 8 minutos).
+- Corrigido: o som ficava granulado na prévia e nos vídeos exportados.
 ## 1.7.1 - 01/01/2027
 - Corrigido: mutar um programa no editor vale na hora, já na prévia. Antes a prévia tocava o som de um programa só.
 - Na linha do tempo, o botão esquerdo seleciona as faixas (com Ctrl, várias) e o direito abre as opções.

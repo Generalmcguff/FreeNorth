@@ -37,6 +37,7 @@ internal sealed class CodificadorDeVideo : IDisposable
     private readonly Action<Pacote> entregar;
     private ICodecAPI? ajustes;
     private readonly uint esforco;
+    private readonly int entreChaves;
     private readonly AutoResetEvent chegouPedido = new(false);
     private long produzidos;
     private int pedidos;
@@ -44,9 +45,11 @@ internal sealed class CodificadorDeVideo : IDisposable
 
     // esforco: 0 = o mais leve para a placa, 100 = a melhor compressão. Em 33 a placa AMD faz o dobro de
     // quadros que em 66 com a mesma nitidez (medido: diferença de 0,2 dB), então sobra mais para o jogo.
-    public CodificadorDeVideo(ID3D11Device aparelho, int largura, int altura, int fps, int bitrate, Action<Pacote> entregar, int esforco = 33)
+    public CodificadorDeVideo(ID3D11Device aparelho, int largura, int altura, int fps, int bitrate, Action<Pacote> entregar, int esforco = 33,
+        int segundosEntreChaves = 1)
     {
         this.entregar = entregar;
+        entreChaves = fps * segundosEntreChaves;
         this.esforco = (uint)esforco;
         gerente = MediaFactory.MFCreateDXGIDeviceManager();
         gerente.ResetDevice(aparelho).CheckError();
@@ -92,7 +95,7 @@ internal sealed class CodificadorDeVideo : IDisposable
         Ajustar(Codec.ControleDeTaxa, 1u);                       // variável com teto
         Ajustar(Codec.TaxaMedia, (uint)bitrate);
         Ajustar(Codec.TaxaMaxima, (uint)Math.Max(bitrate, Math.Min(OpcoesGravador.TetoBits, bitrate * 3L / 2)));   // picos até 144 Mbps
-        Ajustar(Codec.IntervaloChave, (uint)fps);                // um quadro-chave por segundo
+        Ajustar(Codec.IntervaloChave, (uint)entreChaves);        // gravando: um quadro-chave por segundo
         Ajustar(Codec.QuadrosB, 0u);
         Ajustar(Codec.QualidadeVelocidade, esforco);
         // Sem o modo "baixo atraso": nele a placa só pede o quadro seguinte depois de devolver o anterior,
@@ -126,6 +129,18 @@ internal sealed class CodificadorDeVideo : IDisposable
     private void Ajustar(Guid qual, object valor) => ajustes?.SetValue(ref qual, ref valor);
 
     public void PedirQuadroChave() => Ajustar(Codec.ForcarQuadroChave, 1u);
+
+    private bool esvaziado;
+
+    // Entrega tudo o que ainda está dentro do codificador. Depois disso ele não aceita mais quadros.
+    public void Esvaziar()
+    {
+        if (esvaziado) return;
+        esvaziado = true;
+        transformacao.ProcessMessage(TMessageType.MessageNotifyEndOfStream, UIntPtr.Zero);
+        transformacao.ProcessMessage(TMessageType.MessageCommandDrain, UIntPtr.Zero);
+        linha.Join(5000);
+    }
 
     // Espera o codificador pedir o próximo quadro; ele costuma demorar só alguns milissegundos.
     public bool Esperar(int milissegundos)
@@ -265,9 +280,7 @@ internal sealed class CodificadorDeVideo : IDisposable
         fechando = true;
         try
         {
-            transformacao.ProcessMessage(TMessageType.MessageNotifyEndOfStream, UIntPtr.Zero);
-            transformacao.ProcessMessage(TMessageType.MessageCommandDrain, UIntPtr.Zero);
-            linha.Join(1500);
+            Esvaziar();
             using var desligar = transformacao.QueryInterfaceOrNull<IMFShutdown>();
             desligar?.Shutdown();
             linha.Join(500);
@@ -305,7 +318,7 @@ internal sealed class CodificadorDeVideo : IDisposable
     }
 }
 
-// AAC 192 kbps, 48 kHz estéreo, pelo codificador que já vem no Windows.
+// AAC (192 kbps na gravação), 48 kHz estéreo, pelo codificador que já vem no Windows.
 internal sealed class CodificadorDeSom : IDisposable
 {
     private readonly IMFTransform transformacao;
@@ -316,7 +329,7 @@ internal sealed class CodificadorDeSom : IDisposable
     private readonly int faixa;
 
     // comecaEm: a posição (em amostras) em que esta trilha entra na gravação
-    public CodificadorDeSom(Action<Pacote> entregar, int faixa = 0, long comecaEm = 0)
+    public CodificadorDeSom(Action<Pacote> entregar, int faixa = 0, long comecaEm = 0, int bitsPorSegundo = OpcoesGravador.SomBitsPorSegundo)
     {
         this.entregar = entregar;
         this.faixa = faixa;
@@ -336,7 +349,7 @@ internal sealed class CodificadorDeSom : IDisposable
         entrada.Set(MediaTypeAttributeKeys.AudioBlockAlignment, 4u);
         entrada.Set(MediaTypeAttributeKeys.AudioAvgBytesPerSecond, 192000u);
         using var saida = Tipo(AudioFormatGuids.Aac);
-        saida.Set(MediaTypeAttributeKeys.AudioAvgBytesPerSecond, (uint)(OpcoesGravador.SomBitsPorSegundo / 8));
+        saida.Set(MediaTypeAttributeKeys.AudioAvgBytesPerSecond, (uint)(bitsPorSegundo / 8));     // 96, 128, 160 ou 192 kbps
         saida.Set(MediaTypeAttributeKeys.AacPayloadType, 0u);
         saida.Set(MediaTypeAttributeKeys.AacAudioProfileLevelIndication, 0x29u);
         transformacao.SetInputType(0, entrada, 0);

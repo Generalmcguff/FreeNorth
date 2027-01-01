@@ -47,6 +47,7 @@ public partial class MainWindow : Window
         Item("otimizar", "\uE945", "Otimizar", () => new PaginaOtimizar(this));
         Item("gravador", "\uE714", "Gravador", () => new PaginaGravador(this));
         Item("analises", "\uE9D2", "Análises", () => new PaginaAnalises(this));
+        Item("rede", "\uE701", "Rede", () => new PaginaRede(this));
         Item("apps", "\uE71D", "Aplicativos", () => new PaginaApps(this));
         Item("temas", "\uE790", "Temas", () => new PaginaTemas(this));
         Item("novidades", "\uE789", "Novidades", () => new PaginaNovidades(this));

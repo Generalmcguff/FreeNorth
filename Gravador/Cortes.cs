@@ -13,12 +13,12 @@ public readonly record struct Trecho(double Inicio, double Fim)
 public readonly record struct Pedaco(double Inicio, double Fim, bool Fica);
 
 // O que foi cortado e mutado na linha do tempo, com desfazer. Só faz a conta; quem salva é o Editor.
-// Os cortes caem sempre num quadro-chave (há um por segundo): é o que se salva sem perder qualidade.
+// Os cortes caem em qualquer quadro do vídeo.
 public sealed class Cortes
 {
-    private const double Folga = 0.001, Menor = 0.5;
+    private const double Folga = 0.001, Menor = 0.1;     // o menor trecho que dá para deixar, em segundos
 
-    private readonly double[] chaves;
+    private readonly double[] quadros;
     private List<Pedaco> pedacos;
     private List<int> mudas = new();
     private readonly Stack<(List<Pedaco> Pedacos, List<int> Mudas)> desfazer = new(), refazer = new();
@@ -31,10 +31,10 @@ public sealed class Cortes
     public bool PodeRefazer => refazer.Count > 0;
     public event Action? Mudou;
 
-    public Cortes(double total, IEnumerable<double> chaves)
+    public Cortes(double total, IEnumerable<double> quadros)
     {
         Total = total;
-        this.chaves = chaves.Where(c => c > Folga && c < total - Folga).Prepend(0).OrderBy(c => c).ToArray();
+        this.quadros = quadros.Where(c => c > Folga && c < total - Folga).Prepend(0).OrderBy(c => c).ToArray();
         pedacos = new() { new Pedaco(0, total, true) };
     }
 
@@ -42,11 +42,11 @@ public sealed class Cortes
     public double Encaixar(double t)
     {
         t = Math.Clamp(t, 0, Total);
-        var i = Array.BinarySearch(chaves, t);
-        if (i >= 0) return chaves[i];
+        var i = Array.BinarySearch(quadros, t);
+        if (i >= 0) return quadros[i];
         i = ~i;
-        var antes = chaves[i - 1];
-        var depois = i < chaves.Length ? chaves[i] : Total;
+        var antes = quadros[i - 1];
+        var depois = i < quadros.Length ? quadros[i] : Total;
         return t - antes <= depois - t ? antes : depois;
     }
 
@@ -163,13 +163,13 @@ public sealed class Cortes
         {
             // não passa do trecho anterior nem engole o próprio trecho
             var minimo = i > 0 ? trechos[i - 1].Fim : 0;
-            var maximo = chaves.LastOrDefault(c => c <= trecho.Fim - Menor, trecho.Inicio);
+            var maximo = quadros.LastOrDefault(c => c <= trecho.Fim - Menor, trecho.Inicio);
             para = Math.Clamp(para, minimo, Math.Max(minimo, maximo));
         }
         else
         {
             var maximo = i + 1 < trechos.Count ? trechos[i + 1].Inicio : Total;
-            var minimo = chaves.FirstOrDefault(c => c >= trecho.Inicio + Menor, trecho.Fim);
+            var minimo = quadros.FirstOrDefault(c => c >= trecho.Inicio + Menor, trecho.Fim);
             para = Math.Clamp(para, Math.Min(minimo, maximo), maximo);
         }
 

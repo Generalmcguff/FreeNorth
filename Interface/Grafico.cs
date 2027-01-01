@@ -89,11 +89,8 @@ public sealed class Grafico : FrameworkElement
             }
         }
 
-        foreach (var serie in series)
+        foreach (var (serie, pontos) in series.SelectMany(s => Trechos(s).Select(t => (s, t))))
         {
-            if (serie.Valores.Count < 2) continue;
-            var pontos = serie.Valores.Select((v, i) => Ponto(i, v)).ToList();
-
             if (series.Count == 1)
             {
                 var sombra = new StreamGeometry();
@@ -120,17 +117,33 @@ public sealed class Grafico : FrameworkElement
         if (foco is { } indice && indice < Pontos) Dica(tela, area, indice);
     }
 
+    // um valor NaN é uma resposta que não veio: a linha se interrompe ali
+    private IEnumerable<List<Point>> Trechos(Serie serie)
+    {
+        var trecho = new List<Point>();
+        for (var i = 0; i < serie.Valores.Count; i++)
+        {
+            if (!double.IsNaN(serie.Valores[i])) trecho.Add(Ponto(i, serie.Valores[i]));
+            else
+            {
+                if (trecho.Count > 1) yield return trecho;
+                trecho = new List<Point>();
+            }
+        }
+        if (trecho.Count > 1) yield return trecho;
+    }
+
     private void Dica(DrawingContext tela, Rect area, int indice)
     {
         var x = Ponto(indice, 0).X;
         tela.DrawLine(new Pen(Pincel("TextoSuave"), 1), new Point(x, area.Top), new Point(x, area.Bottom));
 
         var linhas = series.Where(s => indice < s.Valores.Count)
-            .Select(s => (s.Cor, Texto: Escrita($"{s.Nome}  {s.Valores[indice]:0.#}{s.Unidade}", Eixos ? 12 : 10.5, Pincel("Texto"))))
+            .Select(s => (s.Cor, Texto: Escrita(double.IsNaN(s.Valores[indice]) ? $"{s.Nome}  sem resposta" : $"{s.Nome}  {s.Valores[indice]:0.#}{s.Unidade}", Eixos ? 12 : 10.5, Pincel("Texto"))))
             .ToList();
         if (linhas.Count == 0) return;
 
-        foreach (var serie in series.Where(s => indice < s.Valores.Count))
+        foreach (var serie in series.Where(s => indice < s.Valores.Count && !double.IsNaN(s.Valores[indice])))
             tela.DrawEllipse(Pincel(serie.Cor), new Pen(Pincel("Caixa"), 2), Ponto(indice, serie.Valores[indice]), 4.5, 4.5);
 
         var largura = linhas.Max(l => l.Texto.Width) + 30;

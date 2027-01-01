@@ -170,8 +170,8 @@ internal sealed class SomDaPrevia : IDisposable
                         var dados = new byte[amostra.Tamanho];
                         arquivo!.Position = amostra.Posicao;
                         arquivo.ReadExactly(dados);
-                        faixa.Decodificador.Decodificar(dados, amostra.Tempo, (quando, decodificado) =>
-                            juntos.Somar(quando * Misturador.Taxa / Relogio.Segundo - AtrasoDoAac, decodificado, decodificado.Length / 2));
+                        faixa.Decodificador.Decodificar(dados, amostra.Tempo, (posicao, decodificado) =>
+                            juntos.Somar(posicao - AtrasoDoAac, decodificado, decodificado.Length / 2));
                     }
                 }
                 var prontos = juntos.Retirar(ate);

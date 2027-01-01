@@ -49,6 +49,9 @@ public sealed class Tocador : DockPanel
     private readonly Image previa = new() { Visibility = Visibility.Collapsed };
     private Miniaturas? quadros;
     private double chavePrevia;
+    // mouse parado um instante no meio do arrasto: o player vai até o quadro exato, que é onde o corte cai
+    private readonly DispatcherTimer parado = new(DispatcherPriority.Input) { Interval = TimeSpan.FromMilliseconds(140) };
+    private bool exato;
     // com programas mutados, o som da prévia é este: só as trilhas que ficam
     private SomDaPrevia? som;
     private TelaDeVideo? cheia;
@@ -192,8 +195,16 @@ public sealed class Tocador : DockPanel
             menu.IsOpen = false;
             tela.Pausar();
         };
+        parado.Tick += (_, _) =>
+        {
+            parado.Stop();
+            if (!arrastando) return;
+            exato = temAlvo = true;
+            if (!buscando) Disparar();
+        };
         linha.SoltouArrasto += () =>
         {
+            parado.Stop();
             arrastando = false;
             if (voltarATocar) tela.Tocar();
         };
@@ -229,6 +240,7 @@ public sealed class Tocador : DockPanel
         Unloaded += (_, _) =>
         {
             relogio.Stop();
+            parado.Stop();
             voltarDoMenu = false;
             menu.IsOpen = false;
             if (janelaDona is not null)
@@ -261,7 +273,7 @@ public sealed class Tocador : DockPanel
             sobre.Text = "Este vídeo só dá para assistir: não consigo editar este arquivo.";
             return;
         }
-        cortes = new Cortes(dados.Segundos, dados.Chaves);
+        cortes = new Cortes(dados.Segundos, dados.Quadros);
         linha.Preparar(dados, cortes, video.Caminho);
         var altura = Math.Min(540, dados.Altura);
         quadros = new Miniaturas(video.Caminho, LinhaDoTempo.Par((double)altura * dados.Largura / dados.Altura), altura, naPlaca: true, guardar: 40);
@@ -317,8 +329,11 @@ public sealed class Tocador : DockPanel
         alvo = Math.Clamp(segundos, 0, total);
         linha.Em = alvo;          // a agulha acompanha o mouse na hora; a imagem vem em seguida
         MostrarTempo();
+        parado.Stop();
+        exato = false;
         if (aproximado && quadros is not null)      // arrastando: o player fica quieto, quem mostra é a prévia
         {
+            parado.Start();
             temAlvo = false;
             chavePrevia = linha.ChaveAte(alvo);
             quadros.Pedir(new[] { chavePrevia });
@@ -331,7 +346,8 @@ public sealed class Tocador : DockPanel
 
     private void MostrarPrevia()
     {
-        if (quadros?.Perto(chavePrevia) is not { } quadro) return;
+        // o player já está mostrando o quadro exato: um quadro rápido que chegue atrasado não cobre
+        if (exato && !temAlvo && !buscando || quadros?.Perto(chavePrevia) is not { } quadro) return;
         previa.Source = quadro;
         previa.Visibility = Visibility.Visible;
         tela.Visibility = Visibility.Hidden;
@@ -342,7 +358,7 @@ public sealed class Tocador : DockPanel
     {
         buscando = false;
         if (temAlvo) Disparar();
-        else if (!arrastando && previa.Visibility == Visibility.Visible)
+        else if ((!arrastando || exato) && previa.Visibility == Visibility.Visible)
         {
             previa.Visibility = Visibility.Collapsed;
             tela.Visibility = Visibility.Visible;
@@ -606,7 +622,7 @@ public sealed class Tocador : DockPanel
     internal static string Cronometro(double segundos)
     {
         var t = TimeSpan.FromSeconds(Math.Max(0, segundos) + 0.005);
-        return t.ToString(t.TotalHours >= 1 ? @"h\:mm\:ss" : @"mm\:ss") + "," + t.Milliseconds / 100;
+        return t.ToString(t.TotalHours >= 1 ? @"h\:mm\:ss" : @"mm\:ss") + "," + (t.Milliseconds / 10).ToString("00");
     }
 
     public static void Mostrar(string caminho) => Process.Start("explorer.exe", $"/select,\"{caminho}\"");

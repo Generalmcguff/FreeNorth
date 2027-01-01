@@ -53,6 +53,8 @@ public sealed class Config
     public int RobloxLimite { get; set; } = 9999;        // 9999 = sem limite
     public bool RobloxMexido { get; set; }               // há algo nosso nos arquivos do Roblox para desfazer
     public int? RobloxLimiteAntes { get; set; }
+    public string RoteadorEscolhido { get; set; } = "";       // desenho escolhido à mão na aba Rede
+    public string RoteadorEscolhidoEm { get; set; } = "";     // MAC do roteador para o qual a escolha vale
 
     public PerfilJogo Perfil(string jogoId)
     {

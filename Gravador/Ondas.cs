@@ -68,9 +68,9 @@ internal sealed class Ondas : IDisposable
                     var dados = new byte[amostra.Tamanho];
                     arquivo.Position = amostra.Posicao;
                     arquivo.ReadExactly(dados);
-                    decodificador.Decodificar(dados, amostra.Tempo, (quando, pcm) =>
+                    decodificador.Decodificar(dados, amostra.Tempo, (posicao, pcm) =>
                     {
-                        var comeco = quando / (double)Relogio.Segundo;
+                        var comeco = posicao / (double)Misturador.Taxa;
                         for (var i = 0; i < pcm.Length; i += 2)
                         {
                             var onde = (int)((comeco + i / 2 / (double)Misturador.Taxa) * PorSegundo);

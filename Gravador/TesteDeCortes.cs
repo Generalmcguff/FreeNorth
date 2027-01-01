@@ -106,6 +106,20 @@ internal static class TesteDeCortes
         c.Desfazer(); c.Desfazer();
         Conferir("e mais dois zeram", c.Mudas.Count, 0);
 
+        // um quadro de verdade a cada 1/30 s: o corte cai em qualquer um deles
+        double Q(int quadro) => quadro / 30.0;
+        c = new Cortes(Q(300), Enumerable.Range(0, 300).Select(Q));
+        Conferir("encaixa no quadro mais perto", c.Encaixar(3.41), Q(102));
+        c.ComecarEm(2.5);
+        Conferir("comecar no meio de um segundo", c.Trechos()[0].Inicio, Q(75));
+        c.ComecarArrasto();
+        Conferir("puxar o fim para 6,13", c.Arrastar(Q(300), false, 6.13), Q(184));
+        c.TerminarArrasto();
+        c.ComecarArrasto();
+        Conferir("o menor trecho e de 0,1 s", c.Arrastar(Q(184), false, 0), Q(78));
+        c.TerminarArrasto();
+        Conferir("ficam", Ficam(), $"{Q(75).ToString(CultureInfo.InvariantCulture)}-{Q(78).ToString(CultureInfo.InvariantCulture)}");
+
         relato.AppendLine($"falhas: {falhas}");
         File.WriteAllText(saida, relato.ToString());
         return falhas;
