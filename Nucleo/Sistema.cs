@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
 using Microsoft.Win32;
+using static FreeNorth.Nucleo.Idioma;
 
 namespace FreeNorth.Nucleo;
 
@@ -182,30 +183,30 @@ public static class Diagnostico
         var (atual, maxima) = Tela();
         if (atual > 0)
             lista.Add(maxima - atual > 2
-                ? new(false, $"Monitor em {atual} Hz", $"Ele aceita {maxima} Hz. Assim você vê no máximo {atual} quadros por segundo.", "Ajustar", "tela")
-                : new(true, $"Monitor em {atual} Hz", "Já está na taxa máxima desta resolução."));
+                ? new(false, F($"Monitor em {atual} Hz"), F($"Ele aceita {maxima} Hz. Assim você vê no máximo {atual} quadros por segundo."), T("Ajustar"), "tela")
+                : new(true, F($"Monitor em {atual} Hz"), T("Já está na taxa máxima desta resolução.")));
 
         if (Energia.NaBateria())
-            lista.Add(new(false, "Notebook na bateria", "Na bateria o processador e a placa de vídeo rendem menos. Ligue na tomada."));
+            lista.Add(new(false, T("Notebook na bateria"), T("Na bateria o processador e a placa de vídeo rendem menos. Ligue na tomada.")));
 
         lista.Add(AjustesWindows.GravandoEmSegundoPlano
-            ? new(false, "Gravação em segundo plano ligada", "A Xbox Game Bar está gravando o tempo todo e isso custa FPS.", "Desligar", "captura")
-            : new(true, "Sem gravação em segundo plano", "A Game Bar não está gravando enquanto você joga."));
+            ? new(false, T("Gravação em segundo plano ligada"), T("A Xbox Game Bar está gravando o tempo todo e isso custa FPS."), T("Desligar"), "captura")
+            : new(true, T("Sem gravação em segundo plano"), T("A Game Bar não está gravando enquanto você joga.")));
 
         if (!AjustesWindows.ModoJogo)
-            lista.Add(new(false, "Modo de Jogo desligado", "O Modo de Jogo do Windows reduz tarefas de fundo durante a partida.", "Ligar", "modojogo"));
+            lista.Add(new(false, T("Modo de Jogo desligado"), T("O Modo de Jogo do Windows reduz tarefas de fundo durante a partida."), T("Ligar"), "modojogo"));
 
         var (usada, total) = MedidorSistema.Memoria();
         if (usada / total > 0.85)
-            lista.Add(new(false, "Memória quase cheia", $"{usada:0.0} de {total:0.0} GB em uso. Feche apps antes de jogar.", "Ver apps", "apps"));
+            lista.Add(new(false, T("Memória quase cheia"), F($"{usada:0.0} de {total:0.0} GB em uso. Feche apps antes de jogar."), T("Ver apps"), "apps"));
 
         var disco = new DriveInfo(Path.GetPathRoot(Environment.SystemDirectory)!);
         if (disco.AvailableFreeSpace < disco.TotalSize * 0.10)
-            lista.Add(new(false, "Disco do Windows quase cheio", $"Só {disco.AvailableFreeSpace / 1073741824.0:0.0} GB livres. Isso causa travadas.", "Abrir", "disco"));
+            lista.Add(new(false, T("Disco do Windows quase cheio"), F($"Só {disco.AvailableFreeSpace / 1073741824.0:0.0} GB livres. Isso causa travadas."), T("Abrir"), "disco"));
 
         var inicio = Inicializacao.Listar().Count(i => i.Ligado);
         if (inicio > 8)
-            lista.Add(new(false, $"{inicio} programas iniciam com o Windows", "Cada um ocupa memória e processador desde o boot.", "Revisar", "inicio"));
+            lista.Add(new(false, F($"{inicio} programas iniciam com o Windows"), T("Cada um ocupa memória e processador desde o boot."), T("Revisar"), "inicio"));
 
         return lista;
     }

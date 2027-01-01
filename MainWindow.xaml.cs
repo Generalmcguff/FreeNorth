@@ -13,6 +13,7 @@ using System.Windows.Threading;
 using FreeNorth.Interface;
 using FreeNorth.Nucleo;
 using FreeNorth.Paginas;
+using static FreeNorth.Nucleo.Idioma;
 
 namespace FreeNorth;
 
@@ -23,6 +24,7 @@ public partial class MainWindow : Window
     private readonly Dictionary<string, Func<Pagina>> fabricas = new();
     private readonly Dictionary<string, Pagina> paginas = new();
     private readonly Dictionary<string, RadioButton> itens = new();
+    private readonly Dictionary<string, string> nomes = new();      // o nome de cada item do menu, em português
     private readonly DispatcherTimer sumirBalao = new() { Interval = TimeSpan.FromSeconds(3.5) };
     private Pagina? atual;
     private string atualId = "painel", antesDoFocus = "painel";
@@ -65,13 +67,64 @@ public partial class MainWindow : Window
             if (IsVisible) MostrarNovidades();
         };
 
+        MontarIdiomas();
+        Rotular();
         AtualizarTema();
         Ir("painel");
+    }
+
+    // ---- idioma ----
+
+    private void MontarIdiomas()
+    {
+        foreach (var (lingua, sigla, nome) in Idioma.Todas)
+        {
+            var opcao = new RadioButton { Content = nome, GroupName = "idioma", IsChecked = lingua == Idioma.Atual };
+            opcao.SetResourceReference(StyleProperty, "Segmento");
+            AutomationProperties.SetAutomationId(opcao, "Idioma_" + sigla.ToLowerInvariant());
+            var esta = lingua;
+            opcao.Checked += (_, _) => TrocarIdioma(esta);
+            Idiomas.Children.Add(opcao);
+        }
+    }
+
+    private void AbrirIdiomas(object sender, RoutedEventArgs e) => ListaIdiomas.IsOpen = !ListaIdiomas.IsOpen;
+
+    // os textos fixos da janela; os das abas saem junto com cada uma
+    private void Rotular()
+    {
+        SiglaIdioma.Text = Idioma.Todas[(int)Idioma.Atual].Sigla;
+        foreach (var (id, item) in itens) item.Content = T(nomes[id]);
+        BotaoIdioma.ToolTip = T("Idioma");
+        BotaoFocus.ToolTip = T("Modo Focus");
+        BotaoMinimizar.ToolTip = T("Minimizar");
+        BotaoMaximizar.ToolTip = T("Maximizar");
+        BotaoFechar.ToolTip = T("Fechar");
+        BotaoEntendi.Content = T("Entendi");
+        VeuNao.Content = T("Cancelar");
+        StatusTexto.Text = Foto.Jogo?.Nome ?? (Foto.Congelados > 0 ? F($"{Foto.Congelados} congelados") : T("Monitorando"));
+    }
+
+    private void TrocarIdioma(Lingua lingua)
+    {
+        ListaIdiomas.IsOpen = false;
+        if (lingua == Idioma.Atual) return;
+        Idioma.Atual = app.Config.Lingua = lingua;
+        app.Config.Salvar();
+        Balao.Visibility = Visibility.Collapsed;
+        Rotular();
+        // as abas são montadas de novo; a que está aberta reaparece na hora
+        foreach (var pagina in paginas.Values) pagina.Descartar();
+        paginas.Clear();
+        Abrir(atualId);
+        if (VeuNovidades.Visibility == Visibility.Visible) MostrarNovidades();
+        app.AoTrocarIdioma();
     }
 
     private void Item(string id, string icone, string nome, Func<Pagina> criar, Panel? onde = null)
     {
         var item = new RadioButton { Tag = icone, Content = nome };
+        nomes[id] = nome;
         item.SetResourceReference(StyleProperty, "ItemMenu");
         AutomationProperties.SetAutomationId(item, "Menu_" + id);
         item.Checked += (_, _) => Abrir(id);
@@ -192,7 +245,7 @@ public partial class MainWindow : Window
         if (!caiu) return;
         // saiu do jogo ou da tela cheia: o modo fecha inteiro, com o tema junto
         if (telaFocus) SairDoFocus();
-        Avisar("Focus desligado. " + app.Motor.AvisoFoco);
+        Avisar(T("Focus desligado. ") + app.Motor.AvisoFoco);
     }
 
     private void AtualizarVisibilidade()
@@ -210,7 +263,7 @@ public partial class MainWindow : Window
         Historia.Add((foto.Cpu, foto.RamUsada / foto.RamTotal * 100, Math.Max(0, foto.Gpu)));
         if (Historia.Count > 90) Historia.RemoveAt(0);
 
-        StatusTexto.Text = foto.Jogo?.Nome ?? (foto.Congelados > 0 ? $"{foto.Congelados} congelados" : "Monitorando");
+        StatusTexto.Text = foto.Jogo?.Nome ?? (foto.Congelados > 0 ? F($"{foto.Congelados} congelados") : T("Monitorando"));
         StatusPonto.SetResourceReference(Shape.FillProperty, foto.Jogo is not null ? "Bom" : "Destaque");
 
         AtualizarVisibilidade();
@@ -219,7 +272,7 @@ public partial class MainWindow : Window
 
     public void AoFecharJogo(Partida partida)
     {
-        Avisar($"{partida.Jogo} fechado depois de {Ui.Tempo(TimeSpan.FromSeconds(partida.Segundos))}");
+        Avisar(F($"{partida.Jogo} fechado depois de {Ui.Tempo(TimeSpan.FromSeconds(partida.Segundos))}"));
         atual?.AoMostrar();
     }
 
@@ -250,18 +303,18 @@ public partial class MainWindow : Window
         marca.HorizontalAlignment = HorizontalAlignment.Left;
         marca.Margin = new Thickness(0, 0, 0, 10);
         NovidadesTopo.Children.Add(marca);
-        NovidadesTopo.Children.Add(Ui.Texto($"Free North {versao}", 22, negrito: true));
+        NovidadesTopo.Children.Add(Ui.Texto(F($"Free North {versao}"), 22, negrito: true));
         NovidadesTopo.Children.Add(Ui.Suave(
             app.Config.VersaoVista.Length > 0
-                ? $"Atualizado da {app.Config.VersaoVista} para a {versao}. Veja o que entrou:"
-                : "Veja o que entrou de novo nesta versão:", 13));
+                ? F($"Atualizado da {app.Config.VersaoVista} para a {versao}. Veja o que entrou:")
+                : T("Veja o que entrou de novo nesta versão:"), 13));
 
         foreach (var edicao in novas)
         {
             // Quem pulou versões vê cada uma com seu título.
             if (novas.Count > 1)
             {
-                var titulo = Ui.Texto($"Versão {edicao.Numero}", 14, negrito: true);
+                var titulo = Ui.Texto(F($"Versão {edicao.Numero}"), 14, negrito: true);
                 titulo.Margin = new Thickness(0, 14, 0, 0);
                 NovidadesLista.Children.Add(titulo);
             }
@@ -291,6 +344,7 @@ public partial class MainWindow : Window
         AreaTocador.Children.Clear();
         AreaTocador.Children.Add(tocador = new Tocador(video, FecharTocador, Tocar));
         VeuTocador.Visibility = Visibility.Visible;
+        BotaoIdioma.Visibility = Visibility.Collapsed;
         AtualizarVisibilidade();
     }
 
@@ -300,6 +354,7 @@ public partial class MainWindow : Window
         tocador = null;
         AreaTocador.Children.Clear();
         VeuTocador.Visibility = Visibility.Collapsed;
+        BotaoIdioma.Visibility = Visibility.Visible;
         AtualizarVisibilidade();
         if (!videosNovos) return;
         videosNovos = false;
@@ -372,10 +427,10 @@ public partial class MainWindow : Window
             {
                 case 1:
                     app.Motor.Desfazer();
-                    app.Bandeja.Avisar("Apps descongelados.");
+                    app.Bandeja.Avisar(T("Apps descongelados."));
                     break;
                 case 2:
-                    app.Bandeja.Avisar($"{app.Motor.CongelarAgora()} processos congelados. Ctrl+Alt+F11 solta.");
+                    app.Bandeja.Avisar(F($"{app.Motor.CongelarAgora()} processos congelados. Ctrl+Alt+F11 solta."));
                     break;
                 case 3:
                     app.Barra.Escondida = !app.Barra.Escondida;
@@ -431,6 +486,6 @@ public partial class MainWindow : Window
         if (app.Config.JaAvisouBandeja) return;
         app.Config.JaAvisouBandeja = true;
         app.Config.Salvar();
-        app.Bandeja.Avisar("Continuo funcionando aqui perto do relógio.");
+        app.Bandeja.Avisar(T("Continuo funcionando aqui perto do relógio."));
     }
 }

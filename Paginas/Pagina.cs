@@ -30,6 +30,7 @@ public abstract class Pagina : System.Windows.Controls.UserControl
 
     public virtual void AoMostrar() { }
     public virtual void AoAtualizar(Instantaneo foto) { }
+    public virtual void Descartar() { }      // a aba vai ser montada de novo: solta o que ela deixou ligado
 
     protected static void AbrirNoWindows(string endereco) =>
         Process.Start(new ProcessStartInfo(endereco) { UseShellExecute = true });

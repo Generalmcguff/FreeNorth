@@ -3,6 +3,10 @@
 <!-- Antes de publicar uma versao, escreva aqui o que mudou: "## 1.3.0 - data" e uma linha com "- " para cada item.
      O programa mostra este texto depois de atualizar, e o GitHub usa como descricao da versao. -->
 
+## 1.10.0 - 01/01/2027
+- Novo: o Free North agora tem Português, English, Español e Deutsch. O botão fica ao lado do Focus e a troca é na hora, sem fechar o programa.
+- O idioma vale para as abas, os avisos, o menu perto do relógio, a barrinha do jogo, o editor de vídeo, o keypad e esta lista de novidades. O instalador continua em português.
+
 ## 1.9.0 - 01/01/2027
 - Novo: keypad na gravação. Um teclado e um mouse na tela mostram o que você está apertando, no canto que você escolher. Pode sair só no vídeo, ou também na tela enquanto joga.
 - Keypad: 6 modelos prontos (Clássico, Veloz, Contorno, Riscado, Tático e Retrô), 6 estilos de letra, 4 formatos de mouse, teclas retas, em itálico ou giradas, cores, tamanho, transparência e você escolhe quais teclas aparecem. Vem desligado: ligue na aba Gravador.

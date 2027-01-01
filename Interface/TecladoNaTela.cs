@@ -9,6 +9,7 @@ using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using FreeNorth.Gravacao;
 using Forms = System.Windows.Forms;
+using FreeNorth.Nucleo;
 
 namespace FreeNorth.Interface;
 
@@ -72,7 +73,7 @@ public sealed class TecladoNaTela : Window
         }
 
         var monitor = Forms.Screen.FromHandle(GetForegroundWindow()).Bounds;
-        var agora = JsonSerializer.Serialize(Opcoes) + monitor.Height;
+        var agora = JsonSerializer.Serialize(Opcoes) + monitor.Height + Idioma.Atual;
         var mudou = agora != montagem;
         if (mudou)
         {

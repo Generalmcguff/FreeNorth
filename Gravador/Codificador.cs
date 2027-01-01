@@ -7,6 +7,7 @@ using FreeNorth.Nucleo;
 using SharpGen.Runtime;
 using Vortice.Direct3D11;
 using Vortice.MediaFoundation;
+using static FreeNorth.Nucleo.Idioma;
 
 namespace FreeNorth.Gravacao;
 
@@ -77,7 +78,7 @@ internal sealed class CodificadorDeVideo : IDisposable
             }
         }
         if (transformacao is null)
-            throw new InvalidOperationException("Sua placa de vídeo não tem um codificador H.264 disponível. " + string.Join(" | ", erros));
+            throw new InvalidOperationException(T("Sua placa de vídeo não tem um codificador H.264 disponível. ") + string.Join(" | ", erros));
 
         eventos = transformacao.QueryInterface<IMFMediaEventGenerator>();
         linha = new Thread(Escutar) { IsBackground = true, Name = "Codificador", Priority = ThreadPriority.AboveNormal };
@@ -343,7 +344,7 @@ internal sealed class CodificadorDeSom : IDisposable
             transformacao = ativador.ActivateObject<IMFTransform>();
             break;
         }
-        if (transformacao is null) throw new InvalidOperationException("Este Windows não tem o codificador de som AAC.");
+        if (transformacao is null) throw new InvalidOperationException(T("Este Windows não tem o codificador de som AAC."));
 
         using var entrada = Tipo(AudioFormatGuids.Pcm);
         entrada.Set(MediaTypeAttributeKeys.AudioBlockAlignment, 4u);

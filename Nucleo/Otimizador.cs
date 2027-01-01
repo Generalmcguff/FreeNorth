@@ -10,6 +10,7 @@ using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Win32;
+using static FreeNorth.Nucleo.Idioma;
 
 namespace FreeNorth.Nucleo;
 
@@ -69,7 +70,7 @@ public static class Otimizador
     {
         var lista = new List<(string Nome, string Primario, string Secundario)>();
         var atual = conexao.Placa.GetIPProperties().DnsAddresses.FirstOrDefault(a => a.AddressFamily == AddressFamily.InterNetwork);
-        if (atual is not null && Publicos.All(p => p.Primario != atual.ToString())) lista.Add((atual.ToString() == conexao.Roteador.ToString() ? "O do roteador" : "O atual", atual.ToString(), ""));
+        if (atual is not null && Publicos.All(p => p.Primario != atual.ToString())) lista.Add((atual.ToString() == conexao.Roteador.ToString() ? T("O do roteador") : T("O atual"), atual.ToString(), ""));
         lista.AddRange(Publicos);
         var tempos = await Task.WhenAll(lista.Select(async s =>
             new TempoDeDns(s.Nome, s.Primario, s.Secundario, await MedirDns(IPAddress.Parse(s.Primario), cancelar))));
@@ -186,49 +187,49 @@ public static class Otimizador
         var menus = Menus(marca);
 
         if (!conexao.SemFio)
-            lista.Add(new(Peso.Bom, "PC ligado por cabo", "É o melhor para jogar: sem interferência e com o ping mais estável."));
+            lista.Add(new(Peso.Bom, T("PC ligado por cabo"), T("É o melhor para jogar: sem interferência e com o ping mais estável.")));
         else
         {
-            lista.Add(new(Peso.Ajustar, "Use um cabo de rede no PC", "No Wi-Fi o ping oscila. O cabo é a mudança que mais ajuda."));
+            lista.Add(new(Peso.Ajustar, T("Use um cabo de rede no PC"), T("No Wi-Fi o ping oscila. O cabo é a mudança que mais ajuda.")));
             if (wifi is { Canal: <= 14 })
-                lista.Add(new(Peso.Ajustar, $"Você está no Wi-Fi de 2,4 GHz (canal {wifi.Canal})",
-                    wifi.Canal is 1 or 6 or 11 ? "Conecte na rede de 5 GHz, que sofre bem menos interferência."
-                        : "Conecte na rede de 5 GHz. Se ficar no 2,4 GHz, use o canal 1, 6 ou 11.", menus.Wifi));
+                lista.Add(new(Peso.Ajustar, F($"Você está no Wi-Fi de 2,4 GHz (canal {wifi.Canal})"),
+                    wifi.Canal is 1 or 6 or 11 ? T("Conecte na rede de 5 GHz, que sofre bem menos interferência.")
+                        : T("Conecte na rede de 5 GHz. Se ficar no 2,4 GHz, use o canal 1, 6 ou 11."), menus.Wifi));
             else if (wifi is not null)
-                lista.Add(new(Peso.Bom, $"Wi-Fi de 5 GHz (canal {wifi.Canal})", "É a faixa certa para jogar."));
+                lista.Add(new(Peso.Bom, F($"Wi-Fi de 5 GHz (canal {wifi.Canal})"), T("É a faixa certa para jogar.")));
             if (wifi is { Sinal: < 60 })
-                lista.Add(new(Peso.Ajustar, $"Sinal fraco ({wifi.Sinal}%)", "Deixe o roteador alto, em lugar aberto e mais perto do PC."));
+                lista.Add(new(Peso.Ajustar, F($"Sinal fraco ({wifi.Sinal}%)"), T("Deixe o roteador alto, em lugar aberto e mais perto do PC.")));
         }
 
         if (!conexao.SemFio && pingRoteador > 3)
-            lista.Add(new(Peso.Ajustar, $"O roteador demora {pingRoteador:0} ms para responder",
-                "Por cabo o normal é menos de 1 ms. Troque o cabo ou a porta do roteador e reinicie o aparelho."));
+            lista.Add(new(Peso.Ajustar, F($"O roteador demora {pingRoteador:0} ms para responder"),
+                T("Por cabo o normal é menos de 1 ms. Troque o cabo ou a porta do roteador e reinicie o aparelho.")));
 
         if (internet is { Perda: >= 10 })
-            lista.Add(new(Peso.Ajustar, $"Perda de pacotes: {internet.Perda:0}%",
-                "Causa travadas e teleporte. Confira os cabos e, se continuar, chame a operadora."));
+            lista.Add(new(Peso.Ajustar, F($"Perda de pacotes: {internet.Perda:0}%"),
+                T("Causa travadas e teleporte. Confira os cabos e, se continuar, chame a operadora.")));
 
         var ocupado = internet is null ? double.NaN : Math.Max(Ou(internet.PingDescendo, 0), Ou(internet.PingSubindo, 0));
         if (internet is not null && ocupado > 0)
         {
             var subiu = Math.Max(0, ocupado - internet.Ping);
             if (subiu >= 40)
-                lista.Add(new(Peso.Ajustar, $"O ping sobe {subiu:0} ms quando a internet está ocupada",
-                    $"Ligue o controle de banda (QoS) com limite de uns 90% do que o teste mediu: {internet.Download * 0.9:0} Mbps para baixar e {internet.Upload * 0.9:0} Mbps para enviar. Dê prioridade ao seu PC.",
+                lista.Add(new(Peso.Ajustar, F($"O ping sobe {subiu:0} ms quando a internet está ocupada"),
+                    F($"Ligue o controle de banda (QoS) com limite de uns 90% do que o teste mediu: {internet.Download * 0.9:0} Mbps para baixar e {internet.Upload * 0.9:0} Mbps para enviar. Dê prioridade ao seu PC."),
                     menus.Qos));
             else
-                lista.Add(new(Peso.Bom, $"O ping aguenta a internet ocupada (sobe {subiu:0} ms)",
-                    "Download de outra pessoa da casa quase não atrapalha o seu jogo. Não precisa de QoS."));
+                lista.Add(new(Peso.Bom, F($"O ping aguenta a internet ocupada (sobe {subiu:0} ms)"),
+                    T("Download de outra pessoa da casa quase não atrapalha o seu jogo. Não precisa de QoS.")));
         }
 
         if (!upnp)
-            lista.Add(new(Peso.Conferir, "Ligue o UPnP se o jogo mostrar NAT restrito",
-                "O roteador não respondeu à procura por UPnP. Ele ajuda voz e partidas entre jogadores; desligado é um pouco mais seguro.", menus.Upnp));
+            lista.Add(new(Peso.Conferir, T("Ligue o UPnP se o jogo mostrar NAT restrito"),
+                T("O roteador não respondeu à procura por UPnP. Ele ajuda voz e partidas entre jogadores; desligado é um pouco mais seguro."), menus.Upnp));
 
-        lista.Add(new(Peso.Conferir, "5 GHz com largura de 80 MHz", "Para o Wi-Fi do celular e do console. Se a rede ficar instável, volte para 40 MHz.", menus.Wifi));
-        lista.Add(new(Peso.Conferir, "Segurança WPA2 ou WPA3", "WEP e TKIP seguram o Wi-Fi em 54 Mbps.", menus.Wifi));
-        lista.Add(new(Peso.Conferir, "TWT desligado, se a opção existir", "É uma economia de energia do Wi-Fi 6 que pode aumentar o ping.", menus.Wifi));
-        lista.Add(new(Peso.Conferir, "Firmware atualizado", "Atualizações do roteador corrigem quedas e lentidão.", menus.Atualizar));
+        lista.Add(new(Peso.Conferir, T("5 GHz com largura de 80 MHz"), T("Para o Wi-Fi do celular e do console. Se a rede ficar instável, volte para 40 MHz."), menus.Wifi));
+        lista.Add(new(Peso.Conferir, T("Segurança WPA2 ou WPA3"), T("WEP e TKIP seguram o Wi-Fi em 54 Mbps."), menus.Wifi));
+        lista.Add(new(Peso.Conferir, T("TWT desligado, se a opção existir"), T("É uma economia de energia do Wi-Fi 6 que pode aumentar o ping."), menus.Wifi));
+        lista.Add(new(Peso.Conferir, T("Firmware atualizado"), T("Atualizações do roteador corrigem quedas e lentidão."), menus.Atualizar));
 
         return lista.OrderBy(c => c.Peso).ToList();
     }
@@ -238,11 +239,11 @@ public static class Otimizador
     // onde cada ajuste costuma ficar na página do roteador; muda um pouco entre versões
     private static (string Wifi, string Qos, string Upnp, string Atualizar) Menus(string marca) => marca switch
     {
-        "Huawei" => ("Mais funções > Configurações de Wi-Fi > Avançadas", "Mais funções > Gerenciamento de largura de banda",
-            "Mais funções > Configurações de rede > UPnP", "Mais funções > Manutenção > Atualização"),
-        "TP-Link" or "Mercusys" => ("Avançado > Sem fio", "Avançado > QoS ou Controle de banda",
-            "Avançado > Encaminhamento NAT > UPnP", "Avançado > Ferramentas do sistema > Atualização de firmware"),
-        "Intelbras" => ("Wi-Fi > Configurações", "Avançado > Controle de banda ou QoS", "Avançado > UPnP", "Sistema > Atualização"),
-        _ => ("menu Wi-Fi ou Sem fio", "menu QoS ou Controle de banda", "menu Avançado > UPnP", "menu Sistema ou Manutenção"),
+        "Huawei" => (T("Mais funções > Configurações de Wi-Fi > Avançadas"), T("Mais funções > Gerenciamento de largura de banda"),
+            T("Mais funções > Configurações de rede > UPnP"), T("Mais funções > Manutenção > Atualização")),
+        "TP-Link" or "Mercusys" => (T("Avançado > Sem fio"), T("Avançado > QoS ou Controle de banda"),
+            T("Avançado > Encaminhamento NAT > UPnP"), T("Avançado > Ferramentas do sistema > Atualização de firmware")),
+        "Intelbras" => (T("Wi-Fi > Configurações"), T("Avançado > Controle de banda ou QoS"), T("Avançado > UPnP"), T("Sistema > Atualização")),
+        _ => (T("menu Wi-Fi ou Sem fio"), T("menu QoS ou Controle de banda"), T("menu Avançado > UPnP"), T("menu Sistema ou Manutenção")),
     };
 }

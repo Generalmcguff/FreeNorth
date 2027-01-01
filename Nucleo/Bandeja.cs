@@ -2,6 +2,7 @@ using System;
 using System.Runtime.InteropServices;
 using Desenho = System.Drawing;
 using Forms = System.Windows.Forms;
+using static FreeNorth.Nucleo.Idioma;
 
 namespace FreeNorth.Nucleo;
 
@@ -10,13 +11,15 @@ public sealed class Bandeja : IDisposable
 {
     private readonly Forms.NotifyIcon icone;
 
+    private readonly Forms.ToolStripItem itemAbrir, itemDescongelar, itemSair;
+
     public Bandeja(Action abrir, Action descongelar, Action sair)
     {
         var menu = new Forms.ContextMenuStrip();
-        menu.Items.Add("Abrir Free North", null, (_, _) => abrir());
-        menu.Items.Add("Descongelar tudo", null, (_, _) => descongelar());
+        itemAbrir = menu.Items.Add(T("Abrir Free North"), null, (_, _) => abrir());
+        itemDescongelar = menu.Items.Add(T("Descongelar tudo"), null, (_, _) => descongelar());
         menu.Items.Add(new Forms.ToolStripSeparator());
-        menu.Items.Add("Sair", null, (_, _) => sair());
+        itemSair = menu.Items.Add(T("Sair"), null, (_, _) => sair());
 
         icone = new Forms.NotifyIcon
         {
@@ -28,6 +31,9 @@ public sealed class Bandeja : IDisposable
         icone.DoubleClick += (_, _) => abrir();
         icone.BalloonTipClicked += (_, _) => abrir();
     }
+
+    public void Rotular() =>
+        (itemAbrir.Text, itemDescongelar.Text, itemSair.Text) = (T("Abrir Free North"), T("Descongelar tudo"), T("Sair"));
 
     [DllImport("shell32.dll")]
     private static extern int SHQueryUserNotificationState(out int estado);

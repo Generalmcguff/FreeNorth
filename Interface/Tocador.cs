@@ -15,6 +15,7 @@ using System.Windows.Shapes;
 using System.Windows.Threading;
 using FreeNorth.Gravacao;
 using FreeNorth.Nucleo;
+using static FreeNorth.Nucleo.Idioma;
 
 namespace FreeNorth.Interface;
 
@@ -33,7 +34,7 @@ public sealed class Tocador : DockPanel
     private Window? janelaDona;
     private readonly Run agora = new("00:00,0"), duracao = new("");
     private readonly TextBlock iconeTocar = Icone("\uE769", 15);
-    private readonly TextBlock sobre = Ui.Suave("Lendo o vídeo...", 11.5);
+    private readonly TextBlock sobre = Ui.Suave(T("Lendo o vídeo..."), 11.5);
     private readonly Button botaoExportar;
     private readonly Button[] edicao;
     private readonly Button desfazer, refazer;
@@ -79,13 +80,13 @@ public sealed class Tocador : DockPanel
         Children.Add(menu);
 
         // ---- topo ----
-        var voltar = Barra(Icone("\uE72B"), "Voltar", "Voltar para o gravador (Esc)", "Tocador_fechar", fechar);
+        var voltar = Barra(Icone("\uE72B"), T("Voltar"), T("Voltar para o gravador (Esc)"), "Tocador_fechar", fechar);
         botaoExportar = Ui.Botao("", AlternarExportar);
-        botaoExportar.Content = Conteudo(Icone("\uE74E"), "Exportar");
+        botaoExportar.Content = Conteudo(Icone("\uE74E"), T("Exportar"));
         botaoExportar.Padding = new Thickness(18, 8, 18, 8);
         botaoExportar.IsEnabled = false;
         botaoExportar.Focusable = false;
-        botaoExportar.ToolTip = "Salvar um vídeo novo com os cortes, ou um menor";
+        botaoExportar.ToolTip = T("Salvar um vídeo novo com os cortes, ou um menor");
         AutomationProperties.SetAutomationId(botaoExportar, "Tocador_exportar");
         var titulo = new TextBlock { Text = video.Nome, FontSize = 14.5, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis };
         titulo.SetResourceReference(TextBlock.ForegroundProperty, "Texto");
@@ -106,7 +107,7 @@ public sealed class Tocador : DockPanel
         exportar.PedirFechar += AlternarExportar;
         exportar.Mudou += () =>
         {
-            voltar.Content = Conteudo(Icone("\uE72B"), exportar.Salvando ? "Cancelar e voltar" : "Voltar");
+            voltar.Content = Conteudo(Icone("\uE72B"), exportar.Salvando ? T("Cancelar e voltar") : T("Voltar"));
             linha.IsEnabled = !exportar.Salvando;
             botaoExportar.IsEnabled = !exportar.Salvando;
             AtualizarBotoes();
@@ -115,20 +116,20 @@ public sealed class Tocador : DockPanel
         Children.Add(exportar);
 
         // ---- linha do tempo e ferramentas ----
-        var cortar = Barra(Icone("\uE8C6"), "Cortar", "Dividir o vídeo na agulha (C)", "Edicao_cortar", () => Editar(c => c.Dividir(linha.Em)));
-        var apagar = Barra(Icone("\uE74D"), "Apagar", "Tirar o pedaço onde a agulha está (Delete)", "Edicao_apagar", ApagarOuTrazer);
-        var comecar = Barra(Chaveta("{"), "Começar aqui", "O vídeo novo começa na agulha (I)", "Edicao_inicio", () => Editar(c => c.ComecarEm(linha.Em)));
-        var terminar = Barra(Chaveta("}"), "Terminar aqui", "O vídeo novo termina na agulha (O)", "Edicao_fim", () => Editar(c => c.TerminarEm(linha.Em)));
-        desfazer = Barra(Icone("\uE7A7"), null, "Desfazer (Ctrl+Z)", "Edicao_desfazer", () => cortes?.Desfazer());
-        refazer = Barra(Icone("\uE7A6"), null, "Refazer (Ctrl+Y)", "Edicao_refazer", () => cortes?.Refazer());
+        var cortar = Barra(Icone("\uE8C6"), T("Cortar"), T("Dividir o vídeo na agulha (C)"), "Edicao_cortar", () => Editar(c => c.Dividir(linha.Em)));
+        var apagar = Barra(Icone("\uE74D"), T("Apagar"), T("Tirar o pedaço onde a agulha está (Delete)"), "Edicao_apagar", ApagarOuTrazer);
+        var comecar = Barra(Chaveta("{"), T("Começar aqui"), T("O vídeo novo começa na agulha (I)"), "Edicao_inicio", () => Editar(c => c.ComecarEm(linha.Em)));
+        var terminar = Barra(Chaveta("}"), T("Terminar aqui"), T("O vídeo novo termina na agulha (O)"), "Edicao_fim", () => Editar(c => c.TerminarEm(linha.Em)));
+        desfazer = Barra(Icone("\uE7A7"), null, T("Desfazer (Ctrl+Z)"), "Edicao_desfazer", () => cortes?.Desfazer());
+        refazer = Barra(Icone("\uE7A6"), null, T("Refazer (Ctrl+Y)"), "Edicao_refazer", () => cortes?.Refazer());
         edicao = new[] { cortar, apagar, comecar, terminar };
 
         var ferramentas = new StackPanel { Orientation = Orientation.Horizontal };
         foreach (var peca in new UIElement[] { cortar, apagar, Divisor(), comecar, terminar, Divisor(), desfazer, refazer }) ferramentas.Children.Add(peca);
         var zoom = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
-        zoom.Children.Add(Barra(Icone("\uE71F"), null, "Afastar (roda do mouse)", "Zoom_menos", () => linha.Aproximar(1.6, linha.Em)));
-        zoom.Children.Add(Barra(Icone("\uE8A3"), null, "Aproximar (roda do mouse)", "Zoom_mais", () => linha.Aproximar(0.625, linha.Em)));
-        zoom.Children.Add(Barra(Icone("\uE9A6"), null, "Ver o vídeo inteiro", "Zoom_tudo", linha.Ajustar));
+        zoom.Children.Add(Barra(Icone("\uE71F"), null, T("Afastar (roda do mouse)"), "Zoom_menos", () => linha.Aproximar(1.6, linha.Em)));
+        zoom.Children.Add(Barra(Icone("\uE8A3"), null, T("Aproximar (roda do mouse)"), "Zoom_mais", () => linha.Aproximar(0.625, linha.Em)));
+        zoom.Children.Add(Barra(Icone("\uE9A6"), null, T("Ver o vídeo inteiro"), "Zoom_tudo", linha.Ajustar));
         var barra = new DockPanel();
         SetDock(zoom, Dock.Right);
         barra.Children.Add(zoom);
@@ -150,19 +151,19 @@ public sealed class Tocador : DockPanel
         tempo.Inlines.Add(agora);
         tempo.Inlines.Add(duracao);
 
-        var tocar = new Button { Content = iconeTocar, ToolTip = "Tocar ou pausar (Espaço)", Margin = new Thickness(10, 0, 10, 0) };
+        var tocar = new Button { Content = iconeTocar, ToolTip = T("Tocar ou pausar (Espaço)"), Margin = new Thickness(10, 0, 10, 0) };
         tocar.SetResourceReference(StyleProperty, "BotaoTocar");
         tocar.Click += (_, _) => Alternar();
         AutomationProperties.SetAutomationId(tocar, "Tocador_tocar");
         var meio = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center };
-        meio.Children.Add(Barra(Icone("\uE892"), null, "Voltar 1 segundo (seta para a esquerda)", "Tocador_voltar", () => Buscar(linha.Em - 1, false)));
+        meio.Children.Add(Barra(Icone("\uE892"), null, T("Voltar 1 segundo (seta para a esquerda)"), "Tocador_voltar", () => Buscar(linha.Em - 1, false)));
         meio.Children.Add(tocar);
-        meio.Children.Add(Barra(Icone("\uE893"), null, "Avançar 1 segundo (seta para a direita)", "Tocador_avancar", () => Buscar(linha.Em + 1, false)));
+        meio.Children.Add(Barra(Icone("\uE893"), null, T("Avançar 1 segundo (seta para a direita)"), "Tocador_avancar", () => Buscar(linha.Em + 1, false)));
 
         var vista = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center };
-        vista.Children.Add(Barra(Icone("\uE740"), null, "Tela cheia (Esc volta)", "Tocador_telaCheia", TelaCheia));
-        vista.Children.Add(Barra(Icone("\uED25"), null, "Mostrar na pasta", "Tocador_pasta", () => Mostrar(video.Caminho)));
-        vista.Children.Add(Barra(Icone("\uE8A7"), null, "Abrir no player do Windows", "Tocador_fora", () =>
+        vista.Children.Add(Barra(Icone("\uE740"), null, T("Tela cheia (Esc volta)"), "Tocador_telaCheia", TelaCheia));
+        vista.Children.Add(Barra(Icone("\uED25"), null, T("Mostrar na pasta"), "Tocador_pasta", () => Mostrar(video.Caminho)));
+        vista.Children.Add(Barra(Icone("\uE8A7"), null, T("Abrir no player do Windows"), "Tocador_fora", () =>
         {
             tela.Pausar();
             Process.Start("explorer.exe", $"\"{video.Caminho}\"");   // abre como usuário comum, não como administrador
@@ -216,7 +217,7 @@ public sealed class Tocador : DockPanel
         };
         tela.ClicouDuas += TelaCheia;
         tela.Terminou += () => { tela.Pausar(); Buscar(cortes?.Trechos()[0].Inicio ?? 0, false); };
-        tela.Falhou += () => titulo.Text = "Não consegui tocar aqui. Use o botão \"Abrir no player do Windows\".";
+        tela.Falhou += () => titulo.Text = T("Não consegui tocar aqui. Use o botão \"Abrir no player do Windows\".");
         relogio.Tick += (_, _) => Atualizar();
         PreviewKeyDown += AoApertar;
         PreviewMouseDown += (_, _) => { if (menu.Child?.IsMouseOver != true) menu.IsOpen = false; };
@@ -270,7 +271,7 @@ public sealed class Tocador : DockPanel
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException)
         {
             Registro.Anotar("Abrir para editar: " + e.Message);
-            sobre.Text = "Este vídeo só dá para assistir: não consigo editar este arquivo.";
+            sobre.Text = T("Este vídeo só dá para assistir: não consigo editar este arquivo.");
             return;
         }
         cortes = new Cortes(dados.Segundos, dados.Quadros);
@@ -469,7 +470,7 @@ public sealed class Tocador : DockPanel
         voltarDoMenu = estavaTocando;
         var itens = new StackPanel { Width = 250 };
         var faixas = dados.Trilhas.Where(f => linha.Escolhidas.Contains(f.Indice)).ToList();     // trilhas de som escolhidas
-        var quais = faixas.Count == 0 ? "" : "  ·  " + (faixas.Count == 1 ? faixas[0].Nome : $"{faixas.Count} faixas");
+        var quais = faixas.Count == 0 ? "" : "  ·  " + (faixas.Count == 1 ? Tentar(faixas[0].Nome) : F($"{faixas.Count} faixas"));
         var topo = Ui.Suave(Cronometro(cortes.Encaixar(t)) + quais, 11);
         topo.TextTrimming = TextTrimming.CharacterEllipsis;
         topo.TextWrapping = TextWrapping.NoWrap;
@@ -511,23 +512,23 @@ public sealed class Tocador : DockPanel
         if (faixas.Count > 0)
         {
             var escolhidas = faixas.Select(f => f.Indice).ToList();
-            var nome = faixas.Count == 1 ? faixas[0].Nome : $"{faixas.Count} faixas";
+            var nome = faixas.Count == 1 ? Tentar(faixas[0].Nome) : F($"{faixas.Count} faixas");
             if (escolhidas.Any(i => !cortes.Mudas.Contains(i)))
-                Item(Icone("\uE74F"), "Mutar " + nome, "", "Menu_mutar", () => cortes.Mutar(escolhidas, true));
+                Item(Icone("\uE74F"), T("Mutar ") + nome, "", "Menu_mutar", () => cortes.Mutar(escolhidas, true));
             if (escolhidas.Any(i => cortes.Mudas.Contains(i)))
-                Item(Icone("\uE767"), "Voltar o som de " + nome, "", "Menu_som", () => cortes.Mutar(escolhidas, false));
+                Item(Icone("\uE767"), T("Voltar o som de ") + nome, "", "Menu_som", () => cortes.Mutar(escolhidas, false));
             Separar();
         }
         var fica = cortes.Em(t).Fica;
-        Item(Icone("\uE8C6"), "Cortar aqui", "C", "Menu_cortar", () => cortes.Dividir(t), fica);
-        if (fica) Item(Icone("\uE74D"), "Apagar este pedaço", "Del", "Menu_apagar", () => cortes.Apagar(t), cortes.Pedacos.Count(p => p.Fica) > 1);
-        else Item(Icone("\uE72C"), "Trazer este pedaço de volta", "Del", "Menu_trazer", () => cortes.Trazer(t));
+        Item(Icone("\uE8C6"), T("Cortar aqui"), "C", "Menu_cortar", () => cortes.Dividir(t), fica);
+        if (fica) Item(Icone("\uE74D"), T("Apagar este pedaço"), "Del", "Menu_apagar", () => cortes.Apagar(t), cortes.Pedacos.Count(p => p.Fica) > 1);
+        else Item(Icone("\uE72C"), T("Trazer este pedaço de volta"), "Del", "Menu_trazer", () => cortes.Trazer(t));
         Separar();
-        Item(Chaveta("{"), "Começar o vídeo aqui", "I", "Menu_inicio", () => cortes.ComecarEm(t));
-        Item(Chaveta("}"), "Terminar o vídeo aqui", "O", "Menu_fim", () => cortes.TerminarEm(t));
+        Item(Chaveta("{"), T("Começar o vídeo aqui"), "I", "Menu_inicio", () => cortes.ComecarEm(t));
+        Item(Chaveta("}"), T("Terminar o vídeo aqui"), "O", "Menu_fim", () => cortes.TerminarEm(t));
         if (cortes.Cortado || cortes.PodeDesfazer) Separar();
-        if (cortes.Cortado) Item(Icone("\uE72C"), "Voltar ao vídeo inteiro", "", "Menu_inteiro", () => cortes.Restaurar());
-        if (cortes.PodeDesfazer) Item(Icone("\uE7A7"), "Desfazer", "Ctrl+Z", "Menu_desfazer", cortes.Desfazer);
+        if (cortes.Cortado) Item(Icone("\uE72C"), T("Voltar ao vídeo inteiro"), "", "Menu_inteiro", () => cortes.Restaurar());
+        if (cortes.PodeDesfazer) Item(Icone("\uE7A7"), T("Desfazer"), "Ctrl+Z", "Menu_desfazer", cortes.Desfazer);
 
         var caixa = new Border
         {

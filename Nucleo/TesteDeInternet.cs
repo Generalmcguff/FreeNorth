@@ -8,12 +8,16 @@ using System.Net.Http;
 using System.Net.NetworkInformation;
 using System.Threading;
 using System.Threading.Tasks;
+using static FreeNorth.Nucleo.Idioma;
 
 namespace FreeNorth.Nucleo;
 
 // PingDescendo e PingSubindo: o ping enquanto a internet está ocupada (NaN = não deu para medir).
 public sealed record ResultadoDeInternet(double Ping, double Oscilacao, double Perda, double Download, double Upload,
     double PingDescendo = double.NaN, double PingSubindo = double.NaN);
+
+// Mensagem já escrita para quem usa, que a tela mostra como está.
+internal sealed class AvisoDoServidor(string mensagem) : HttpRequestException(mensagem);
 
 public sealed record Andamento(string Etapa, double Fracao, double? Ping = null, double? Download = null, double? Upload = null);
 
@@ -29,10 +33,10 @@ public static class TesteDeInternet
         using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(20) };
         http.DefaultRequestHeaders.UserAgent.ParseAdd("FreeNorth");
 
-        avanco.Report(new Andamento("Medindo o ping…", 0.02));
+        avanco.Report(new Andamento(T("Medindo o ping…"), 0.02));
         var (ping, oscilacao, perda) = await Latencia(http, cancelar);
 
-        avanco.Report(new Andamento("Medindo o download…", 0.12, Ping: ping));
+        avanco.Report(new Andamento(T("Medindo o download…"), 0.12, Ping: ping));
         var pedaco = Math.Min(10_000_000, tetoDownload);
         var (download, pingDescendo) = await ComPing(() => Medir(4, 6, tetoDownload, async (contar, parar) =>
         {
@@ -41,9 +45,9 @@ public static class TesteDeInternet
             await using var corpo = await resposta.Content.ReadAsStreamAsync(parar);
             var balde = new byte[64 * 1024];
             for (int lidos; (lidos = await corpo.ReadAsync(balde, parar)) > 0;) contar(lidos);
-        }, (fracao, mbps) => avanco.Report(new Andamento("Medindo o download…", 0.12 + 0.48 * fracao, Download: mbps)), cancelar), cancelar);
+        }, (fracao, mbps) => avanco.Report(new Andamento(T("Medindo o download…"), 0.12 + 0.48 * fracao, Download: mbps)), cancelar), cancelar);
 
-        avanco.Report(new Andamento("Medindo o upload…", 0.6, Download: download));
+        avanco.Report(new Andamento(T("Medindo o upload…"), 0.6, Download: download));
         var lote = new byte[(int)Math.Min(2_000_000, tetoUpload)];
         Random.Shared.NextBytes(lote);
         var (upload, pingSubindo) = await ComPing(() => Medir(3, 5, tetoUpload, async (contar, parar) =>
@@ -51,7 +55,7 @@ public static class TesteDeInternet
             using var envio = new Contado(lote, contar);
             using var resposta = await http.PostAsync($"{Servidor}__up", envio, parar);
             Conferir(resposta);
-        }, (fracao, mbps) => avanco.Report(new Andamento("Medindo o upload…", 0.6 + 0.4 * fracao, Upload: mbps)), cancelar), cancelar);
+        }, (fracao, mbps) => avanco.Report(new Andamento(T("Medindo o upload…"), 0.6 + 0.4 * fracao, Upload: mbps)), cancelar), cancelar);
 
         return new ResultadoDeInternet(ping, oscilacao, perda, download, upload, pingDescendo, pingSubindo);
     }
@@ -94,9 +98,9 @@ public static class TesteDeInternet
     private static void Conferir(HttpResponseMessage resposta)
     {
         if (resposta.IsSuccessStatusCode) return;
-        throw new HttpRequestException(resposta.StatusCode == HttpStatusCode.TooManyRequests
-            ? "O servidor de teste pediu para esperar um pouco. Tente de novo em alguns minutos."
-            : $"O servidor de teste respondeu com erro ({(int)resposta.StatusCode}).");
+        throw new AvisoDoServidor(resposta.StatusCode == HttpStatusCode.TooManyRequests
+            ? T("O servidor de teste pediu para esperar um pouco. Tente de novo em alguns minutos.")
+            : F($"O servidor de teste respondeu com erro ({(int)resposta.StatusCode})."));
     }
 
     // Vinte pings; se a rede bloquear ping, mede o tempo de um pedido vazio.
@@ -182,7 +186,7 @@ public static class TesteDeInternet
 
         var fim = relogio.Elapsed.TotalSeconds;
         var bytes = Interlocked.Read(ref total);
-        if (bytes == 0) throw falha ?? new HttpRequestException("O servidor de teste não respondeu.");
+        if (bytes == 0) throw falha ?? (Exception)new AvisoDoServidor(T("O servidor de teste não respondeu."));
         // teste que bateu no teto antes de esquentar: usa a conta inteira
         return depoisDe > 0 && fim - depoisDe > 1 ? Mbps(bytes - antes, fim - depoisDe) : Mbps(bytes, fim);
     }

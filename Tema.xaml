@@ -51,6 +51,33 @@
     </Setter>
   </Style>
 
+  <!-- O botão do idioma, ao lado do Focus. -->
+  <Style x:Key="BotaoIdioma" TargetType="Button">
+    <Setter Property="Height" Value="25" />
+    <Setter Property="Foreground" Value="{DynamicResource TextoSuave}" />
+    <Setter Property="FontSize" Value="12" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="Focusable" Value="False" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="WindowChrome.IsHitTestVisibleInChrome" Value="True" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="Button">
+          <Border x:Name="Raiz" CornerRadius="12.5" Background="{DynamicResource Realce}" BorderBrush="{DynamicResource BordaVidro}" BorderThickness="1" Padding="10,0">
+            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+          </Border>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+              <Setter TargetName="Raiz" Property="BorderBrush" Value="{DynamicResource Destaque}" />
+              <Setter Property="Foreground" Value="{DynamicResource Texto}" />
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
   <!-- O botão do modo Focus, ao lado do minimizar. Tag="ligado" acende. -->
   <Style x:Key="BotaoFocus" TargetType="Button">
     <Setter Property="Height" Value="25" />

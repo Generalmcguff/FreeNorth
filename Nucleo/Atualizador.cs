@@ -6,6 +6,7 @@ using System.Security.Cryptography;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
+using static FreeNorth.Nucleo.Idioma;
 
 namespace FreeNorth.Nucleo;
 
@@ -145,7 +146,7 @@ public static class Atualizador
         if (!confere)
         {
             File.Delete(Novo);
-            throw new IOException("O arquivo baixado não confere com o publicado.");
+            throw new IOException(T("O arquivo baixado não confere com o publicado."));
         }
     }
 

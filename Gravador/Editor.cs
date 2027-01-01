@@ -9,6 +9,7 @@ using SharpGen.Runtime;
 using Vortice.Direct3D;
 using Vortice.Direct3D11;
 using Vortice.MediaFoundation;
+using static FreeNorth.Nucleo.Idioma;
 
 namespace FreeNorth.Gravacao;
 
@@ -40,7 +41,7 @@ public static class Editor
         var separado = sons.Count > 1;
         var trilhas = separado
             ? sons.Select((s, i) => (i, s.Nome)).Skip(1).ToList()
-            : sons.Select((s, i) => (i, "Som do vídeo")).ToList();
+            : sons.Select((s, i) => (i, T("Som do vídeo"))).ToList();
         var imagem = video.Video.Amostras;
         var chaves = imagem.Where(a => a.Chave).Select(a => a.Tempo / (double)Relogio.Segundo).ToList();
         var quadros = imagem.Select(a => a.Tempo / (double)Relogio.Segundo).ToList();
@@ -134,7 +135,7 @@ public static class Editor
         for (var tentativa = 1; ; tentativa++)
         {
             var plano = Planejar(dados, edicao, aperto, abaixo)
-                ?? throw new InvalidDataException("comprido demais para caber em 20 MB. Deixe no máximo 8 minutos.");
+                ?? throw new InvalidDataException(T("comprido demais para caber em 20 MB. Deixe no máximo 8 minutos."));
             var destino = Processar(origem, edicao, plano, progresso, cancelar);
 #if AUTOTESTE
             TentativasDoDiscord = tentativa;
@@ -146,7 +147,7 @@ public static class Editor
 #endif
             if (tamanho < TetoDiscord) return destino;
             File.Delete(destino);      // acabou de ser criado aqui
-            if (tentativa >= 5) throw new InvalidDataException("não consegui deixar abaixo de 20 MB. Corte um pedaço menor.");
+            if (tentativa >= 5) throw new InvalidDataException(T("não consegui deixar abaixo de 20 MB. Corte um pedaço menor."));
             var sobrou = tamanho / (double)AlvoDiscord;
             if (plano.SemRecomprimir) aperto = 0.99;              // copiar não coube: agora recomprime
             else
@@ -162,9 +163,9 @@ public static class Editor
         var pasta = Path.GetDirectoryName(origem)!;
         var base_ = Path.GetFileNameWithoutExtension(origem) + edicao.Compactar switch
         {
-            Compactacao.Nao => edicao.Desfoque == Desfoque.Nenhum ? " (editado)" : " (motion blur)",
-            Compactacao.Discord => " (discord)",
-            _ => " (compactado)",
+            Compactacao.Nao => edicao.Desfoque == Desfoque.Nenhum ? T(" (editado)") : T(" (motion blur)"),
+            Compactacao.Discord => T(" (discord)"),
+            _ => T(" (compactado)"),
         };
         var caminho = Path.Combine(pasta, base_ + ".mp4");
         for (var i = 2; File.Exists(caminho) || File.Exists(caminho + ".parcial"); i++) caminho = Path.Combine(pasta, $"{base_} {i}.mp4");
@@ -177,7 +178,8 @@ public static class Editor
         foreach (var sobra in Directory.GetFiles(pasta, "*.parcial"))
         {
             var nome = Path.GetFileName(sobra);
-            if (!nome.Contains(" (editado)") && !nome.Contains(" (compactado)") && !nome.Contains(" (discord)") && !nome.Contains(" (motion blur)") || File.Exists(sobra[..^".parcial".Length] + ".indice")) continue;
+            var nossa = new[] { " (editado)", " (compactado)", " (discord)", " (motion blur)" }.SelectMany(Variantes).Any(nome.Contains);
+            if (!nossa || File.Exists(sobra[..^".parcial".Length] + ".indice")) continue;
             try { File.Delete(sobra); }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
         }
@@ -324,7 +326,7 @@ public static class Editor
         var lido = LeitorMp4.Abrir(origem);
         var quadros = lido.Video.Amostras;
         var partes = Partes(quadros, edicao.Trechos);
-        if (partes.Count == 0) throw new InvalidDataException("O trecho escolhido está vazio.");
+        if (partes.Count == 0) throw new InvalidDataException(T("O trecho escolhido está vazio."));
         var duracao = partes.Sum(p => p.Duracao);
 
         // qual som vai para a saída
@@ -475,7 +477,7 @@ public static class Editor
 
             lock (trava)
             {
-                if (!escritor.Fechar()) throw new InvalidDataException("Não sobrou nada para salvar.");
+                if (!escritor.Fechar()) throw new InvalidDataException(T("Não sobrou nada para salvar."));
             }
             pronto = true;
             progresso(1);
@@ -637,7 +639,7 @@ public static class Editor
             while (codificador.Enviados - codificador.Produzidos >= texturas.Length - 2 || !codificador.Esperar(20))
             {
                 cancelar.ThrowIfCancellationRequested();
-                if (codificador.Falha is { } falha) throw new InvalidOperationException("O codificador de vídeo parou.", falha);
+                if (codificador.Falha is { } falha) throw new InvalidOperationException(T("O codificador de vídeo parou."), falha);
                 Thread.Sleep(1);
             }
             var destino = texturas[codificador.Enviados % texturas.Length];
@@ -660,7 +662,7 @@ public static class Editor
         {
             cancelar.ThrowIfCancellationRequested();
             codificador.Esvaziar();
-            formato.Sps = codificador.Sps ?? throw new InvalidOperationException("O codificador não entregou o vídeo.");
+            formato.Sps = codificador.Sps ?? throw new InvalidOperationException(T("O codificador não entregou o vídeo."));
             formato.Pps = codificador.Pps!;
         }
 
@@ -693,7 +695,7 @@ internal sealed class DecodificadorDeSom : IDisposable
             transformacao = ativador.ActivateObject<IMFTransform>();
             break;
         }
-        if (transformacao is null) throw new InvalidOperationException("Este Windows não tem o decodificador de som AAC.");
+        if (transformacao is null) throw new InvalidOperationException(T("Este Windows não tem o decodificador de som AAC."));
 
         using (var entrada = MediaFactory.MFCreateMediaType())
         {

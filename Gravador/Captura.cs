@@ -7,6 +7,7 @@ using Vortice;
 using Vortice.Direct3D;
 using Vortice.Direct3D11;
 using Vortice.DXGI;
+using static FreeNorth.Nucleo.Idioma;
 
 namespace FreeNorth.Gravacao;
 
@@ -132,7 +133,7 @@ internal sealed class Captura : IDisposable
                 if (descricao.DesktopCoordinates is { Left: 0, Top: 0 } || principal is null) principal = par;
             }
         }
-        return principal ?? throw new InvalidOperationException("Não encontrei nenhum monitor para gravar.");
+        return principal ?? throw new InvalidOperationException(T("Não encontrei nenhum monitor para gravar."));
     }
 
     private ID3D11Texture2D Textura()

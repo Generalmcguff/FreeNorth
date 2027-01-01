@@ -32,6 +32,7 @@ internal static class Autoteste
             return Gravacao.TesteDeTrilhas.Gerar(args[1], int.Parse(args[2]), int.Parse(args[3]), args.Length > 4 && int.TryParse(args[4], out var fps) ? fps : 144);
         if (args[0] == "--teste-discord") return Gravacao.TesteDeTrilhas.Discord(args[1], args[2]);
         if (args[0] == "--teste-rede") return Interface.TesteDaRede.Rodar(args[1]);
+        if (args[0] == "--teste-idioma") return Interface.TesteDeIdioma.Rodar(args[1], args[2]);
         if (args[0] == "--teste-busca") return Interface.TesteDaTela.Busca(args[1], args[2]);
         if (args[0] == "--teste-editor") return Interface.TesteDaTela.Editor(args[1], args[2]);
         if (args[0] == "--teste-cliques") return Interface.TesteDaTela.Cliques(args[1], args[2]);

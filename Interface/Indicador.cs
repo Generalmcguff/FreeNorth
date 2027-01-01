@@ -6,6 +6,7 @@ using System.Windows.Media;
 using System.Windows.Shapes;
 using System.Windows.Threading;
 using FreeNorth.Gravacao;
+using static FreeNorth.Nucleo.Idioma;
 
 namespace FreeNorth.Interface;
 
@@ -34,7 +35,6 @@ public sealed class Indicador : Window
 
         tempo.Margin = new Thickness(8, 0, 0, 0);
         var linha = new StackPanel { Orientation = Orientation.Horizontal };
-        mudo.Text = "\uE720 mutado";
         mudo.FontFamily = new FontFamily("Segoe MDL2 Assets, Segoe UI");
         linha.Children.Add(ponto);
         linha.Children.Add(tempo);
@@ -61,6 +61,7 @@ public sealed class Indicador : Window
         var gravando = gravador.Gravando;
         var avisando = DateTime.Now < avisoAte;
         var mutado = gravador.MicrofoneMudo;
+        mudo.Text = "\uE720 " + T("mutado");
         if (!gravando && !avisando && !mutado)
         {
             relogio.Stop();

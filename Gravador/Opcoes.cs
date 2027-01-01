@@ -4,6 +4,9 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Text.Json.Serialization;
+using static FreeNorth.Nucleo.Idioma;
+
+using FreeNorth.Nucleo;
 
 namespace FreeNorth.Gravacao;
 
@@ -23,7 +26,7 @@ public sealed class Atalho
 
     public override string ToString()
     {
-        if (Tecla == 0) return "Nenhum";
+        if (Tecla == 0) return T("Nenhum");
         var partes = new List<string>();
         if ((Modificadores & 2) != 0) partes.Add("Ctrl");
         if ((Modificadores & 1) != 0) partes.Add("Alt");
@@ -120,6 +123,7 @@ public sealed class Pedido
     public int PidJogo { get; set; }
     public string Jogo { get; set; } = "";
     public bool Reserva { get; set; }                    // guardar os últimos minutos para clipes
+    public Lingua Lingua { get; set; }                   // idioma dos avisos e do keypad
 }
 
 // O que o gravador responde.

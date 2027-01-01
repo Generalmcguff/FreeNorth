@@ -5,6 +5,7 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Media;
 using System.Windows.Shapes;
+using FreeNorth.Nucleo;
 
 namespace FreeNorth.Interface;
 
@@ -13,7 +14,7 @@ public static class Ui
 {
     public static TextBlock Texto(string texto, double tamanho = 14, string cor = "Texto", bool negrito = false)
     {
-        var bloco = new TextBlock { Text = texto, FontSize = tamanho, TextWrapping = TextWrapping.Wrap };
+        var bloco = new TextBlock { Text = Idioma.Tentar(texto), FontSize = tamanho, TextWrapping = TextWrapping.Wrap };
         if (negrito) bloco.FontWeight = FontWeights.SemiBold;
         bloco.SetResourceReference(TextBlock.ForegroundProperty, cor);
         return bloco;
@@ -52,7 +53,7 @@ public static class Ui
 
     public static Button Botao(string texto, Action acao, bool principal = true)
     {
-        var botao = new Button { Content = texto, VerticalAlignment = VerticalAlignment.Center };
+        var botao = new Button { Content = Idioma.Tentar(texto), VerticalAlignment = VerticalAlignment.Center };
         botao.SetResourceReference(FrameworkElement.StyleProperty, principal ? "Botao" : "BotaoSuave");
         botao.Click += (_, _) => acao();
         return botao;
@@ -96,7 +97,7 @@ public static class Ui
         for (var i = 0; i < rotulos.Length; i++)
         {
             var indice = i;
-            var opcao = new RadioButton { Content = rotulos[i], GroupName = grupo, IsChecked = i == escolhido };
+            var opcao = new RadioButton { Content = Idioma.Tentar(rotulos[i]), GroupName = grupo, IsChecked = i == escolhido };
             opcao.SetResourceReference(FrameworkElement.StyleProperty, "Segmento");
             opcao.Checked += (_, _) => aoEscolher(indice);
             painel.Children.Add(opcao);

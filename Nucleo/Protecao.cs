@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
+using static FreeNorth.Nucleo.Idioma;
 
 namespace FreeNorth.Nucleo;
 
@@ -73,30 +74,30 @@ public static class Protecao
     public static string? Motivo(Proc p, Config config, IReadOnlyDictionary<int, Proc> todos, ISet<int> doJogo, int sessao, int profundidade = 0)
     {
         if (p.Id == Environment.ProcessId) return "Free North";
-        if (p.Id <= 4 || p.SessaoWindows != sessao || p.Caminho is null || p.Criado == 0) return "Sistema";
+        if (p.Id <= 4 || p.SessaoWindows != sessao || p.Caminho is null || p.Criado == 0) return T("Sistema");
         if (p.Caminho.StartsWith(PastaWindows, Igual) || Sistema.Contains(p.Nome)) return "Windows";
         if (p.Caminho.Equals(Environment.ProcessPath, Igual)) return "Free North";
         // Qualquer jogo da lista fica de fora, mesmo que ainda esteja carregando.
-        if (doJogo.Contains(p.Id) || Catalogo.Todos(config).Any(j => j.CombinaNome(p.Nome))) return "Jogo";
+        if (doJogo.Contains(p.Id) || Catalogo.Todos(config).Any(j => j.CombinaNome(p.Nome))) return T("Jogo");
 
         // O WebView2 segue a sorte do programa que o abriu (busca do Windows, apps protegidos...).
         if (p.Nome.Equals("msedgewebview2", Igual))
         {
             var dono = todos.GetValueOrDefault(p.Pai);
-            if (dono is null || dono.Criado > p.Criado || profundidade > 8) return "Componente";
+            if (dono is null || dono.Criado > p.Criado || profundidade > 8) return T("Componente");
             return Motivo(dono, config, todos, doJogo, sessao, profundidade + 1);
         }
 
-        if (config.NuncaMexer.Contains(p.Nome, StringComparer.OrdinalIgnoreCase)) return "Sua lista";
+        if (config.NuncaMexer.Contains(p.Nome, StringComparer.OrdinalIgnoreCase)) return T("Sua lista");
         if (Essenciais.Contains(p.Nome)
             || Prefixos.Any(x => p.Nome.StartsWith(x, Igual))
             || Trechos.Any(x => p.Nome.Contains(x, Igual))
-            || Pastas.Any(x => p.Caminho.Contains(x, Igual))) return "Essencial";
-        if (config.ManterVoz && Voz.Contains(p.Nome)) return "Voz";
-        if (config.ManterMusica && Musica.Contains(p.Nome)) return "Música";
-        if (config.ManterNavegador && Navegadores.Contains(p.Nome)) return "Navegador";
+            || Pastas.Any(x => p.Caminho.Contains(x, Igual))) return T("Essencial");
+        if (config.ManterVoz && Voz.Contains(p.Nome)) return T("Voz");
+        if (config.ManterMusica && Musica.Contains(p.Nome)) return T("Música");
+        if (config.ManterNavegador && Navegadores.Contains(p.Nome)) return T("Navegador");
         // O Free North roda como administrador, mas só mexe em apps comuns.
-        if (!Elevacao.AppComum(p.Id)) return "Administrador";
+        if (!Elevacao.AppComum(p.Id)) return T("Administrador");
         return null;
     }
 
@@ -129,14 +130,14 @@ public static class Protecao
         List<string> pastasDoJogo, int sessao, int profundidade = 0)
     {
         if (p.Id == Environment.ProcessId || p.Nome.Equals("FreeNorth", Igual)) return "Free North";
-        if (p.Id <= 4 || p.SessaoWindows != sessao || p.Caminho is null || p.Criado == 0) return "Sistema";
-        if (doJogo.Contains(p.Id) || Catalogo.Todos(config).Any(j => j.CombinaNome(p.Nome))) return "Jogo";
-        if (config.NuncaMexer.Contains(p.Nome, StringComparer.OrdinalIgnoreCase)) return "Sua lista";
+        if (p.Id <= 4 || p.SessaoWindows != sessao || p.Caminho is null || p.Criado == 0) return T("Sistema");
+        if (doJogo.Contains(p.Id) || Catalogo.Todos(config).Any(j => j.CombinaNome(p.Nome))) return T("Jogo");
+        if (config.NuncaMexer.Contains(p.Nome, StringComparer.OrdinalIgnoreCase)) return T("Sua lista");
 
         if (p.Nome.Equals("msedgewebview2", Igual))
         {
             var dono = todos.GetValueOrDefault(p.Pai);
-            if (dono is null || dono.Criado > p.Criado || profundidade > 8) return "Componente";
+            if (dono is null || dono.Criado > p.Criado || profundidade > 8) return T("Componente");
             return MotivoFocus(dono, config, todos, doJogo, pastasDoJogo, sessao, profundidade + 1);
         }
 
@@ -148,14 +149,14 @@ public static class Protecao
             var lancador = Lancadores.FirstOrDefault(l => p.Nome.StartsWith(l.Nome, Igual));
             if (lancador.Nome is not null)
             {
-                if (pastasDoJogo.Any(c => lancador.Pastas.Any(x => c.Contains(x, Igual)))) return "Lançador do jogo";
+                if (pastasDoJogo.Any(c => lancador.Pastas.Any(x => c.Contains(x, Igual)))) return T("Lançador do jogo");
             }
             else if (Essenciais.Contains(p.Nome)
                 || Prefixos.Any(x => p.Nome.StartsWith(x, Igual))
                 || Trechos.Any(x => p.Nome.Contains(x, Igual))
-                || Pastas.Any(x => p.Caminho.Contains(x, Igual))) return "Essencial";
+                || Pastas.Any(x => p.Caminho.Contains(x, Igual))) return T("Essencial");
         }
-        return Elevacao.AppComum(p.Id) ? null : "Administrador";
+        return Elevacao.AppComum(p.Id) ? null : T("Administrador");
     }
 
     public static List<Proc> CandidatosFocus(List<Proc> todos, Config config, ISet<int> doJogo)

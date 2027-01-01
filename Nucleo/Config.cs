@@ -25,6 +25,9 @@ public sealed class RoteadorSalvo
     public string Titulo { get; set; } = "";
     public string Explicacao { get; set; } = "";
     public bool Reconhecido { get; set; }
+    // título e explicação sem traduzir, para acompanhar o idioma (os dois textos acima são os antigos)
+    public Frase? Nome { get; set; }
+    public Frase? Origem { get; set; }
 }
 
 public sealed class JogoAdicionado
@@ -47,6 +50,7 @@ public sealed class Config
     public bool Notificar { get; set; } = true;
     public bool FecharParaBandeja { get; set; } = true;
     public bool JaAvisouBandeja { get; set; }
+    public Lingua Lingua { get; set; }                  // idioma da tela; o padrão é português
     public string Tema { get; set; } = "liquid";
     public string Destaque { get; set; } = "#5B8CFF";
     public bool Animacoes { get; set; } = true;

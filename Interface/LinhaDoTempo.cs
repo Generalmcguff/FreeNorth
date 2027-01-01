@@ -9,6 +9,8 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Shapes;
 using FreeNorth.Gravacao;
+using static FreeNorth.Nucleo.Idioma;
+using FreeNorth.Nucleo;
 
 namespace FreeNorth.Interface;
 
@@ -174,14 +176,15 @@ internal sealed class LinhaDoTempo : Grid, IDisposable
     {
         nomes.Children.Clear();
         nomes.Children.Add(new Border { Height = Regua });
-        var video = Cabecalho("\uE714", "Vídeo");
+        var video = Cabecalho("\uE714", Idioma.T("Vídeo"));
         video.Height = AlturaVideo;
         video.Margin = new Thickness(10, 0, 0, Vao);
         nomes.Children.Add(video);
         if (dados is null || cortes is null) return;
 
-        foreach (var (indice, nome) in dados.Trilhas)
+        foreach (var (indice, original) in dados.Trilhas)
         {
+            var nome = Tentar(original);
             var mudo = cortes.Mudas.Contains(indice);
             var botao = new Button
             {
@@ -191,9 +194,9 @@ internal sealed class LinhaDoTempo : Grid, IDisposable
             };
             botao.SetResourceReference(StyleProperty, "BotaoBarra");
             botao.Click += (_, _) => cortes.Mutar(indice);
-            botao.ToolTip = mudo ? $"{nome} está fora do vídeo novo. Clique para voltar."
-                : dados.Separado ? $"Clique para tirar o som de {nome} do vídeo novo."
-                : "Clique para tirar o som do vídeo novo. Para mutar um programa só, ligue \"Separar o som por programa\" no gravador (vale para as próximas gravações).";
+            botao.ToolTip = mudo ? F($"{nome} está fora do vídeo novo. Clique para voltar.")
+                : dados.Separado ? F($"Clique para tirar o som de {nome} do vídeo novo.")
+                : Idioma.T("Clique para tirar o som do vídeo novo. Para mutar um programa só, ligue \"Separar o som por programa\" no gravador (vale para as próximas gravações).");
             AutomationProperties.SetAutomationId(botao, "Edicao_som_" + indice);
             if (escolhidas.Contains(indice)) botao.SetResourceReference(System.Windows.Controls.Control.BackgroundProperty, "Realce");
             botao.MouseRightButtonUp += (_, e) =>

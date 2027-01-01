@@ -1,0 +1,4389 @@
+# Textos da tela em outros idiomas. "pt" é o texto escrito no código; depois vêm inglês, espanhol e alemão.
+# \n quebra a linha, \s é um espaço na ponta. Texto novo no programa entra aqui.
+
+pt Clipe salvo
+en Clip saved
+es Clip guardado
+de Clip gespeichert
+
+pt Vídeo salvo
+en Video saved
+es Video guardado
+de Video gespeichert
+
+pt {0} detectado
+en {0} detected
+es {0} detectado
+de {0} erkannt
+
+pt Focus desligado.\s
+en Focus turned off.\s
+es Focus desactivado.\s
+de Focus ausgeschaltet.\s
+
+pt {0} de memória RAM liberados
+en {0} of RAM freed
+es {0} de RAM liberados
+de {0} RAM freigegeben
+
+pt Instalando e reiniciando...
+en Installing and restarting...
+es Instalando y reiniciando...
+de Installation und Neustart...
+
+pt Não deu para atualizar agora.
+en Could not update right now.
+es No se pudo actualizar ahora.
+de Aktualisierung gerade nicht möglich.
+
+pt Algo deu errado. Os detalhes estão em registro.txt
+en Something went wrong. Details are in registro.txt
+es Algo salió mal. Los detalles están en registro.txt
+de Etwas ist schiefgelaufen. Details stehen in registro.txt
+
+pt Microfone\s
+en Microphone\s
+es Micrófono\s
+de Mikrofon\s
+
+pt O Windows não respondeu ao abrir o som do jogo.
+en Windows did not respond when opening the game audio.
+es Windows no respondió al abrir el sonido del juego.
+de Windows hat beim Öffnen des Spieltons nicht reagiert.
+
+pt Não encontrei nenhum monitor para gravar.
+en No monitor found to record.
+es No encontré ningún monitor para grabar.
+de Kein Bildschirm zum Aufnehmen gefunden.
+
+pt Sua placa de vídeo não tem um codificador H.264 disponível.\s
+en Your graphics card has no H.264 encoder available.\s
+es Tu tarjeta gráfica no tiene un codificador H.264 disponible.\s
+de Deine Grafikkarte hat keinen H.264-Encoder.\s
+
+pt Este Windows não tem o codificador de som AAC.
+en This Windows does not have the AAC audio encoder.
+es Este Windows no tiene el codificador de audio AAC.
+de Diesem Windows fehlt der AAC-Audioencoder.
+
+pt Nenhum microfone encontrado.
+en No microphone found.
+es No se encontró ningún micrófono.
+de Kein Mikrofon gefunden.
+
+pt O microfone não está sendo gravado.
+en The microphone is not being recorded.
+es El micrófono no se está grabando.
+de Das Mikrofon wird nicht aufgenommen.
+
+pt Microfone mutado
+en Microphone muted
+es Micrófono silenciado
+de Mikrofon stumm
+
+pt Microfone ligado
+en Microphone on
+es Micrófono activado
+de Mikrofon an
+
+pt Nenhum jogo aberto: gravando a tela
+en No game open: recording the screen
+es Ningún juego abierto: grabando la pantalla
+de Kein Spiel offen: Bildschirm wird aufgenommen
+
+pt Gravando
+en Recording
+es Grabando
+de Aufnahme läuft
+
+pt Os clipes começam a ser guardados quando um jogo abre.
+en Clips start being kept when a game opens.
+es Los clips empiezan a guardarse cuando se abre un juego.
+de Clips werden gepuffert, sobald ein Spiel startet.
+
+pt Ligue os clipes na aba Gravador para salvar os últimos minutos.
+en Turn on clips in the Recorder tab to save the last minutes.
+es Activa los clips en la pestaña Grabador para guardar los últimos minutos.
+de Aktiviere Clips im Tab Aufnahme, um die letzten Minuten zu speichern.
+
+pt Salvando os últimos {0} min...
+en Saving the last {0} min...
+es Guardando los últimos {0} min...
+de Die letzten {0} Min. werden gespeichert...
+
+pt Não consegui abrir o gravador.
+en Could not open the recorder.
+es No se pudo abrir el grabador.
+de Die Aufnahme konnte nicht gestartet werden.
+
+pt Recuperei um vídeo que tinha ficado pela metade.
+en Recovered a video that had been left unfinished.
+es Recuperé un video que había quedado a medias.
+de Ein unvollständiges Video wurde wiederhergestellt.
+
+pt O gravador fechou sozinho. O que foi gravado será recuperado na próxima vez.
+en The recorder closed by itself. What was recorded will be recovered next time.
+es El grabador se cerró solo. Lo grabado se recuperará la próxima vez.
+de Die Aufnahme wurde unerwartet beendet. Das Aufgenommene wird beim nächsten Mal wiederhergestellt.
+
+pt Som do vídeo
+en Video audio
+es Sonido del video
+de Videoton
+
+pt comprido demais para caber em 20 MB. Deixe no máximo 8 minutos.
+en too long to fit in 20 MB. Keep it to 8 minutes at most.
+es demasiado largo para caber en 20 MB. Déjalo en 8 minutos como máximo.
+de zu lang für 20 MB. Höchstens 8 Minuten.
+
+pt não consegui deixar abaixo de 20 MB. Corte um pedaço menor.
+en could not get it under 20 MB. Cut out a smaller part.
+es no se pudo bajar de 20 MB. Corta un trozo más pequeño.
+de ließ sich nicht unter 20 MB bringen. Wähle einen kürzeren Abschnitt.
+
+pt \s(editado)
+en \s(edited)
+es \s(editado)
+de \s(bearbeitet)
+
+pt \s(motion blur)
+en \s(motion blur)
+es \s(motion blur)
+de \s(motion blur)
+
+pt \s(discord)
+en \s(discord)
+es \s(discord)
+de \s(discord)
+
+pt \s(compactado)
+en \s(compressed)
+es \s(comprimido)
+de \s(komprimiert)
+
+pt O trecho escolhido está vazio.
+en The selected section is empty.
+es El fragmento elegido está vacío.
+de Der gewählte Abschnitt ist leer.
+
+pt Não sobrou nada para salvar.
+en There is nothing left to save.
+es No quedó nada para guardar.
+de Es ist nichts mehr zum Speichern übrig.
+
+pt O codificador de vídeo parou.
+en The video encoder stopped.
+es El codificador de video se detuvo.
+de Der Videoencoder wurde angehalten.
+
+pt O codificador não entregou o vídeo.
+en The encoder did not deliver the video.
+es El codificador no entregó el video.
+de Der Encoder hat kein Video geliefert.
+
+pt Este Windows não tem o decodificador de som AAC.
+en This Windows does not have the AAC audio decoder.
+es Este Windows no tiene el decodificador de audio AAC.
+de Diesem Windows fehlt der AAC-Audiodecoder.
+
+pt O índice deste vídeo está estragado.
+en This video's index is damaged.
+es El índice de este video está dañado.
+de Der Index dieses Videos ist beschädigt.
+
+pt Este vídeo não é um H.264 que o editor saiba abrir.
+en This video is not an H.264 the editor can open.
+es Este video no es un H.264 que el editor pueda abrir.
+de Dieses Video ist kein H.264, das der Editor öffnen kann.
+
+pt Este arquivo não é um MP4 completo.
+en This file is not a complete MP4.
+es Este archivo no es un MP4 completo.
+de Diese Datei ist keine vollständige MP4.
+
+pt Nenhum
+en None
+es Ninguno
+de Keine
+
+pt A placa de vídeo não aceitou o desenho (0x{0:X8}).
+en The graphics card rejected the drawing (0x{0:X8}).
+es La tarjeta gráfica no aceptó el dibujo (0x{0:X8}).
+de Die Grafikkarte hat das Zeichnen abgelehnt (0x{0:X8}).
+
+pt Não consegui ligar o gravador:\s
+en Could not start the recorder:\s
+es No se pudo iniciar el grabador:\s
+de Aufnahme konnte nicht gestartet werden:\s
+
+pt O gravador parou:\s
+en The recorder stopped:\s
+es El grabador se detuvo:\s
+de Die Aufnahme wurde beendet:\s
+
+pt Para guardar {0} min de clipe
+en To keep {0} min of clip
+es Para guardar {0} min de clip
+de Um {0} Min. Clip zu puffern
+
+pt Para gravar
+en To record
+es Para grabar
+de Zum Aufnehmen
+
+pt Seu PC não está dando conta de {0}p a {1} fps: o vídeo sai com menos quadros. Escolha menos fps ou uma resolução menor.
+en Your PC cannot keep up with {0}p at {1} fps: the video will have fewer frames. Choose fewer fps or a lower resolution.
+es Tu PC no da abasto con {0}p a {1} fps: el video sale con menos cuadros. Elige menos fps o una resolución menor.
+de Dein PC schafft {0}p bei {1} fps nicht: Das Video hat weniger Bilder. Wähle weniger fps oder eine niedrigere Auflösung.
+
+pt A gravação parou:\s
+en Recording stopped:\s
+es La grabación se detuvo:\s
+de Aufnahme abgebrochen:\s
+
+pt Não consegui desenhar o keypad neste PC.
+en Could not draw the keypad on this PC.
+es No se pudo dibujar el keypad en este PC.
+de Das Keypad konnte auf diesem PC nicht gezeichnet werden.
+
+pt O som parou de gravar.
+en Audio stopped recording.
+es El sonido dejó de grabarse.
+de Der Ton wird nicht mehr aufgenommen.
+
+pt Tela
+en Screen
+es Pantalla
+de Bildschirm
+
+pt Os clipes estão desligados.
+en Clips are off.
+es Los clips están desactivados.
+de Clips sind ausgeschaltet.
+
+pt Clipe\s
+en Clip\s
+es Clip\s
+de Clip\s
+
+pt O disco está quase cheio. Gravação encerrada.
+en The disk is almost full. Recording ended.
+es El disco está casi lleno. Grabación finalizada.
+de Die Festplatte ist fast voll. Aufnahme beendet.
+
+pt Não consegui escrever o vídeo:\s
+en Could not write the video:\s
+es No se pudo escribir el video:\s
+de Das Video konnte nicht geschrieben werden:\s
+
+pt Ainda não há nada guardado para salvar.
+en There is nothing buffered to save yet.
+es Todavía no hay nada guardado para salvar.
+de Es ist noch nichts zum Speichern gepuffert.
+
+pt Não consegui salvar o clipe:\s
+en Could not save the clip:\s
+es No se pudo guardar el clip:\s
+de Der Clip konnte nicht gespeichert werden:\s
+
+pt {0} faltam {1:0.0} GB no disco. Escolha outra pasta ou um tempo menor.
+en {0}, you are {1:0.0} GB short on disk. Choose another folder or a shorter time.
+es {0} faltan {1:0.0} GB en el disco. Elige otra carpeta o un tiempo menor.
+de {0} fehlen {1:0.0} GB auf der Festplatte. Wähle einen anderen Ordner oder eine kürzere Zeit.
+
+pt Não consegui abrir o microfone. Gravando sem ele.
+en Could not open the microphone. Recording without it.
+es No se pudo abrir el micrófono. Grabando sin él.
+de Mikrofon konnte nicht geöffnet werden. Aufnahme ohne Mikrofon.
+
+pt Não consegui abrir o som. Gravando sem ele.
+en Could not open the audio. Recording without it.
+es No se pudo abrir el sonido. Grabando sin él.
+de Ton konnte nicht geöffnet werden. Aufnahme ohne Ton.
+
+pt Este Windows não deixou separar o som do jogo. Gravando o som do PC.
+en This Windows would not separate the game audio. Recording the PC audio.
+es Este Windows no permitió separar el sonido del juego. Grabando el sonido del PC.
+de Dieses Windows konnte den Spielton nicht trennen. Der PC-Ton wird aufgenommen.
+
+pt Mouse
+en Mouse
+es Ratón
+de Maus
+
+pt Botões laterais
+en Side buttons
+es Botones laterales
+de Seitentasten
+
+pt versão\s
+en version\s
+es versión\s
+de Version\s
+
+pt Procurando por atualizações...
+en Checking for updates...
+es Buscando actualizaciones...
+de Suche nach Updates...
+
+pt Baixando a versão {0}
+en Downloading version {0}
+es Descargando la versión {0}
+de Version {0} wird geladen
+
+pt Congelar
+en Freeze
+es Congelar
+de Einfrieren
+
+pt Descongelar
+en Unfreeze
+es Descongelar
+de Auftauen
+
+pt O medidor de FPS não ligou
+en The FPS meter did not start
+es El medidor de FPS no se activó
+de Die FPS-Messung wurde nicht gestartet
+
+pt +{0:0.0} GB livres
+en +{0:0.0} GB free
+es +{0:0.0} GB libres
+de +{0:0.0} GB frei
+
+pt Congelados {0}
+en Frozen {0}
+es Congelados {0}
+de {0} gefroren
+
+pt início
+en start
+es inicio
+de Start
+
+pt {0}  sem resposta
+en {0}  no reply
+es {0}  sin respuesta
+de {0}  keine Antwort
+
+pt Vídeo
+en Video
+es Video
+de Video
+
+pt {0} está fora do vídeo novo. Clique para voltar.
+en {0} is left out of the new video. Click to bring it back.
+es {0} queda fuera del video nuevo. Haz clic para recuperarlo.
+de {0} fehlt im neuen Video. Klicken, um ihn wieder aufzunehmen.
+
+pt Clique para tirar o som de {0} do vídeo novo.
+en Click to remove {0}'s sound from the new video.
+es Haz clic para quitar el sonido de {0} del video nuevo.
+de Klicken, um den Ton von {0} aus dem neuen Video zu entfernen.
+
+pt Clique para tirar o som do vídeo novo. Para mutar um programa só, ligue "Separar o som por programa" no gravador (vale para as próximas gravações).
+en Click to remove the sound from the new video. To mute just one program, turn on "Split audio by program" in the recorder (applies to future recordings).
+es Haz clic para quitar el sonido del video nuevo. Para silenciar un solo programa, activa "Separar el sonido por programa" en el grabador (vale para las próximas grabaciones).
+de Klicken, um den Ton aus dem neuen Video zu entfernen. Um nur ein Programm stummzuschalten, aktiviere „Ton nach Programm trennen“ in der Aufnahme (gilt für neue Aufnahmen).
+
+pt Menos de 20 MB
+en Under 20 MB
+es Menos de 20 MB
+de Unter 20 MB
+
+pt Exportar
+en Export
+es Exportar
+de Exportieren
+
+pt Sai um vídeo novo na mesma pasta. O original não muda.
+en A new video is created in the same folder. The original is not changed.
+es Se crea un video nuevo en la misma carpeta. El original no cambia.
+de Im selben Ordner entsteht ein neues Video. Das Original bleibt unverändert.
+
+pt Não
+en Off
+es No
+de Aus
+
+pt Leve
+en Light
+es Ligero
+de Leicht
+
+pt Médio
+en Medium
+es Medio
+de Mittel
+
+pt Forte
+en Strong
+es Fuerte
+de Stark
+
+pt Motion blur
+en Motion blur
+es Motion blur
+de Motion blur
+
+pt Salvar cópia
+en Save copy
+es Guardar copia
+de Kopie speichern
+
+pt Deixa os movimentos mais fluidos. Feito pela placa de vídeo.
+en Makes movement look smoother. Done by the graphics card.
+es Hace los movimientos más fluidos. Lo hace la tarjeta gráfica.
+de Macht Bewegungen flüssiger. Übernimmt die Grafikkarte.
+
+pt Junta os quadros de {0} fps e sai em {1} fps.
+en Blends the {0} fps frames and outputs {1} fps.
+es Une los cuadros de {0} fps y sale en {1} fps.
+de Verrechnet die Bilder von {0} fps und gibt {1} fps aus.
+
+pt Deixa um rastro nos movimentos. Fica melhor gravando a 120 ou 144 fps (este é de {0}).
+en Leaves a trail on movement. Looks better when recording at 120 or 144 fps (this one is {0}).
+es Deja una estela en los movimientos. Queda mejor grabando a 120 o 144 fps (este es de {0}).
+de Zieht eine Spur bei Bewegungen. Am besten mit 120 oder 144 fps aufnehmen (dieses hat {0}).
+
+pt Só até 8 minutos
+en Only up to 8 minutes
+es Solo hasta 8 minutos
+de Nur bis 8 Minuten
+
+pt Já cabe: sem perder nada
+en Already fits: nothing is lost
+es Ya cabe: sin perder nada
+de Passt schon: ohne Verlust
+
+pt Até 20 MB: {0}p, {1} fps
+en Up to 20 MB: {0}p, {1} fps
+es Hasta 20 MB: {0}p, {1} fps
+de Bis 20 MB: {0}p, {1} fps
+
+pt Para o Discord o vídeo precisa ter até 8 minutos (agora tem {0}): corte um pedaço.
+en For Discord the video must be 8 minutes at most (it is {0} now): cut out a part.
+es Para Discord el video debe durar hasta 8 minutos (ahora dura {0}): corta un trozo.
+de Für Discord darf das Video höchstens 8 Minuten lang sein (jetzt {0}): Schneide ein Stück heraus.
+
+pt Para salvar, faça um corte, mute um programa, ligue o motion blur ou escolha uma qualidade menor.
+en To save, make a cut, mute a program, turn on motion blur or choose a lower quality.
+es Para guardar, haz un corte, silencia un programa, activa el motion blur o elige una calidad menor.
+de Zum Speichern schneide etwas, schalte ein Programm stumm, aktiviere Motion blur oder wähle eine niedrigere Qualität.
+
+pt Duração: {0} (o original tem {1})
+en Length: {0} (the original is {1})
+es Duración: {0} (el original dura {1})
+de Länge: {0} (Original: {1})
+
+pt \nSem o som de:\s
+en \nWithout sound from:\s
+es \nSin el sonido de:\s
+de \nOhne Ton von:\s
+
+pt Falta espaço no disco: preciso de uns {0} livres.
+en Not enough disk space: about {0} free is needed.
+es Falta espacio en el disco: hacen falta unos {0} libres.
+de Zu wenig Speicherplatz: etwa {0} müssen frei sein.
+
+pt Cancelar
+en Cancel
+es Cancelar
+de Abbrechen
+
+pt Salvando...
+en Saving...
+es Guardando...
+de Speichern...
+
+pt Salvando... {0:P0}
+en Saving... {0:P0}
+es Guardando... {0:P0}
+de Speichern... {0:P0}
+
+pt Salvo: {0} ({1})
+en Saved: {0} ({1})
+es Guardado: {0} ({1})
+de Gespeichert: {0} ({1})
+
+pt Ver o vídeo novo
+en Watch the new video
+es Ver el video nuevo
+de Neues Video ansehen
+
+pt Mostrar na pasta
+en Show in folder
+es Mostrar en la carpeta
+de Im Ordner zeigen
+
+pt Cancelado. Nada foi salvo.
+en Cancelled. Nothing was saved.
+es Cancelado. No se guardó nada.
+de Abgebrochen. Nichts wurde gespeichert.
+
+pt Não deu para salvar:\s
+en Could not save:\s
+es No se pudo guardar:\s
+de Speichern fehlgeschlagen:\s
+
+pt Gravar
+en Record
+es Grabar
+de Aufnehmen
+
+pt Salvar clipe
+en Save clip
+es Guardar clip
+de Clip speichern
+
+pt Fechar
+en Close
+es Cerrar
+de Schließen
+
+pt Gravador
+en Recorder
+es Grabador
+de Aufnahme
+
+pt Guardar para clipes
+en Keep for clips
+es Guardar para clips
+de Für Clips puffern
+
+pt Desligado
+en Off
+es Apagado
+de Aus
+
+pt No jogo
+en In game
+es En el juego
+de Im Spiel
+
+pt Sempre
+en Always
+es Siempre
+de Immer
+
+pt Tamanho do clipe
+en Clip length
+es Duración del clip
+de Cliplänge
+
+pt Qualidade
+en Quality
+es Calidad
+de Qualität
+
+pt Boa
+en Good
+es Buena
+de Gut
+
+pt Alta
+en High
+es Alta
+de Hoch
+
+pt Máxima
+en Maximum
+es Máxima
+de Maximal
+
+pt Resolução e quadros
+en Resolution and frames
+es Resolución y cuadros
+de Auflösung und Bildrate
+
+pt Microfone
+en Microphone
+es Micrófono
+de Mikrofon
+
+pt Abrir o gravador completo
+en Open the full recorder
+es Abrir el grabador completo
+de Alle Aufnahmeoptionen
+
+pt Parar gravação
+en Stop recording
+es Detener grabación
+de Aufnahme stoppen
+
+pt Salvar últimos\s
+en Save last\s
+es Guardar últimos\s
+de Speichern: letzte\s
+
+pt Gravando {0:h\\:mm\\:ss}
+en Recording {0:h\\:mm\\:ss}
+es Grabando {0:h\\:mm\\:ss}
+de Aufnahme {0:h\\:mm\\:ss}
+
+pt Guardados {0:m\\:ss}
+en Buffered {0:m\\:ss}
+es Guardados {0:m\\:ss}
+de Gepuffert {0:m\\:ss}
+
+pt Parado
+en Stopped
+es Detenido
+de Angehalten
+
+pt \s\s·  usando {0}
+en \s\s·  using {0}
+es \s\s·  usando {0}
+de \s\s·  nutzt {0}
+
+pt Lendo o vídeo...
+en Reading the video...
+es Leyendo el video...
+de Video wird gelesen...
+
+pt Voltar
+en Back
+es Volver
+de Zurück
+
+pt Voltar para o gravador (Esc)
+en Back to the recorder (Esc)
+es Volver al grabador (Esc)
+de Zurück zur Aufnahme (Esc)
+
+pt Salvar um vídeo novo com os cortes, ou um menor
+en Save a new video with the cuts, or a smaller one
+es Guardar un video nuevo con los cortes, o uno más pequeño
+de Neues Video mit den Schnitten oder ein kleineres speichern
+
+pt Cancelar e voltar
+en Cancel and go back
+es Cancelar y volver
+de Abbrechen und zurück
+
+pt Cortar
+en Split
+es Cortar
+de Teilen
+
+pt Dividir o vídeo na agulha (C)
+en Split the video at the playhead (C)
+es Dividir el video en el cursor (C)
+de Video an der Abspielposition teilen (C)
+
+pt Apagar
+en Delete
+es Borrar
+de Löschen
+
+pt Tirar o pedaço onde a agulha está (Delete)
+en Remove the piece under the playhead (Delete)
+es Quitar el trozo donde está el cursor (Delete)
+de Den Abschnitt an der Abspielposition entfernen (Entf)
+
+pt Começar aqui
+en Start here
+es Empezar aquí
+de Hier beginnen
+
+pt O vídeo novo começa na agulha (I)
+en The new video starts at the playhead (I)
+es El video nuevo empieza en el cursor (I)
+de Das neue Video beginnt an der Abspielposition (I)
+
+pt Terminar aqui
+en End here
+es Terminar aquí
+de Hier enden
+
+pt O vídeo novo termina na agulha (O)
+en The new video ends at the playhead (O)
+es El video nuevo termina en el cursor (O)
+de Das neue Video endet an der Abspielposition (O)
+
+pt Desfazer (Ctrl+Z)
+en Undo (Ctrl+Z)
+es Deshacer (Ctrl+Z)
+de Rückgängig (Strg+Z)
+
+pt Refazer (Ctrl+Y)
+en Redo (Ctrl+Y)
+es Rehacer (Ctrl+Y)
+de Wiederholen (Strg+Y)
+
+pt Afastar (roda do mouse)
+en Zoom out (mouse wheel)
+es Alejar (rueda del ratón)
+de Verkleinern (Mausrad)
+
+pt Aproximar (roda do mouse)
+en Zoom in (mouse wheel)
+es Acercar (rueda del ratón)
+de Vergrößern (Mausrad)
+
+pt Ver o vídeo inteiro
+en See the whole video
+es Ver todo el video
+de Ganzes Video zeigen
+
+pt Tocar ou pausar (Espaço)
+en Play or pause (Space)
+es Reproducir o pausar (Espacio)
+de Abspielen oder pausieren (Leertaste)
+
+pt Voltar 1 segundo (seta para a esquerda)
+en Back 1 second (left arrow)
+es Retroceder 1 segundo (flecha izquierda)
+de 1 Sekunde zurück (Pfeil links)
+
+pt Avançar 1 segundo (seta para a direita)
+en Forward 1 second (right arrow)
+es Avanzar 1 segundo (flecha derecha)
+de 1 Sekunde vor (Pfeil rechts)
+
+pt Tela cheia (Esc volta)
+en Full screen (Esc exits)
+es Pantalla completa (Esc vuelve)
+de Vollbild (Esc beendet)
+
+pt Abrir no player do Windows
+en Open in the Windows player
+es Abrir en el reproductor de Windows
+de Im Windows-Player öffnen
+
+pt Não consegui tocar aqui. Use o botão "Abrir no player do Windows".
+en Could not play it here. Use the "Open in the Windows player" button.
+es No se pudo reproducir aquí. Usa el botón "Abrir en el reproductor de Windows".
+de Wiedergabe hier nicht möglich. Nutze „Im Windows-Player öffnen“.
+
+pt Este vídeo só dá para assistir: não consigo editar este arquivo.
+en This video can only be watched: this file cannot be edited.
+es Este video solo se puede ver: no se puede editar este archivo.
+de Dieses Video kann nur angesehen werden: Die Datei lässt sich nicht bearbeiten.
+
+pt {0} faixas
+en {0} tracks
+es {0} pistas
+de {0} Spuren
+
+pt Mutar\s
+en Mute\s
+es Silenciar\s
+de Stumm:\s
+
+pt Voltar o som de\s
+en Restore sound of\s
+es Recuperar el sonido de\s
+de Ton wieder an:\s
+
+pt Cortar aqui
+en Split here
+es Cortar aquí
+de Hier teilen
+
+pt Apagar este pedaço
+en Delete this piece
+es Borrar este trozo
+de Diesen Abschnitt löschen
+
+pt Trazer este pedaço de volta
+en Bring this piece back
+es Recuperar este trozo
+de Diesen Abschnitt zurückholen
+
+pt Começar o vídeo aqui
+en Start the video here
+es Empezar el video aquí
+de Video hier beginnen
+
+pt Terminar o vídeo aqui
+en End the video here
+es Terminar el video aquí
+de Video hier enden
+
+pt Voltar ao vídeo inteiro
+en Back to the whole video
+es Volver al video completo
+de Zurück zum ganzen Video
+
+pt Desfazer
+en Undo
+es Deshacer
+de Rückgängig
+
+pt {0} congelados
+en {0} frozen
+es {0} congelados
+de {0} gefroren
+
+pt Monitorando
+en Monitoring
+es Monitoreando
+de Überwachung
+
+pt {0} fechado depois de {1}
+en {0} closed after {1}
+es {0} cerrado después de {1}
+de {0} nach {1} geschlossen
+
+pt Free North {0}
+en Free North {0}
+es Free North {0}
+de Free North {0}
+
+pt Atualizado da {0} para a {1}. Veja o que entrou:
+en Updated from {0} to {1}. See what is new:
+es Actualizado de {0} a {1}. Mira las novedades:
+de Von {0} auf {1} aktualisiert. Das ist neu:
+
+pt Veja o que entrou de novo nesta versão:
+en See what is new in this version:
+es Mira las novedades de esta versión:
+de Das ist neu in dieser Version:
+
+pt Versão {0}
+en Version {0}
+es Versión {0}
+de Version {0}
+
+pt Apps descongelados.
+en Apps unfrozen.
+es Apps descongeladas.
+de Apps aufgetaut.
+
+pt {0} processos congelados. Ctrl+Alt+F11 solta.
+en {0} processes frozen. Ctrl+Alt+F11 releases them.
+es {0} procesos congelados. Ctrl+Alt+F11 los suelta.
+de {0} Prozesse eingefroren. Strg+Alt+F11 gibt sie frei.
+
+pt Continuo funcionando aqui perto do relógio.
+en I am still running here next to the clock.
+es Sigo funcionando aquí, junto al reloj.
+de Ich laufe hier neben der Uhr weiter.
+
+pt O arquivo baixado não confere com o publicado.
+en The downloaded file does not match the published one.
+es El archivo descargado no coincide con el publicado.
+de Die heruntergeladene Datei stimmt nicht mit der veröffentlichten überein.
+
+pt Abrir Free North
+en Open Free North
+es Abrir Free North
+de Free North öffnen
+
+pt Descongelar tudo
+en Unfreeze everything
+es Descongelar todo
+de Alles auftauen
+
+pt Sair
+en Exit
+es Salir
+de Beenden
+
+pt Esta cópia não foi instalada pelo instalador; é só apagar o arquivo.
+en This copy was not installed by the installer; just delete the file.
+es Esta copia no se instaló con el instalador; solo borra el archivo.
+de Diese Kopie wurde nicht mit dem Installer installiert; lösche einfach die Datei.
+
+pt Remover o Free North deste computador?\n\nSuas configurações e o histórico ficam guardados.
+en Remove Free North from this computer?\n\nYour settings and history are kept.
+es ¿Quitar Free North de esta computadora?\n\nTus ajustes e historial se conservan.
+de Free North von diesem Computer entfernen?\n\nDeine Einstellungen und der Verlauf bleiben erhalten.
+
+pt Desinstalar Free North
+en Uninstall Free North
+es Desinstalar Free North
+de Free North deinstallieren
+
+pt Free North removido.
+en Free North removed.
+es Free North eliminado.
+de Free North wurde entfernt.
+
+pt Abra um jogo primeiro.
+en Open a game first.
+es Abre un juego primero.
+de Öffne zuerst ein Spiel.
+
+pt O jogo fechou.
+en The game closed.
+es El juego se cerró.
+de Das Spiel wurde geschlossen.
+
+pt Deu um erro.
+en There was an error.
+es Hubo un error.
+de Es ist ein Fehler aufgetreten.
+
+pt Você saiu do jogo ou da tela cheia.
+en You left the game or full screen.
+es Saliste del juego o de la pantalla completa.
+de Du hast das Spiel oder den Vollbildmodus verlassen.
+
+pt Desligado pelo atalho.
+en Turned off by the shortcut.
+es Desactivado con el atajo.
+de Per Tastenkürzel ausgeschaltet.
+
+pt O do roteador
+en The router's
+es El del router
+de Der des Routers
+
+pt O atual
+en The current one
+es El actual
+de Der aktuelle
+
+pt PC ligado por cabo
+en PC connected by cable
+es PC conectado por cable
+de PC per Kabel verbunden
+
+pt É o melhor para jogar: sem interferência e com o ping mais estável.
+en That is best for gaming: no interference and the most stable ping.
+es Es lo mejor para jugar: sin interferencias y con el ping más estable.
+de Das ist ideal zum Spielen: keine Störungen und der stabilste Ping.
+
+pt Use um cabo de rede no PC
+en Use a network cable on the PC
+es Usa un cable de red en el PC
+de Nutze ein Netzwerkkabel am PC
+
+pt No Wi-Fi o ping oscila. O cabo é a mudança que mais ajuda.
+en On Wi-Fi the ping swings. A cable is the change that helps most.
+es Con Wi-Fi el ping oscila. El cable es el cambio que más ayuda.
+de Über WLAN schwankt der Ping. Ein Kabel hilft am meisten.
+
+pt Você está no Wi-Fi de 2,4 GHz (canal {0})
+en You are on 2.4 GHz Wi-Fi (channel {0})
+es Estás en Wi-Fi de 2,4 GHz (canal {0})
+de Du bist im 2,4-GHz-WLAN (Kanal {0})
+
+pt Conecte na rede de 5 GHz, que sofre bem menos interferência.
+en Connect to the 5 GHz network, which gets far less interference.
+es Conéctate a la red de 5 GHz, que sufre muchas menos interferencias.
+de Verbinde dich mit dem 5-GHz-Netz, es wird viel weniger gestört.
+
+pt Conecte na rede de 5 GHz. Se ficar no 2,4 GHz, use o canal 1, 6 ou 11.
+en Connect to the 5 GHz network. If you stay on 2.4 GHz, use channel 1, 6 or 11.
+es Conéctate a la red de 5 GHz. Si te quedas en 2,4 GHz, usa el canal 1, 6 u 11.
+de Verbinde dich mit dem 5-GHz-Netz. Bleibst du auf 2,4 GHz, nutze Kanal 1, 6 oder 11.
+
+pt Wi-Fi de 5 GHz (canal {0})
+en 5 GHz Wi-Fi (channel {0})
+es Wi-Fi de 5 GHz (canal {0})
+de 5-GHz-WLAN (Kanal {0})
+
+pt É a faixa certa para jogar.
+en That is the right band for gaming.
+es Es la banda correcta para jugar.
+de Das richtige Band zum Spielen.
+
+pt Sinal fraco ({0}%)
+en Weak signal ({0}%)
+es Señal débil ({0}%)
+de Schwaches Signal ({0} %)
+
+pt Deixe o roteador alto, em lugar aberto e mais perto do PC.
+en Put the router high up, in the open and closer to the PC.
+es Pon el router en alto, en un lugar abierto y más cerca del PC.
+de Stelle den Router hoch, frei und näher an den PC.
+
+pt O roteador demora {0:0} ms para responder
+en The router takes {0:0} ms to answer
+es El router tarda {0:0} ms en responder
+de Der Router braucht {0:0} ms zum Antworten
+
+pt Por cabo o normal é menos de 1 ms. Troque o cabo ou a porta do roteador e reinicie o aparelho.
+en By cable it is normally under 1 ms. Swap the cable or the router port and restart the device.
+es Por cable lo normal es menos de 1 ms. Cambia el cable o el puerto del router y reinicia el aparato.
+de Per Kabel sind es normalerweise unter 1 ms. Tausche Kabel oder Router-Port und starte den Router neu.
+
+pt Perda de pacotes: {0:0}%
+en Packet loss: {0:0}%
+es Pérdida de paquetes: {0:0}%
+de Paketverlust: {0:0} %
+
+pt Causa travadas e teleporte. Confira os cabos e, se continuar, chame a operadora.
+en It causes stutter and teleporting. Check the cables and, if it goes on, call your provider.
+es Provoca tirones y teletransporte. Revisa los cables y, si sigue, llama a tu operador.
+de Verursacht Ruckler und Teleportieren. Prüfe die Kabel und rufe sonst deinen Anbieter an.
+
+pt O ping sobe {0:0} ms quando a internet está ocupada
+en Ping rises {0:0} ms when the internet is busy
+es El ping sube {0:0} ms cuando internet está ocupado
+de Der Ping steigt um {0:0} ms, wenn die Leitung ausgelastet ist
+
+pt Ligue o controle de banda (QoS) com limite de uns 90% do que o teste mediu: {0:0} Mbps para baixar e {1:0} Mbps para enviar. Dê prioridade ao seu PC.
+en Turn on bandwidth control (QoS) with a limit of about 90% of what the test measured: {0:0} Mbps download and {1:0} Mbps upload. Give your PC priority.
+es Activa el control de ancho de banda (QoS) con un límite de cerca del 90% de lo medido: {0:0} Mbps de bajada y {1:0} Mbps de subida. Da prioridad a tu PC.
+de Aktiviere die Bandbreitensteuerung (QoS) mit etwa 90 % des gemessenen Werts: {0:0} Mbit/s Download und {1:0} Mbit/s Upload. Gib deinem PC Vorrang.
+
+pt O ping aguenta a internet ocupada (sobe {0:0} ms)
+en Ping holds up with the internet busy (rises {0:0} ms)
+es El ping aguanta con internet ocupado (sube {0:0} ms)
+de Der Ping bleibt auch unter Last stabil (+{0:0} ms)
+
+pt Download de outra pessoa da casa quase não atrapalha o seu jogo. Não precisa de QoS.
+en Other people's downloads at home hardly affect your game. No need for QoS.
+es Las descargas de otras personas en casa casi no afectan tu juego. No necesitas QoS.
+de Downloads anderer im Haushalt stören dein Spiel kaum. QoS ist nicht nötig.
+
+pt Ligue o UPnP se o jogo mostrar NAT restrito
+en Turn on UPnP if the game shows restricted NAT
+es Activa UPnP si el juego muestra NAT restringida
+de Aktiviere UPnP, wenn das Spiel eingeschränktes NAT anzeigt
+
+pt O roteador não respondeu à procura por UPnP. Ele ajuda voz e partidas entre jogadores; desligado é um pouco mais seguro.
+en The router did not answer the UPnP search. It helps voice and matches between players; turned off is a bit safer.
+es El router no respondió a la búsqueda por UPnP. Ayuda a la voz y a las partidas entre jugadores; desactivado es un poco más seguro.
+de Der Router hat auf die UPnP-Suche nicht geantwortet. Es hilft bei Sprachchat und Partien zwischen Spielern; ausgeschaltet ist es etwas sicherer.
+
+pt 5 GHz com largura de 80 MHz
+en 5 GHz with 80 MHz width
+es 5 GHz con ancho de 80 MHz
+de 5 GHz mit 80 MHz Kanalbreite
+
+pt Para o Wi-Fi do celular e do console. Se a rede ficar instável, volte para 40 MHz.
+en For phone and console Wi-Fi. If the network gets unstable, go back to 40 MHz.
+es Para el Wi-Fi del celular y la consola. Si la red se vuelve inestable, vuelve a 40 MHz.
+de Für das WLAN von Handy und Konsole. Wird das Netz instabil, zurück auf 40 MHz.
+
+pt Segurança WPA2 ou WPA3
+en WPA2 or WPA3 security
+es Seguridad WPA2 o WPA3
+de WPA2- oder WPA3-Verschlüsselung
+
+pt WEP e TKIP seguram o Wi-Fi em 54 Mbps.
+en WEP and TKIP cap Wi-Fi at 54 Mbps.
+es WEP y TKIP limitan el Wi-Fi a 54 Mbps.
+de WEP und TKIP begrenzen WLAN auf 54 Mbit/s.
+
+pt TWT desligado, se a opção existir
+en TWT off, if the option exists
+es TWT desactivado, si existe la opción
+de TWT aus, falls vorhanden
+
+pt É uma economia de energia do Wi-Fi 6 que pode aumentar o ping.
+en It is a Wi-Fi 6 power saver that can raise ping.
+es Es un ahorro de energía del Wi-Fi 6 que puede subir el ping.
+de Eine Stromsparfunktion von Wi-Fi 6, die den Ping erhöhen kann.
+
+pt Firmware atualizado
+en Firmware up to date
+es Firmware actualizado
+de Aktuelle Firmware
+
+pt Atualizações do roteador corrigem quedas e lentidão.
+en Router updates fix dropouts and slowness.
+es Las actualizaciones del router corrigen caídas y lentitud.
+de Router-Updates beheben Abbrüche und Langsamkeit.
+
+pt Mais funções > Configurações de Wi-Fi > Avançadas
+en More functions > Wi-Fi settings > Advanced
+es Más funciones > Ajustes de Wi-Fi > Avanzados
+de Mehr Funktionen > WLAN-Einstellungen > Erweitert
+
+pt Mais funções > Gerenciamento de largura de banda
+en More functions > Bandwidth management
+es Más funciones > Gestión de ancho de banda
+de Mehr Funktionen > Bandbreitenverwaltung
+
+pt Mais funções > Configurações de rede > UPnP
+en More functions > Network settings > UPnP
+es Más funciones > Ajustes de red > UPnP
+de Mehr Funktionen > Netzwerkeinstellungen > UPnP
+
+pt Mais funções > Manutenção > Atualização
+en More functions > Maintenance > Update
+es Más funciones > Mantenimiento > Actualización
+de Mehr Funktionen > Wartung > Aktualisierung
+
+pt Avançado > Sem fio
+en Advanced > Wireless
+es Avanzado > Inalámbrico
+de Erweitert > Drahtlos
+
+pt Avançado > QoS ou Controle de banda
+en Advanced > QoS or Bandwidth control
+es Avanzado > QoS o Control de ancho de banda
+de Erweitert > QoS oder Bandbreitensteuerung
+
+pt Avançado > Encaminhamento NAT > UPnP
+en Advanced > NAT forwarding > UPnP
+es Avanzado > Reenvío NAT > UPnP
+de Erweitert > NAT-Weiterleitung > UPnP
+
+pt Avançado > Ferramentas do sistema > Atualização de firmware
+en Advanced > System tools > Firmware update
+es Avanzado > Herramientas del sistema > Actualización de firmware
+de Erweitert > Systemwerkzeuge > Firmware-Update
+
+pt Wi-Fi > Configurações
+en Wi-Fi > Settings
+es Wi-Fi > Ajustes
+de WLAN > Einstellungen
+
+pt Avançado > Controle de banda ou QoS
+en Advanced > Bandwidth control or QoS
+es Avanzado > Control de ancho de banda o QoS
+de Erweitert > Bandbreitensteuerung oder QoS
+
+pt Avançado > UPnP
+en Advanced > UPnP
+es Avanzado > UPnP
+de Erweitert > UPnP
+
+pt Sistema > Atualização
+en System > Update
+es Sistema > Actualización
+de System > Aktualisierung
+
+pt menu Wi-Fi ou Sem fio
+en Wi-Fi or Wireless menu
+es menú Wi-Fi o Inalámbrico
+de Menü WLAN oder Drahtlos
+
+pt menu QoS ou Controle de banda
+en QoS or Bandwidth control menu
+es menú QoS o Control de ancho de banda
+de Menü QoS oder Bandbreitensteuerung
+
+pt menu Avançado > UPnP
+en Advanced menu > UPnP
+es menú Avanzado > UPnP
+de Menü Erweitert > UPnP
+
+pt menu Sistema ou Manutenção
+en System or Maintenance menu
+es menú Sistema o Mantenimiento
+de Menü System oder Wartung
+
+pt Sistema
+en System
+es Sistema
+de System
+
+pt Jogo
+en Game
+es Juego
+de Spiel
+
+pt Componente
+en Component
+es Componente
+de Komponente
+
+pt Sua lista
+en Your list
+es Tu lista
+de Deine Liste
+
+pt Essencial
+en Essential
+es Esencial
+de Wichtig
+
+pt Voz
+en Voice
+es Voz
+de Sprachchat
+
+pt Música
+en Music
+es Música
+de Musik
+
+pt Navegador
+en Browser
+es Navegador
+de Browser
+
+pt Administrador
+en Administrator
+es Administrador
+de Administrator
+
+pt Lançador do jogo
+en Game launcher
+es Lanzador del juego
+de Spiele-Launcher
+
+pt Cabo
+en Cable
+es Cable
+de Kabel
+
+pt Monitor em {0} Hz
+en Monitor at {0} Hz
+es Monitor a {0} Hz
+de Monitor auf {0} Hz
+
+pt Ele aceita {0} Hz. Assim você vê no máximo {1} quadros por segundo.
+en It supports {0} Hz. Like this you see at most {1} frames per second.
+es Admite {0} Hz. Así ves como máximo {1} cuadros por segundo.
+de Er schafft {0} Hz. So siehst du höchstens {1} Bilder pro Sekunde.
+
+pt Ajustar
+en Adjust
+es Ajustar
+de Anpassen
+
+pt Já está na taxa máxima desta resolução.
+en Already at the highest rate for this resolution.
+es Ya está en la tasa máxima de esta resolución.
+de Bereits auf der höchsten Rate dieser Auflösung.
+
+pt Notebook na bateria
+en Laptop on battery
+es Portátil con batería
+de Laptop läuft im Akkubetrieb
+
+pt Na bateria o processador e a placa de vídeo rendem menos. Ligue na tomada.
+en On battery the processor and graphics card run slower. Plug it in.
+es Con batería el procesador y la gráfica rinden menos. Conéctalo a la corriente.
+de Im Akkubetrieb leisten Prozessor und Grafikkarte weniger. Schließe das Netzteil an.
+
+pt Gravação em segundo plano ligada
+en Background recording is on
+es Grabación en segundo plano activada
+de Hintergrundaufnahme ist an
+
+pt A Xbox Game Bar está gravando o tempo todo e isso custa FPS.
+en Xbox Game Bar is recording all the time and that costs FPS.
+es La Xbox Game Bar está grabando todo el tiempo y eso cuesta FPS.
+de Die Xbox Game Bar nimmt ständig auf, das kostet FPS.
+
+pt Desligar
+en Turn off
+es Desactivar
+de Ausschalten
+
+pt Sem gravação em segundo plano
+en No background recording
+es Sin grabación en segundo plano
+de Keine Hintergrundaufnahme
+
+pt A Game Bar não está gravando enquanto você joga.
+en Game Bar is not recording while you play.
+es La Game Bar no graba mientras juegas.
+de Die Game Bar nimmt nicht auf, während du spielst.
+
+pt Modo de Jogo desligado
+en Game Mode is off
+es Modo de Juego desactivado
+de Spielmodus ist aus
+
+pt O Modo de Jogo do Windows reduz tarefas de fundo durante a partida.
+en Windows Game Mode reduces background tasks during a match.
+es El Modo de Juego de Windows reduce tareas en segundo plano durante la partida.
+de Der Windows-Spielmodus verringert Hintergrundaufgaben während des Spiels.
+
+pt Ligar
+en Turn on
+es Activar
+de Einschalten
+
+pt Memória quase cheia
+en Memory almost full
+es Memoria casi llena
+de Arbeitsspeicher fast voll
+
+pt {0:0.0} de {1:0.0} GB em uso. Feche apps antes de jogar.
+en {0:0.0} of {1:0.0} GB in use. Close apps before playing.
+es {0:0.0} de {1:0.0} GB en uso. Cierra apps antes de jugar.
+de {0:0.0} von {1:0.0} GB belegt. Schließe Apps vor dem Spielen.
+
+pt Ver apps
+en See apps
+es Ver apps
+de Apps ansehen
+
+pt Disco do Windows quase cheio
+en Windows disk almost full
+es Disco de Windows casi lleno
+de Windows-Laufwerk fast voll
+
+pt Só {0:0.0} GB livres. Isso causa travadas.
+en Only {0:0.0} GB free. This causes stutter.
+es Solo {0:0.0} GB libres. Esto causa tirones.
+de Nur {0:0.0} GB frei. Das verursacht Ruckler.
+
+pt Abrir
+en Open
+es Abrir
+de Öffnen
+
+pt {0} programas iniciam com o Windows
+en {0} programs start with Windows
+es {0} programas inician con Windows
+de {0} Programme starten mit Windows
+
+pt Cada um ocupa memória e processador desde o boot.
+en Each one uses memory and processor from boot.
+es Cada uno ocupa memoria y procesador desde el arranque.
+de Jedes belegt ab dem Start Speicher und Prozessor.
+
+pt Revisar
+en Review
+es Revisar
+de Prüfen
+
+pt Ajustes
+en Settings
+es Ajustes
+de Einstellungen
+
+pt Comportamento do programa
+en How the app behaves
+es Comportamiento del programa
+de Verhalten des Programms
+
+pt Testar
+en Test
+es Probar
+de Testen
+
+pt Avisos
+en Notifications
+es Avisos
+de Hinweise
+
+pt Avisar quando um jogo abrir
+en Notify me when a game opens
+es Avisar cuando se abra un juego
+de Beim Start eines Spiels benachrichtigen
+
+pt Notificação do Windows: "Jogo Aberto!, programa conectado e funcionando".
+en Windows notification: "Game open!, program connected and working".
+es Notificación de Windows: "¡Juego abierto!, programa conectado y funcionando".
+de Windows-Benachrichtigung: „Spiel gestartet! Programm verbunden und aktiv“.
+
+pt Testar a notificação
+en Test the notification
+es Probar la notificación
+de Benachrichtigung testen
+
+pt Se o Assistente de Foco do Windows estiver ligado, o aviso vai direto para a Central de Ações.
+en If Windows Focus Assist is on, the notice goes straight to the Action Center.
+es Si el Asistente de concentración de Windows está activado, el aviso va directo al Centro de actividades.
+de Ist der Benachrichtigungsassistent aktiv, landet der Hinweis direkt im Info-Center.
+
+pt Barrinha no jogo
+en In-game bar
+es Barra en el juego
+de Leiste im Spiel
+
+pt Mostrar no topo da tela enquanto joga
+en Show at the top of the screen while playing
+es Mostrar arriba en la pantalla mientras juegas
+de Beim Spielen oben am Bildschirm anzeigen
+
+pt FPS, ping, processador e os botões de congelar e descongelar.
+en FPS, ping, processor and the freeze and unfreeze buttons.
+es FPS, ping, procesador y los botones de congelar y descongelar.
+de FPS, Ping, Prozessor und die Knöpfe zum Einfrieren und Auftauen.
+
+pt Ver como ela é
+en See what it looks like
+es Ver cómo es
+de So sieht sie aus
+
+pt Aparece por 8 segundos.
+en Shows for 8 seconds.
+es Aparece por 8 segundos.
+de Wird 8 Sekunden lang angezeigt.
+
+pt Ver
+en View
+es Ver
+de Ansehen
+
+pt Atalhos
+en Shortcuts
+es Atajos
+de Tastenkürzel
+
+pt Ctrl+Alt+F9 esconde ou mostra  ·  Ctrl+Alt+F10 congela  ·  Ctrl+Alt+F11 descongela. Úteis quando o jogo prende o mouse.
+en Ctrl+Alt+F9 hides or shows  ·  Ctrl+Alt+F10 freezes  ·  Ctrl+Alt+F11 unfreezes. Handy when the game traps the mouse.
+es Ctrl+Alt+F9 oculta o muestra  ·  Ctrl+Alt+F10 congela  ·  Ctrl+Alt+F11 descongela. Útiles cuando el juego atrapa el ratón.
+de Strg+Alt+F9 blendet ein/aus  ·  Strg+Alt+F10 friert ein  ·  Strg+Alt+F11 taut auf. Praktisch, wenn das Spiel die Maus festhält.
+
+pt Não apareceu no jogo?
+en Not showing in the game?
+es ¿No aparece en el juego?
+de Im Spiel nicht zu sehen?
+
+pt Use o modo "tela cheia em janela" (sem bordas). Em tela cheia exclusiva o Windows não desenha nada por cima. O ping é até a internet (1.1.1.1), não até o servidor do jogo.
+en Use "windowed full screen" (borderless) mode. In exclusive full screen Windows draws nothing on top. The ping is to the internet (1.1.1.1), not to the game server.
+es Usa el modo "pantalla completa en ventana" (sin bordes). En pantalla completa exclusiva Windows no dibuja nada encima. El ping es hasta internet (1.1.1.1), no hasta el servidor del juego.
+de Nutze „Vollbild im Fenster“ (randlos). Im exklusiven Vollbild zeichnet Windows nichts darüber. Der Ping geht ins Internet (1.1.1.1), nicht zum Spielserver.
+
+pt Funcionamento
+en Behavior
+es Funcionamiento
+de Verhalten
+
+pt Iniciar com o Windows
+en Start with Windows
+es Iniciar con Windows
+de Mit Windows starten
+
+pt Abre escondido, perto do relógio. O Windows pede a permissão de administrador nessa hora.
+en Opens hidden, next to the clock. Windows asks for administrator permission at that point.
+es Se abre oculto, junto al reloj. Windows pide permiso de administrador en ese momento.
+de Startet versteckt neben der Uhr. Windows fragt dann nach Administratorrechten.
+
+pt Fechar manda para a bandeja
+en Closing sends it to the tray
+es Cerrar lo envía a la bandeja
+de Schließen minimiert in den Infobereich
+
+pt O programa precisa estar rodando para reconhecer os jogos.
+en The program has to be running to recognize games.
+es El programa debe estar en marcha para reconocer los juegos.
+de Das Programm muss laufen, um Spiele zu erkennen.
+
+pt Atalho de emergência: Ctrl + Alt + F11
+en Emergency shortcut: Ctrl + Alt + F11
+es Atajo de emergencia: Ctrl + Alt + F11
+de Notfall-Tastenkürzel: Strg + Alt + F11
+
+pt Solta todos os apps congelados, de qualquer lugar.
+en Releases all frozen apps, from anywhere.
+es Suelta todas las apps congeladas, desde cualquier lugar.
+de Gibt von überall alle eingefrorenen Apps frei.
+
+pt Outro programa já usa este atalho. Use o ícone perto do relógio.
+en Another program already uses this shortcut. Use the icon next to the clock.
+es Otro programa ya usa este atajo. Usa el icono junto al reloj.
+de Ein anderes Programm nutzt dieses Kürzel bereits. Nutze das Symbol neben der Uhr.
+
+pt Ativo
+en Active
+es Activo
+de Aktiv
+
+pt Indisponível
+en Unavailable
+es No disponible
+de Nicht verfügbar
+
+pt Pasta de dados
+en Data folder
+es Carpeta de datos
+de Datenordner
+
+pt Sobre
+en About
+es Acerca de
+de Über
+
+pt Não injeta nada nos jogos nem lê a memória deles: usa apenas funções do próprio Windows. Nenhum programa pode garantir como cada anti-cheat vai reagir no futuro.
+en Injects nothing into games and does not read their memory: it only uses Windows' own features. No program can guarantee how every anti-cheat will react in the future.
+es No inyecta nada en los juegos ni lee su memoria: solo usa funciones del propio Windows. Ningún programa puede garantizar cómo reaccionará cada anti-cheat en el futuro.
+de Schleust nichts in Spiele ein und liest ihren Speicher nicht: Es nutzt nur Funktionen von Windows. Kein Programm kann garantieren, wie jeder Anti-Cheat künftig reagiert.
+
+pt Versão instalada: {0}. O programa também procura toda vez que abre.
+en Installed version: {0}. The program also checks every time it opens.
+es Versión instalada: {0}. El programa también comprueba cada vez que se abre.
+de Installierte Version: {0}. Das Programm sucht auch bei jedem Start.
+
+pt Procurar agora
+en Check now
+es Buscar ahora
+de Jetzt suchen
+
+pt Procurando...
+en Checking...
+es Buscando...
+de Suche läuft...
+
+pt Nenhuma versão mais nova que a {0} encontrada.
+en No version newer than {0} found.
+es No se encontró una versión más nueva que la {0}.
+de Keine neuere Version als {0} gefunden.
+
+pt A versão {0} está disponível.
+en Version {0} is available.
+es La versión {0} está disponible.
+de Version {0} ist verfügbar.
+
+pt Atualizar para a {0}?
+en Update to {0}?
+es ¿Actualizar a la {0}?
+de Auf {0} aktualisieren?
+
+pt O Free North baixa, fecha e abre de novo já atualizado.
+en Free North downloads, closes and reopens already updated.
+es Free North descarga, se cierra y vuelve a abrirse ya actualizado.
+de Free North lädt herunter, schließt sich und startet aktualisiert neu.
+
+pt Atualizar
+en Update
+es Actualizar
+de Aktualisieren
+
+pt Baixando...
+en Downloading...
+es Descargando...
+de Wird heruntergeladen...
+
+pt Atualizações
+en Updates
+es Actualizaciones
+de Updates
+
+pt Análises
+en Analytics
+es Análisis
+de Analysen
+
+pt Quanto cada jogo gasta e quem disputa o PC com ele.
+en How much each game uses and what competes with it for the PC.
+es Cuánto gasta cada juego y qué compite con él por el PC.
+de Wie viel jedes Spiel verbraucht und was ihm den PC streitig macht.
+
+pt Nenhuma partida ainda
+en No sessions yet
+es Aún no hay partidas
+de Noch keine Partien
+
+pt Jogue com o Free North aberto. Quando o jogo fechar, o consumo dele aparece aqui.
+en Play with Free North open. When the game closes, its usage shows up here.
+es Juega con Free North abierto. Cuando el juego se cierre, su consumo aparecerá aquí.
+de Spiele mit geöffnetem Free North. Nach dem Beenden erscheint hier der Verbrauch.
+
+pt Partidas
+en Sessions
+es Partidas
+de Partien
+
+pt Tempo jogado
+en Time played
+es Tiempo jugado
+de Spielzeit
+
+pt Mais jogado
+en Most played
+es Más jugado
+de Meistgespielt
+
+pt Partidas recentes
+en Recent sessions
+es Partidas recientes
+de Letzte Partien
+
+pt Apagar histórico
+en Clear history
+es Borrar historial
+de Verlauf löschen
+
+pt Apagar o histórico?
+en Clear the history?
+es ¿Borrar el historial?
+de Verlauf löschen?
+
+pt Todas as partidas registradas somem. Não dá para desfazer.
+en All recorded sessions will be gone. This cannot be undone.
+es Todas las partidas registradas desaparecen. No se puede deshacer.
+de Alle gespeicherten Partien werden gelöscht. Das lässt sich nicht rückgängig machen.
+
+pt Comparação entre jogos
+en Comparison between games
+es Comparación entre juegos
+de Vergleich der Spiele
+
+pt Tempo
+en Time
+es Tiempo
+de Zeit
+
+pt CPU média
+en Avg. CPU
+es CPU media
+de CPU Ø
+
+pt GPU média
+en Avg. GPU
+es GPU media
+de GPU Ø
+
+pt Memória
+en Memory
+es Memoria
+de Speicher
+
+pt FPS médio
+en Avg. FPS
+es FPS medio
+de FPS Ø
+
+pt Média {0:0} FPS  ·  pior momento {1:0} FPS
+en Average {0:0} FPS  ·  worst moment {1:0} FPS
+es Media {0:0} FPS  ·  peor momento {1:0} FPS
+de Durchschnitt {0:0} FPS  ·  Tiefstwert {1:0} FPS
+
+pt FPS durante a partida de {0}
+en FPS during the {0} session
+es FPS durante la partida de {0}
+de FPS während der Partie {0}
+
+pt Processador
+en Processor
+es Procesador
+de Prozessor
+
+pt Placa de vídeo
+en Graphics card
+es Tarjeta gráfica
+de Grafikkarte
+
+pt Processador: média {0:0}%, pico {1:0}%   ·   Placa de vídeo: média {2:0}%, pico {3:0}%
+en Processor: average {0:0}%, peak {1:0}%   ·   Graphics card: average {2:0}%, peak {3:0}%
+es Procesador: media {0:0}%, pico {1:0}%   ·   Gráfica: media {2:0}%, pico {3:0}%
+de Prozessor: Ø {0:0} %, Spitze {1:0} %   ·   Grafikkarte: Ø {2:0} %, Spitze {3:0} %
+
+pt Uso durante a partida de {0} (%)
+en Usage during the {0} session (%)
+es Uso durante la partida de {0} (%)
+de Auslastung während der Partie {0} (%)
+
+pt Média {0}, pico {1}
+en Average {0}, peak {1}
+es Media {0}, pico {1}
+de Ø {0}, Spitze {1}
+
+pt Memória do jogo (GB)
+en Game memory (GB)
+es Memoria del juego (GB)
+de Spielspeicher (GB)
+
+pt Quem disputou o PC com o jogo
+en What competed with the game for the PC
+es Quién compitió con el juego por el PC
+de Was dem Spiel Leistung nahm
+
+pt Barra: média de uso do processador. À direita: maior memória ocupada.
+en Bar: average processor use. On the right: highest memory used.
+es Barra: uso medio del procesador. A la derecha: máxima memoria ocupada.
+de Balken: mittlere Prozessorlast. Rechts: höchster Speicherbedarf.
+
+pt Aplicativos
+en Apps
+es Apps
+de Apps
+
+pt Veja o que tira desempenho e decida o que fica.
+en See what hurts performance and decide what stays.
+es Mira qué quita rendimiento y decide qué se queda.
+de Sieh, was Leistung kostet, und entscheide, was bleibt.
+
+pt Rodando agora
+en Running now
+es Abiertos ahora
+de Läuft gerade
+
+pt Iniciam com o Windows
+en Start with Windows
+es Inician con Windows
+de Starten mit Windows
+
+pt Medindo...
+en Measuring...
+es Midiendo...
+de Messung läuft...
+
+pt Programa
+en Program
+es Programa
+de Programm
+
+pt Peso
+en Impact
+es Peso
+de Last
+
+pt Alto
+en High
+es Alto
+de Hoch
+
+pt Baixo
+en Low
+es Bajo
+de Niedrig
+
+pt Pedi para {0} fechar
+en Asked {0} to close
+es Le pedí a {0} que se cierre
+de {0} wurde gebeten, sich zu schließen
+
+pt Poupar
+en Save power
+es Ahorrar
+de Drosseln
+
+pt {0} nunca será mexido
+en {0} will never be touched
+es {0} nunca se tocará
+de {0} wird nie angefasst
+
+pt Protegido:\s
+en Protected:\s
+es Protegido:\s
+de Geschützt:\s
+
+pt Desligar aqui é o mesmo que desligar no Gerenciador de Tarefas. O programa continua instalado.
+en Turning it off here is the same as in Task Manager. The program stays installed.
+es Desactivarlo aquí es lo mismo que en el Administrador de tareas. El programa sigue instalado.
+de Hier ausschalten ist wie im Task-Manager. Das Programm bleibt installiert.
+
+pt Ligado · precisa de administrador
+en On · needs administrator
+es Activado · requiere administrador
+de An · braucht Administratorrechte
+
+pt Desligado · precisa de administrador
+en Off · needs administrator
+es Desactivado · requiere administrador
+de Aus · braucht Administratorrechte
+
+pt Só o jogo rodando.
+en Only the game running.
+es Solo el juego en marcha.
+de Nur das Spiel läuft.
+
+pt Ativar Focus
+en Turn on Focus
+es Activar Focus
+de Focus aktivieren
+
+pt Aviso
+en Warning
+es Aviso
+de Hinweis
+
+pt O Focus congela tudo o que não é essencial, inclusive coisas do próprio Windows. Discord, Spotify e navegador param até ele desligar.
+en Focus freezes everything that is not essential, including parts of Windows. Discord, Spotify and browsers stop until it is turned off.
+es Focus congela todo lo que no es esencial, incluso cosas de Windows. Discord, Spotify y los navegadores se detienen hasta que se desactive.
+de Focus friert alles Unwichtige ein, auch Teile von Windows. Discord, Spotify und Browser pausieren, bis er ausgeschaltet wird.
+
+pt Continuam funcionando: o jogo, o anti-cheat, vídeo, som, internet, teclado, mouse e o gravador do Free North.
+en These keep working: the game, the anti-cheat, video, sound, internet, keyboard, mouse and the Free North recorder.
+es Siguen funcionando: el juego, el anti-cheat, video, sonido, internet, teclado, ratón y el grabador de Free North.
+de Weiter laufen: Spiel, Anti-Cheat, Bild, Ton, Internet, Tastatur, Maus und die Free-North-Aufnahme.
+
+pt Nada é fechado: tudo volta de onde parou. Gravações e transmissões de outros programas param no meio.
+en Nothing is closed: everything resumes where it stopped. Recordings and streams from other programs stop midway.
+es No se cierra nada: todo vuelve donde estaba. Las grabaciones y transmisiones de otros programas se cortan.
+de Nichts wird geschlossen: Alles macht dort weiter, wo es war. Aufnahmen und Streams anderer Programme brechen ab.
+
+pt Desliga sozinho se você sair do jogo ou da tela cheia (F11). Ctrl+Alt+F11 também desliga.
+en Turns off by itself if you leave the game or full screen (F11). Ctrl+Alt+F11 also turns it off.
+es Se apaga solo si sales del juego o de pantalla completa (F11). Ctrl+Alt+F11 también lo apaga.
+de Schaltet sich ab, wenn du das Spiel oder den Vollbildmodus (F11) verlässt. Strg+Alt+F11 geht auch.
+
+pt Esperando você voltar para o {0}
+en Waiting for you to return to {0}
+es Esperando que vuelvas a {0}
+de Warte, bis du zu {0} zurückkehrst
+
+pt jogo
+en the game
+es el juego
+de dem Spiel
+
+pt Deixe o jogo em tela cheia (no Roblox, F11). O Focus liga sozinho.
+en Put the game in full screen (F11 in Roblox). Focus turns on by itself.
+es Pon el juego en pantalla completa (F11 en Roblox). Focus se activa solo.
+de Stelle das Spiel auf Vollbild (in Roblox F11). Focus schaltet sich selbst ein.
+
+pt Medindo o FPS antes de congelar
+en Measuring FPS before freezing
+es Midiendo los FPS antes de congelar
+de FPS vor dem Einfrieren werden gemessen
+
+pt Leva uns 10 segundos. Continue no jogo.
+en Takes about 10 seconds. Keep playing.
+es Tarda unos 10 segundos. Sigue jugando.
+de Dauert etwa 10 Sekunden. Spiel einfach weiter.
+
+pt Focus ligado
+en Focus on
+es Focus activado
+de Focus an
+
+pt {0} processos parados  ·  {1} serviços pausados  ·  {2} de RAM livres a mais
+en {0} processes stopped  ·  {1} services paused  ·  {2} more RAM free
+es {0} procesos detenidos  ·  {1} servicios pausados  ·  {2} más de RAM libre
+de {0} Prozesse angehalten  ·  {1} Dienste pausiert  ·  {2} mehr RAM frei
+
+pt Abra um jogo
+en Open a game
+es Abre un juego
+de Öffne ein Spiel
+
+pt O Focus só funciona com um jogo aberto.
+en Focus only works with a game open.
+es Focus solo funciona con un juego abierto.
+de Focus funktioniert nur mit einem offenen Spiel.
+
+pt {0} aberto
+en {0} open
+es {0} abierto
+de {0} läuft
+
+pt Pronto para ativar.
+en Ready to turn on.
+es Listo para activar.
+de Bereit zum Aktivieren.
+
+pt Desligar Focus
+en Turn off Focus
+es Desactivar Focus
+de Focus ausschalten
+
+pt Quanto o Focus liberou de FPS enquanto você joga.
+en How much FPS Focus freed up while you play.
+es Cuántos FPS liberó Focus mientras juegas.
+de Wie viele FPS Focus beim Spielen gebracht hat.
+
+pt FPS antes
+en FPS before
+es FPS antes
+de FPS vorher
+
+pt FPS com Focus
+en FPS with Focus
+es FPS con Focus
+de FPS mit Focus
+
+pt Ganho
+en Gain
+es Ganancia
+de Gewinn
+
+pt RAM liberada
+en RAM freed
+es RAM liberada
+de Freier RAM
+
+pt Processos parados
+en Processes stopped
+es Procesos detenidos
+de Angehaltene Prozesse
+
+pt Serviços pausados
+en Services paused
+es Servicios pausados
+de Pausierte Dienste
+
+pt FPS na última vez
+en FPS last time
+es FPS la última vez
+de FPS beim letzten Mal
+
+pt O começo do gráfico é antes de congelar. Se o jogo tem limite de FPS (60, 144...), o número não passa dele.
+en The start of the chart is before freezing. If the game caps FPS (60, 144...), the number will not go past it.
+es El inicio del gráfico es antes de congelar. Si el juego limita los FPS (60, 144...), el número no pasa de ahí.
+de Der Anfang der Kurve liegt vor dem Einfrieren. Begrenzt das Spiel die FPS (60, 144...), steigt der Wert nicht darüber.
+
+pt Vezes anteriores
+en Previous times
+es Veces anteriores
+de Frühere Male
+
+pt Nenhuma ainda.
+en None yet.
+es Ninguna todavía.
+de Noch keine.
+
+pt sem medida de FPS
+en no FPS reading
+es sin medida de FPS
+de ohne FPS-Messung
+
+pt {0:dd/MM HH:mm}  ·  {1}  ·  {2} de RAM  ·  {3} processos parados
+en {0:MM/dd HH:mm}  ·  {1}  ·  {2} of RAM  ·  {3} processes stopped
+es {0:dd/MM HH:mm}  ·  {1}  ·  {2} de RAM  ·  {3} procesos detenidos
+de {0:dd.MM. HH:mm}  ·  {1}  ·  {2} RAM  ·  {3} Prozesse angehalten
+
+pt Focus ligado agora no {0}.
+en Focus is on now for {0}.
+es Focus activado ahora en {0}.
+de Focus ist gerade für {0} aktiv.
+
+pt Medindo o FPS antes de congelar...
+en Measuring FPS before freezing...
+es Midiendo los FPS antes de congelar...
+de FPS vor dem Einfrieren werden gemessen...
+
+pt Focus armado: volte para o jogo em tela cheia.
+en Focus armed: go back to the game in full screen.
+es Focus preparado: vuelve al juego en pantalla completa.
+de Focus bereit: Kehre im Vollbild ins Spiel zurück.
+
+pt Ligue o Focus na aba ao lado com um jogo aberto. Os números aparecem aqui.
+en Turn on Focus in the other tab with a game open. The numbers appear here.
+es Activa Focus en la otra pestaña con un juego abierto. Los números aparecen aquí.
+de Aktiviere Focus im anderen Tab bei offenem Spiel. Die Werte erscheinen hier.
+
+pt Focus desligado. Números da última vez ({0}).
+en Focus off. Numbers from last time ({0}).
+es Focus desactivado. Números de la última vez ({0}).
+de Focus aus. Werte vom letzten Mal ({0}).
+
+pt Nenhum vídeo ainda. Aperte o atalho de gravar ou o botão acima.
+en No videos yet. Press the record shortcut or the button above.
+es Aún no hay videos. Pulsa el atajo de grabar o el botón de arriba.
+de Noch keine Videos. Drücke das Aufnahmekürzel oder den Knopf oben.
+
+pt Grave e salve os melhores momentos, sem o Xbox Game Bar
+en Record and save your best moments, without Xbox Game Bar
+es Graba y guarda los mejores momentos, sin Xbox Game Bar
+de Nimm deine besten Momente auf – ohne Xbox Game Bar
+
+pt Salvar últimos {0}
+en Save last {0}
+es Guardar últimos {0}
+de Letzte {0} speichern
+
+pt Salvando o clipe...
+en Saving the clip...
+es Guardando el clip...
+de Clip wird gespeichert...
+
+pt Pronto para clipar
+en Ready to clip
+es Listo para clipear
+de Bereit für Clips
+
+pt Guardados {0} de {1}.
+en Buffered {0} of {1}.
+es Guardados {0} de {1}.
+de {0} von {1} gepuffert.
+
+pt Os clipes começam a ser guardados quando um jogo abrir.
+en Clips start being kept when a game opens.
+es Los clips empezarán a guardarse cuando se abra un juego.
+de Clips werden gepuffert, sobald ein Spiel startet.
+
+pt Os clipes estão desligados: o gravador só trabalha quando você aperta Gravar.
+en Clips are off: the recorder only works when you press Record.
+es Los clips están desactivados: el grabador solo trabaja cuando pulsas Grabar.
+de Clips sind aus: Aufgenommen wird nur, wenn du auf Aufnehmen drückst.
+
+pt O gravador está desligado.
+en The recorder is off.
+es El grabador está apagado.
+de Die Aufnahme ist aus.
+
+pt Memória usada pelo gravador: 0 MB (desligado).
+en Memory used by the recorder: 0 MB (off).
+es Memoria usada por el grabador: 0 MB (apagado).
+de Speicher der Aufnahme: 0 MB (aus).
+
+pt Memória usada pelo gravador: {0}   ·   Disco dos clipes: {1}
+en Memory used by the recorder: {0}   ·   Clip disk space: {1}
+es Memoria usada por el grabador: {0}   ·   Disco de los clips: {1}
+de Speicher der Aufnahme: {0}   ·   Clips auf der Festplatte: {1}
+
+pt \s\s ·   {0:0} fps em {1}p   ·   {2} quadros perdidos
+en \s\s ·   {0:0} fps at {1}p   ·   {2} dropped frames
+es \s\s ·   {0:0} fps en {1}p   ·   {2} cuadros perdidos
+de \s\s ·   {0:0} fps in {1}p   ·   {2} verlorene Bilder
+
+pt Escolher pasta
+en Choose folder
+es Elegir carpeta
+de Ordner wählen
+
+pt Onde salvar os vídeos
+en Where to save videos
+es Dónde guardar los videos
+de Speicherort der Videos
+
+pt Abrir pasta
+en Open folder
+es Abrir carpeta
+de Ordner öffnen
+
+pt \s\s·  {0:0} GB livres
+en \s\s·  {0:0} GB free
+es \s\s·  {0:0} GB libres
+de \s\s·  {0:0} GB frei
+
+pt Vídeos gravados
+en Recorded videos
+es Videos grabados
+de Aufgenommene Videos
+
+pt Pasta
+en Folder
+es Carpeta
+de Ordner
+
+pt h\\:mm\\:ss
+en h\\:mm\\:ss
+es h\\:mm\\:ss
+de h\\:mm\\:ss
+
+pt m\\:ss
+en m\\:ss
+es m\\:ss
+de m\\:ss
+
+pt Tocar\s
+en Play\s
+es Reproducir\s
+de Abspielen:\s
+
+pt Mandar para a Lixeira
+en Send to Recycle Bin
+es Enviar a la Papelera
+de In den Papierkorb
+
+pt Excluir este vídeo?
+en Delete this video?
+es ¿Eliminar este video?
+de Dieses Video löschen?
+
+pt {0} vai para a Lixeira.
+en {0} goes to the Recycle Bin.
+es {0} va a la Papelera.
+de {0} kommt in den Papierkorb.
+
+pt Excluir
+en Delete
+es Eliminar
+de Löschen
+
+pt Não consegui excluir. O vídeo está aberto?
+en Could not delete. Is the video open?
+es No se pudo eliminar. ¿El video está abierto?
+de Löschen fehlgeschlagen. Ist das Video geöffnet?
+
+pt Desligados
+en Off
+es Desactivados
+de Aus
+
+pt Quando um jogo abrir
+en When a game opens
+es Al abrir un juego
+de Beim Spielstart
+
+pt Clipes rápidos
+en Quick clips
+es Clips rápidos
+de Schnelle Clips
+
+pt Guardar os últimos minutos
+en Keep the last minutes
+es Guardar los últimos minutos
+de Die letzten Minuten puffern
+
+pt Fica gravando em segundo plano e só salva quando você aperta o atalho do clipe. Usa um pouco da placa de vídeo o tempo todo.
+en Keeps recording in the background and only saves when you press the clip shortcut. Uses a bit of the graphics card all the time.
+es Graba en segundo plano y solo guarda cuando pulsas el atajo del clip. Usa un poco la tarjeta gráfica todo el tiempo.
+de Nimmt im Hintergrund auf und speichert nur beim Clip-Kürzel. Nutzt dauerhaft etwas Grafikkarte.
+
+pt Quanto tempo para trás
+en How far back
+es Cuánto tiempo atrás
+de Wie weit zurück
+
+pt Com as opções atuais ocupa até {0} no disco, apagados sozinhos.
+en With the current options it takes up to {0} on disk, deleted automatically.
+es Con las opciones actuales ocupa hasta {0} en disco, que se borran solos.
+de Mit diesen Optionen belegt er bis zu {0}, wird automatisch gelöscht.
+
+pt O que gravar
+en What to record
+es Qué grabar
+de Was aufnehmen
+
+pt O jogo aberto
+en The open game
+es El juego abierto
+de Das offene Spiel
+
+pt Uma tela
+en A screen
+es Una pantalla
+de Ein Bildschirm
+
+pt Grava só a janela do jogo. Se você der Alt+Tab, o vídeo para na última imagem em vez de mostrar suas outras janelas. Sem jogo aberto, grava a tela.
+en Records only the game window. If you Alt+Tab, the video freezes on the last image instead of showing your other windows. With no game open, records the screen.
+es Graba solo la ventana del juego. Si haces Alt+Tab, el video se queda en la última imagen en vez de mostrar tus otras ventanas. Sin juego abierto, graba la pantalla.
+de Nimmt nur das Spielfenster auf. Bei Alt+Tab bleibt das letzte Bild stehen, andere Fenster werden nicht gezeigt. Ohne offenes Spiel wird der Bildschirm aufgenommen.
+
+pt Grava tudo o que aparece na tela escolhida.
+en Records everything shown on the chosen screen.
+es Graba todo lo que aparece en la pantalla elegida.
+de Nimmt alles auf dem gewählten Bildschirm auf.
+
+pt Tela {0} ({1}x{2}){3}
+en Screen {0} ({1}x{2}){3}
+es Pantalla {0} ({1}x{2}){3}
+de Bildschirm {0} ({1}x{2}){3}
+
+pt \sprincipal
+en \smain
+es \sprincipal
+de \sHaupt
+
+pt Resolução
+en Resolution
+es Resolución
+de Auflösung
+
+pt 1080p é o Full HD. Num monitor 1080p, o 1440p só amplia a imagem e pesa mais.
+en 1080p is Full HD. On a 1080p monitor, 1440p only upscales the image and costs more.
+es 1080p es Full HD. En un monitor 1080p, 1440p solo amplía la imagen y pesa más.
+de 1080p ist Full HD. Auf einem 1080p-Monitor skaliert 1440p nur hoch und kostet mehr.
+
+pt Quadros por segundo
+en Frames per second
+es Cuadros por segundo
+de Bilder pro Sekunde
+
+pt Quanto mais, mais pesa no jogo. Em monitor de 144 Hz, ficam suaves 72 e 144.
+en The more, the heavier on the game. On a 144 Hz monitor, 72 and 144 look smooth.
+es Cuantos más, más pesa en el juego. En un monitor de 144 Hz, se ven fluidos 72 y 144.
+de Je mehr, desto schwerer fürs Spiel. Auf 144-Hz-Monitoren sind 72 und 144 flüssig.
+
+pt Cerca de {0} por minuto ({1} Mbps).
+en About {0} per minute ({1} Mbps).
+es Unos {0} por minuto ({1} Mbps).
+de Etwa {0} pro Minute ({1} Mbit/s).
+
+pt Mostrar o cursor do mouse
+en Show the mouse cursor
+es Mostrar el cursor del ratón
+de Mauszeiger anzeigen
+
+pt Som
+en Sound
+es Sonido
+de Ton
+
+pt Só o jogo
+en Game only
+es Solo el juego
+de Nur Spiel
+
+pt Tudo do PC
+en Whole PC
+es Todo el PC
+de Ganzer PC
+
+pt Sem som do PC
+en No PC sound
+es Sin sonido del PC
+de Ohne PC-Ton
+
+pt Discord, música e avisos ficam de fora. Sem jogo aberto, grava o som do PC.
+en Discord, music and notifications are left out. With no game open, records the PC sound.
+es Discord, música y avisos quedan fuera. Sin juego abierto, graba el sonido del PC.
+de Discord, Musik und Hinweise bleiben außen vor. Ohne offenes Spiel wird der PC-Ton aufgenommen.
+
+pt Grava tudo o que sai nos seus fones ou caixas.
+en Records everything that plays through your headphones or speakers.
+es Graba todo lo que suena en tus auriculares o altavoces.
+de Nimmt alles auf, was über Kopfhörer oder Boxen läuft.
+
+pt O vídeo não leva o som do computador.
+en The video does not include the computer sound.
+es El video no lleva el sonido de la computadora.
+de Das Video enthält keinen Computerton.
+
+pt Gravar o microfone
+en Record the microphone
+es Grabar el micrófono
+de Mikrofon aufnehmen
+
+pt Sua voz entra junto com o som.
+en Your voice goes in along with the sound.
+es Tu voz entra junto con el sonido.
+de Deine Stimme wird mit aufgenommen.
+
+pt Separar o som por programa
+en Split audio by program
+es Separar el sonido por programa
+de Ton nach Programm trennen
+
+pt Cada programa e o microfone ficam em uma trilha, para você mutar depois no editor do vídeo.
+en Each program and the microphone get their own track, so you can mute them later in the video editor.
+es Cada programa y el micrófono quedan en una pista, para silenciarlos después en el editor.
+de Jedes Programm und das Mikrofon bekommen eine eigene Spur, die du später im Editor stummschalten kannst.
+
+pt Padrão do Windows
+en Windows default
+es Predeterminado de Windows
+de Windows-Standard
+
+pt Programas nos vídeos
+en Programs in videos
+es Programas en los videos
+de Programme in Videos
+
+pt Clique num programa para deixá-lo de fora (Discord, Spotify, navegador). Vale na hora.
+en Click a program to leave it out (Discord, Spotify, browser). Applies right away.
+es Haz clic en un programa para dejarlo fuera (Discord, Spotify, navegador). Se aplica al momento.
+de Klicke ein Programm an, um es auszuschließen (Discord, Spotify, Browser). Gilt sofort.
+
+pt Atualizar lista
+en Refresh list
+es Actualizar lista
+de Liste aktualisieren
+
+pt Nenhum programa com som aberto agora.
+en No program with sound open right now.
+es Ningún programa con sonido abierto ahora.
+de Gerade ist kein Programm mit Ton offen.
+
+pt Fora dos vídeos. Clique para voltar a gravar.
+en Left out of videos. Click to record it again.
+es Fuera de los videos. Haz clic para volver a grabarlo.
+de Nicht in Videos. Klicken, um es wieder aufzunehmen.
+
+pt Gravado. Clique para deixar de fora.
+en Recorded. Click to leave it out.
+es Se graba. Haz clic para dejarlo fuera.
+de Wird aufgenommen. Klicken zum Ausschließen.
+
+pt Começar e parar de gravar
+en Start and stop recording
+es Empezar y detener la grabación
+de Aufnahme starten und stoppen
+
+pt Opções rápidas por cima do jogo
+en Quick options over the game
+es Opciones rápidas sobre el juego
+de Schnelloptionen über dem Spiel
+
+pt Mutar e desmutar o microfone
+en Mute and unmute the microphone
+es Silenciar y activar el micrófono
+de Mikrofon stumm und an
+
+pt A tecla do microfone muta
+en The microphone key mutes
+es La tecla del micrófono silencia
+de Die Mikrofontaste schaltet stumm
+
+pt O microfone no PC inteiro: Discord e jogo também param de ouvir você.
+en The microphone across the whole PC: Discord and the game stop hearing you too.
+es El micrófono en todo el PC: Discord y el juego también dejan de oírte.
+de Das Mikrofon am ganzen PC: Auch Discord und das Spiel hören dich nicht mehr.
+
+pt Só a sua voz nos vídeos e clipes. No Discord e no jogo continuam ouvindo.
+en Only your voice in videos and clips. Discord and the game keep hearing you.
+es Solo tu voz en videos y clips. En Discord y en el juego te siguen oyendo.
+de Nur in Videos und Clips. Discord und Spiel hören dich weiter.
+
+pt No PC todo
+en Whole PC
+es En todo el PC
+de Ganzer PC
+
+pt Só na gravação
+en Recording only
+es Solo en la grabación
+de Nur Aufnahme
+
+pt Outro programa já usa esta combinação. Escolha outra.
+en Another program already uses this combination. Choose another.
+es Otro programa ya usa esta combinación. Elige otra.
+de Ein anderes Programm nutzt diese Kombination. Wähle eine andere.
+
+pt Clique no botão e aperte a combinação. Apagar remove, Esc cancela.
+en Click the button and press the combination. Delete removes it, Esc cancels.
+es Haz clic en el botón y pulsa la combinación. Delete la quita, Esc cancela.
+de Knopf anklicken und Kombination drücken. Entf löscht, Esc bricht ab.
+
+pt Aperte as teclas...
+en Press the keys...
+es Pulsa las teclas...
+de Tasten drücken...
+
+pt Use com Ctrl ou Alt
+en Use with Ctrl or Alt
+es Úsala con Ctrl o Alt
+de Mit Strg oder Alt
+
+pt 1 hora
+en 1 hour
+es 1 hora
+de 1 Stunde
+
+pt Keypad (teclas e mouse)
+en Keypad (keys and mouse)
+es Keypad (teclas y ratón)
+de Keypad (Tasten und Maus)
+
+pt Mostra o mouse e as teclas acendendo enquanto você joga. Só as teclas escolhidas são lidas, e nada do que você digita é guardado.
+en Shows the mouse and keys lighting up while you play. Only the chosen keys are read, and nothing you type is stored.
+es Muestra el ratón y las teclas iluminándose mientras juegas. Solo se leen las teclas elegidas y nada de lo que escribes se guarda.
+de Zeigt Maus und Tasten aufleuchtend beim Spielen. Nur die gewählten Tasten werden gelesen, nichts Getipptes wird gespeichert.
+
+pt Só no vídeo
+en Video only
+es Solo en el video
+de Nur im Video
+
+pt Na tela e no vídeo
+en On screen and video
+es En pantalla y video
+de Bildschirm und Video
+
+pt Nada aparece enquanto você joga: o keypad só está no vídeo gravado.
+en Nothing shows while you play: the keypad is only in the recorded video.
+es No aparece nada mientras juegas: el keypad solo está en el video grabado.
+de Beim Spielen ist nichts zu sehen: Das Keypad ist nur im Video.
+
+pt Aparece por cima do jogo (o clique atravessa) e também no vídeo. Em tela cheia exclusiva o Windows não deixa desenhar por cima: use "tela cheia sem borda".
+en Shows on top of the game (clicks go through) and also in the video. In exclusive full screen Windows does not allow drawing on top: use "borderless full screen".
+es Aparece sobre el juego (el clic lo atraviesa) y también en el video. En pantalla completa exclusiva Windows no deja dibujar encima: usa "pantalla completa sin bordes".
+de Erscheint über dem Spiel (Klicks gehen durch) und im Video. Im exklusiven Vollbild erlaubt Windows das nicht: Nutze „randloses Vollbild“.
+
+pt Modelos prontos
+en Ready-made styles
+es Modelos listos
+de Fertige Vorlagen
+
+pt Um clique troca o visual inteiro. Depois dá para mudar cada detalhe abaixo.
+en One click changes the whole look. You can tweak every detail below afterwards.
+es Un clic cambia todo el aspecto. Después puedes ajustar cada detalle abajo.
+de Ein Klick ändert das ganze Aussehen. Danach kannst du jedes Detail unten anpassen.
+
+pt Como fica (aperte as teclas para ver):
+en Preview (press the keys to see):
+es Vista previa (pulsa las teclas para ver):
+de Vorschau (drücke die Tasten):
+
+pt Onde fica
+en Where it goes
+es Dónde va
+de Position
+
+pt Arraste o desenho na tela ao lado, ou escolha um canto.
+en Drag the drawing on the screen beside it, or pick a corner.
+es Arrastra el dibujo en la pantalla de al lado, o elige una esquina.
+de Ziehe das Bild auf dem Bildschirm daneben oder wähle eine Ecke.
+
+pt Embaixo à esquerda
+en Bottom left
+es Abajo a la izquierda
+de Unten links
+
+pt Embaixo no meio
+en Bottom center
+es Abajo en el centro
+de Unten Mitte
+
+pt Embaixo à direita
+en Bottom right
+es Abajo a la derecha
+de Unten rechts
+
+pt Em cima à esquerda
+en Top left
+es Arriba a la izquierda
+de Oben links
+
+pt Em cima à direita
+en Top right
+es Arriba a la derecha
+de Oben rechts
+
+pt Moderno
+en Modern
+es Moderno
+de Modern
+
+pt Contorno
+en Outline
+es Contorno
+de Umriss
+
+pt Riscado
+en Striped
+es Rayado
+de Schraffiert
+
+pt Tático
+en Tactical
+es Táctico
+de Taktisch
+
+pt Retrô
+en Retro
+es Retro
+de Retro
+
+pt Veloz
+en Swift
+es Veloz
+de Rasant
+
+pt Estilo das teclas
+en Key style
+es Estilo de las teclas
+de Tastenstil
+
+pt Cada estilo tem a sua letra.
+en Each style has its own font.
+es Cada estilo tiene su letra.
+de Jeder Stil hat seine Schrift.
+
+pt Formato do mouse
+en Mouse shape
+es Forma del ratón
+de Mausform
+
+pt Clássico
+en Classic
+es Clásico
+de Klassisch
+
+pt Gamer
+en Gamer
+es Gamer
+de Gamer
+
+pt Ergonômico
+en Ergonomic
+es Ergonómico
+de Ergonomisch
+
+pt Só botões
+en Buttons only
+es Solo botones
+de Nur Tasten
+
+pt À direita
+en Right
+es A la derecha
+de Rechts
+
+pt Em cima
+en Top
+es Arriba
+de Oben
+
+pt À esquerda
+en Left
+es A la izquierda
+de Links
+
+pt Onde o mouse fica, junto das teclas
+en Where the mouse sits, next to the keys
+es Dónde va el ratón, junto a las teclas
+de Wo die Maus neben den Tasten sitzt
+
+pt Reto
+en Straight
+es Recto
+de Gerade
+
+pt Itálico
+en Italic
+es Cursiva
+de Kursiv
+
+pt Girado
+en Rotated
+es Girado
+de Gedreht
+
+pt Inclinação das teclas
+en Key tilt
+es Inclinación de las teclas
+de Neigung der Tasten
+
+pt Como no teclado
+en Like a keyboard
+es Como en el teclado
+de Wie Tastatur
+
+pt Juntinhas
+en Compact
+es Juntas
+de Kompakt
+
+pt Arrumação das teclas
+en Key layout
+es Disposición de las teclas
+de Tastenanordnung
+
+pt Juntinhas: sem o desencontro das fileiras.
+en Compact: without the row offset.
+es Juntas: sin el desfase de las filas.
+de Kompakt: ohne Versatz der Reihen.
+
+pt Tamanho
+en Size
+es Tamaño
+de Größe
+
+pt Pequeno
+en Small
+es Pequeño
+de Klein
+
+pt Grande
+en Large
+es Grande
+de Groß
+
+pt Enorme
+en Huge
+es Enorme
+de Riesig
+
+pt Transparência
+en Transparency
+es Transparencia
+de Transparenz
+
+pt Bem leve
+en Very light
+es Muy ligera
+de Sehr leicht
+
+pt Média
+en Medium
+es Media
+de Mittel
+
+pt Sólido
+en Solid
+es Sólido
+de Deckend
+
+pt Cor da tecla apertada
+en Pressed key color
+es Color de la tecla pulsada
+de Farbe gedrückter Tasten
+
+pt Teclas que aparecem
+en Keys shown
+es Teclas que aparecen
+de Angezeigte Tasten
+
+pt Clique para pôr ou tirar.
+en Click to add or remove.
+es Haz clic para poner o quitar.
+de Klicken zum Hinzufügen oder Entfernen.
+
+pt Ver na tela por 8 segundos
+en Show on screen for 8 seconds
+es Ver en pantalla por 8 segundos
+de 8 Sekunden am Bildschirm zeigen
+
+pt + Outra tecla
+en + Another key
+es + Otra tecla
+de + Weitere Taste
+
+pt Voltar ao padrão
+en Restore defaults
+es Volver al predeterminado
+de Zurücksetzen
+
+pt Aperte a tecla... (Esc cancela)
+en Press the key... (Esc cancels)
+es Pulsa la tecla... (Esc cancela)
+de Taste drücken... (Esc bricht ab)
+
+pt Jogos
+en Games
+es Juegos
+de Spiele
+
+pt Perfis prontos. O Free North reconhece o jogo quando ele abre.
+en Ready-made profiles. Free North recognizes the game when it opens.
+es Perfiles listos. Free North reconoce el juego cuando se abre.
+de Fertige Profile. Free North erkennt das Spiel beim Start.
+
+pt Aberto agora
+en Open now
+es Abierto ahora
+de Läuft gerade
+
+pt Bom
+en Good
+es Bueno
+de Gut
+
+pt Perfil ligado
+en Profile on
+es Perfil activado
+de Profil an
+
+pt Adicionar jogo
+en Add game
+es Añadir juego
+de Spiel hinzufügen
+
+pt Perfil: {0}
+en Profile: {0}
+es Perfil: {0}
+de Profil: {0}
+
+pt Reconhecido por\s
+en Recognized by\s
+es Reconocido por\s
+de Erkannt an\s
+
+pt Otimizar este jogo
+en Optimize this game
+es Optimizar este juego
+de Dieses Spiel optimieren
+
+pt Desligado, o Free North ignora o jogo.
+en When off, Free North ignores the game.
+es Desactivado, Free North ignora el juego.
+de Ist es aus, ignoriert Free North das Spiel.
+
+pt Padrão
+en Default
+es Predeterminado
+de Standard
+
+pt Não mexer
+en Leave alone
+es No tocar
+de Nichts tun
+
+pt Economia
+en Save power
+es Ahorro
+de Sparen
+
+pt Apps em segundo plano neste jogo
+en Background apps in this game
+es Apps en segundo plano en este juego
+de Hintergrund-Apps in diesem Spiel
+
+pt "Padrão" segue o que você escolheu na tela Otimizar.
+en "Default" follows what you chose on the Optimize screen.
+es "Predeterminado" sigue lo que elegiste en Optimizar.
+de „Standard“ folgt deiner Wahl unter Optimieren.
+
+pt Prioridade acima do normal
+en Above normal priority
+es Prioridad por encima de lo normal
+de Priorität höher als normal
+
+pt O processador atende o jogo primeiro. Alguns anti-cheats não deixam.
+en The processor serves the game first. Some anti-cheats do not allow it.
+es El procesador atiende primero al juego. Algunos anti-cheats no lo permiten.
+de Der Prozessor bedient das Spiel zuerst. Manche Anti-Cheats erlauben das nicht.
+
+pt Plano de energia Alto desempenho
+en High performance power plan
+es Plan de energía Alto rendimiento
+de Energiesparplan Höchstleistung
+
+pt Volta ao seu plano quando o jogo fecha.
+en Returns to your plan when the game closes.
+es Vuelve a tu plan cuando se cierra el juego.
+de Beim Beenden gilt wieder dein Plan.
+
+pt Placa de vídeo de alto desempenho
+en High performance graphics card
+es Tarjeta gráfica de alto rendimiento
+de Hochleistungs-Grafikkarte
+
+pt Importa em notebooks com duas placas. Vale da próxima vez que o jogo abrir.
+en Matters on laptops with two cards. Applies the next time the game opens.
+es Importa en portátiles con dos gráficas. Vale la próxima vez que abra el juego.
+de Wichtig bei Laptops mit zwei Karten. Gilt ab dem nächsten Spielstart.
+
+pt Desligar otimizações de tela cheia
+en Disable full screen optimizations
+es Desactivar optimizaciones de pantalla completa
+de Vollbildoptimierungen deaktivieren
+
+pt Para testar: ajuda em alguns PCs e em outros não. Vale da próxima vez.
+en Worth trying: helps on some PCs and not on others. Applies next time.
+es Para probar: ayuda en algunos PC y en otros no. Vale la próxima vez.
+de Zum Ausprobieren: hilft auf manchen PCs, auf anderen nicht. Gilt beim nächsten Mal.
+
+pt Remover este jogo
+en Remove this game
+es Quitar este juego
+de Dieses Spiel entfernen
+
+pt Ajustes recomendados dentro do jogo
+en Recommended in-game settings
+es Ajustes recomendados dentro del juego
+de Empfohlene Einstellungen im Spiel
+
+pt O Free North não mexe nos arquivos do jogo: faça estes ajustes no menu dele. É daqui que vem o maior ganho de FPS.
+en Free North does not touch the game files: make these changes in its menu. This is where the biggest FPS gain comes from.
+es Free North no toca los archivos del juego: haz estos ajustes en su menú. De aquí viene la mayor ganancia de FPS.
+de Free North ändert keine Spieldateien: Stelle das im Spielmenü ein. Hier kommt der größte FPS-Gewinn her.
+
+pt Aplicado. Abra o Roblox e confira o FPS com Shift + F5.
+en Applied. Open Roblox and check the FPS with Shift + F5.
+es Aplicado. Abre Roblox y comprueba los FPS con Shift + F5.
+de Angewendet. Öffne Roblox und prüfe die FPS mit Umschalt + F5.
+
+pt O Roblox está aberto: vale quando você fechar e abrir de novo.
+en Roblox is open: it applies when you close and reopen it.
+es Roblox está abierto: se aplica cuando lo cierres y vuelvas a abrir.
+de Roblox läuft: Es gilt nach Schließen und erneutem Öffnen.
+
+pt Abra e feche o Roblox uma vez para ele criar as configurações; o Free North aplica sozinho.
+en Open and close Roblox once so it creates its settings; Free North applies it by itself.
+es Abre y cierra Roblox una vez para que cree sus ajustes; Free North lo aplica solo.
+de Öffne und schließe Roblox einmal, damit es Einstellungen anlegt; Free North wendet es selbst an.
+
+pt Não achei o Roblox instalado neste usuário.
+en Roblox is not installed for this user.
+es No encontré Roblox instalado en este usuario.
+de Roblox ist für diesen Benutzer nicht installiert.
+
+pt Não consegui mudar os arquivos do Roblox. Detalhes em registro.txt.
+en Could not change the Roblox files. Details in registro.txt.
+es No se pudieron cambiar los archivos de Roblox. Detalles en registro.txt.
+de Die Roblox-Dateien ließen sich nicht ändern. Details in registro.txt.
+
+pt Desligado: o Roblox usa o limite escolhido no menu dele.
+en Off: Roblox uses the limit chosen in its menu.
+es Desactivado: Roblox usa el límite elegido en su menú.
+de Aus: Roblox nutzt das Limit aus seinem Menü.
+
+pt Sem limite
+en No limit
+es Sin límite
+de Unbegrenzt
+
+pt Desbloquear o FPS do Roblox
+en Unlock Roblox FPS
+es Desbloquear los FPS de Roblox
+de Roblox-FPS freischalten
+
+pt Passar do limite do Roblox
+en Go past the Roblox limit
+es Superar el límite de Roblox
+de Das Roblox-Limit überschreiten
+
+pt Muda o limite de quadros nas configurações do próprio Roblox e grava a FastFlag de FPS. Nada é injetado no jogo. Com isto ligado, não mexa na Taxa máxima de quadros no menu dele.
+en Changes the frame limit in Roblox's own settings and writes the FPS FastFlag. Nothing is injected into the game. With this on, do not change Maximum frame rate in its menu.
+es Cambia el límite de cuadros en los ajustes de Roblox y escribe la FastFlag de FPS. No se inyecta nada en el juego. Con esto activado, no toques la tasa máxima de cuadros en su menú.
+de Ändert das Bildlimit in den Roblox-Einstellungen und setzt die FPS-FastFlag. Nichts wird ins Spiel eingeschleust. Ändere dann nicht die maximale Bildrate im Spielmenü.
+
+pt Programas (*.exe)|*.exe
+en Programs (*.exe)|*.exe
+es Programas (*.exe)|*.exe
+de Programme (*.exe)|*.exe
+
+pt Escolha o .exe do jogo
+en Choose the game's .exe
+es Elige el .exe del juego
+de Wähle die .exe des Spiels
+
+pt Este jogo já está na lista
+en This game is already on the list
+es Este juego ya está en la lista
+de Dieses Spiel ist schon in der Liste
+
+pt Novidades
+en What's new
+es Novedades
+de Neuigkeiten
+
+pt O que mudou em cada versão
+en What changed in each version
+es Qué cambió en cada versión
+de Was sich in jeder Version geändert hat
+
+pt Instalada
+en Installed
+es Instalada
+de Installiert
+
+pt Otimizar
+en Optimize
+es Optimizar
+de Optimieren
+
+pt Só o que tem efeito de verdade, e tudo pode ser desfeito.
+en Only what really has an effect, and everything can be undone.
+es Solo lo que tiene efecto de verdad, y todo se puede deshacer.
+de Nur was wirklich wirkt, und alles lässt sich rückgängig machen.
+
+pt Apps em segundo plano quando um jogo abre
+en Background apps when a game opens
+es Apps en segundo plano al abrir un juego
+de Hintergrund-Apps beim Spielstart
+
+pt Liberar a memória dos apps congelados
+en Free the memory of frozen apps
+es Liberar la memoria de las apps congeladas
+de Speicher eingefrorener Apps freigeben
+
+pt O Windows guarda o conteúdo comprimido ou no disco e devolve quando o app volta. Nada se perde enquanto o PC continuar ligado.
+en Windows keeps the content compressed or on disk and brings it back when the app returns. Nothing is lost while the PC stays on.
+es Windows guarda el contenido comprimido o en disco y lo devuelve cuando la app vuelve. Nada se pierde mientras el PC siga encendido.
+de Windows hält den Inhalt komprimiert oder auf der Platte und holt ihn zurück. Solange der PC läuft, geht nichts verloren.
+
+pt Soltar os apps quando eu sair do jogo
+en Release apps when I leave the game
+es Soltar las apps cuando salga del juego
+de Apps freigeben, wenn ich das Spiel verlasse
+
+pt No Alt+Tab tudo volta a responder; ao voltar para o jogo, para de novo.
+en On Alt+Tab everything responds again; back in the game, it stops again.
+es Con Alt+Tab todo vuelve a responder; al volver al juego, se detiene de nuevo.
+de Bei Alt+Tab reagiert alles wieder; zurück im Spiel wird erneut angehalten.
+
+pt Não mexer na voz
+en Leave voice alone
+es No tocar la voz
+de Sprachchat in Ruhe lassen
+
+pt Discord, TeamSpeak e Mumble continuam.
+en Discord, TeamSpeak and Mumble keep running.
+es Discord, TeamSpeak y Mumble siguen.
+de Discord, TeamSpeak und Mumble laufen weiter.
+
+pt Não mexer na música
+en Leave music alone
+es No tocar la música
+de Musik in Ruhe lassen
+
+pt Spotify, Deezer e outros continuam tocando.
+en Spotify, Deezer and others keep playing.
+es Spotify, Deezer y otros siguen sonando.
+de Spotify, Deezer und andere spielen weiter.
+
+pt Não mexer nos navegadores
+en Leave browsers alone
+es No tocar los navegadores
+de Browser in Ruhe lassen
+
+pt Ligue se você assiste algo enquanto joga.
+en Turn on if you watch something while playing.
+es Actívalo si ves algo mientras juegas.
+de Einschalten, wenn du beim Spielen etwas schaust.
+
+pt Quem seria afetado agora
+en Who would be affected now
+es Quién se vería afectado ahora
+de Wen es jetzt treffen würde
+
+pt Sempre ficam de fora: Windows, anti-cheat, Steam, Riot, Epic e outros lançadores, drivers, áudio, mouse e teclado, antivírus, VPN, gravação, OneDrive e tudo que roda como administrador.
+en Always left out: Windows, anti-cheat, Steam, Riot, Epic and other launchers, drivers, audio, mouse and keyboard, antivirus, VPN, recording, OneDrive and everything running as administrator.
+es Siempre quedan fuera: Windows, anti-cheat, Steam, Riot, Epic y otros lanzadores, drivers, audio, ratón y teclado, antivirus, VPN, grabación, OneDrive y todo lo que corre como administrador.
+de Immer ausgenommen: Windows, Anti-Cheat, Steam, Riot, Epic und andere Launcher, Treiber, Audio, Maus und Tastatur, Virenschutz, VPN, Aufnahme, OneDrive und alles mit Administratorrechten.
+
+pt O que deixamos de fora, de propósito
+en What we leave out on purpose
+es Lo que dejamos fuera a propósito
+de Was wir bewusst weglassen
+
+pt Esvaziar a RAM de apps funcionando
+en Emptying the RAM of running apps
+es Vaciar la RAM de apps en marcha
+de RAM laufender Apps leeren
+
+pt Eles puxam tudo de volta na hora e isso causa travadas. Só sai da memória o que está congelado.
+en They pull everything back right away and that causes stutter. Only frozen content leaves memory.
+es Lo recuperan todo enseguida y eso causa tirones. Solo sale de la memoria lo que está congelado.
+de Sie holen alles sofort zurück, das ruckelt. Nur Eingefrorenes verlässt den Speicher.
+
+pt Ajuste de "timer resolution"
+en "Timer resolution" tweak
+es Ajuste de "timer resolution"
+de „Timer Resolution“-Tweak
+
+pt Desde o Windows 10 2004 um programa não muda mais o relógio dos outros.
+en Since Windows 10 2004 one program no longer changes the clock for others.
+es Desde Windows 10 2004 un programa ya no cambia el reloj de los demás.
+de Seit Windows 10 2004 ändert ein Programm nicht mehr den Takt der anderen.
+
+pt Listas de FastFlags "mágicas" do Roblox
+en "Magic" Roblox FastFlag lists
+es Listas de FastFlags "mágicas" de Roblox
+de „Magische“ FastFlag-Listen für Roblox
+
+pt O jogo ignora o que não está na lista liberada por ele. O desbloqueio de FPS fica na aba Jogos.
+en The game ignores what is not on its allowed list. The FPS unlock is in the Games tab.
+es El juego ignora lo que no está en su lista permitida. El desbloqueo de FPS está en Juegos.
+de Das Spiel ignoriert, was nicht auf seiner Liste steht. Die FPS-Freischaltung ist unter Spiele.
+
+pt Truques de registro "mágicos"
+en "Magic" registry tricks
+es Trucos de registro "mágicos"
+de „Magische“ Registry-Tricks
+
+pt Sem ganho comprovado e difíceis de desfazer.
+en No proven gain and hard to undo.
+es Sin ganancia comprobada y difíciles de deshacer.
+de Kein belegter Nutzen und schwer rückgängig zu machen.
+
+pt Fechar os apps ao jogar?
+en Close apps when playing?
+es ¿Cerrar las apps al jugar?
+de Apps beim Spielen schließen?
+
+pt Quando um jogo abrir, o Free North vai pedir para os programas com janela fecharem. Salve seus trabalhos antes de jogar.
+en When a game opens, Free North will ask programs with windows to close. Save your work before playing.
+es Cuando se abra un juego, Free North pedirá que se cierren los programas con ventana. Guarda tu trabajo antes de jugar.
+de Beim Spielstart bittet Free North Programme mit Fenstern, sich zu schließen. Speichere vorher deine Arbeit.
+
+pt Usar Fechar
+en Use Close
+es Usar Cerrar
+de Schließen nutzen
+
+pt Nenhum app para mexer no momento.
+en No apps to act on right now.
+es Ninguna app para tocar ahora.
+de Gerade keine Apps zu behandeln.
+
+pt {0} programas, {1} de memória em uso.
+en {0} programs, {1} of memory in use.
+es {0} programas, {1} de memoria en uso.
+de {0} Programme, {1} Speicher belegt.
+
+pt Nunca mexer
+en Never touch
+es Nunca tocar
+de Nie anfassen
+
+pt 1 processo
+en 1 process
+es 1 proceso
+de 1 Prozess
+
+pt {0} processos
+en {0} processes
+es {0} procesos
+de {0} Prozesse
+
+pt Sua lista (clique para tirar)
+en Your list (click to remove)
+es Tu lista (clic para quitar)
+de Deine Liste (zum Entfernen klicken)
+
+pt Windows
+en Windows
+es Windows
+de Windows
+
+pt Modo de Jogo do Windows
+en Windows Game Mode
+es Modo de Juego de Windows
+de Windows-Spielmodus
+
+pt Reduz tarefas do sistema durante a partida.
+en Reduces system tasks during a match.
+es Reduce tareas del sistema durante la partida.
+de Verringert Systemaufgaben während der Partie.
+
+pt Desligar captura da Xbox Game Bar
+en Turn off Xbox Game Bar capture
+es Desactivar la captura de Xbox Game Bar
+de Aufnahme der Xbox Game Bar ausschalten
+
+pt Para a gravação em segundo plano. Você perde o atalho de gravar clipes dela.
+en Stops background recording. You lose its clip shortcut.
+es Detiene la grabación en segundo plano. Pierdes su atajo de clips.
+de Beendet die Hintergrundaufnahme. Ihr Clip-Kürzel entfällt.
+
+pt Reduzir efeitos visuais
+en Reduce visual effects
+es Reducir efectos visuales
+de Visuelle Effekte reduzieren
+
+pt Tira a transparência e as animações do Windows. Ajuda mais em PCs fracos.
+en Removes Windows transparency and animations. Helps more on weak PCs.
+es Quita la transparencia y las animaciones de Windows. Ayuda más en PC modestos.
+de Schaltet Transparenz und Animationen von Windows ab. Hilft vor allem schwachen PCs.
+
+pt Agendamento de GPU por hardware
+en Hardware-accelerated GPU scheduling
+es Programación de GPU acelerada por hardware
+de Hardwarebeschleunigte GPU-Planung
+
+pt Só o Windows muda isso, e ele pede para reiniciar.
+en Only Windows changes this, and it asks for a restart.
+es Solo Windows lo cambia, y pide reiniciar.
+de Das ändert nur Windows und verlangt einen Neustart.
+
+pt Taxa de atualização do monitor
+en Monitor refresh rate
+es Frecuencia de actualización del monitor
+de Bildwiederholrate des Monitors
+
+pt Monitor de 144 Hz configurado em 60 Hz é mais comum do que parece.
+en A 144 Hz monitor set to 60 Hz is more common than it seems.
+es Un monitor de 144 Hz configurado en 60 Hz es más común de lo que parece.
+de Ein 144-Hz-Monitor auf 60 Hz ist häufiger, als man denkt.
+
+pt Arquivos temporários com mais de um dia. Libera espaço em disco; não aumenta o FPS.
+en Temporary files older than a day. Frees disk space; does not raise FPS.
+es Archivos temporales de más de un día. Libera espacio en disco; no sube los FPS.
+de Temporäre Dateien älter als ein Tag. Schafft Platz, erhöht aber nicht die FPS.
+
+pt Analisar
+en Scan
+es Analizar
+de Analysieren
+
+pt Analisando...
+en Scanning...
+es Analizando...
+de Analyse läuft...
+
+pt {0} arquivos, {1}.
+en {0} files, {1}.
+es {0} archivos, {1}.
+de {0} Dateien, {1}.
+
+pt Apagar arquivos temporários?
+en Delete temporary files?
+es ¿Borrar archivos temporales?
+de Temporäre Dateien löschen?
+
+pt {0} arquivos da sua pasta Temp ({1}). Eles são apagados de vez, sem passar pela Lixeira.
+en {0} files from your Temp folder ({1}). They are deleted for good, skipping the Recycle Bin.
+es {0} archivos de tu carpeta Temp ({1}). Se borran definitivamente, sin pasar por la Papelera.
+de {0} Dateien aus deinem Temp-Ordner ({1}). Sie werden endgültig gelöscht, ohne Papierkorb.
+
+pt {0} arquivos apagados, {1} livres. O que estava em uso ficou.
+en {0} files deleted, {1} freed. What was in use stayed.
+es {0} archivos borrados, {1} libres. Lo que estaba en uso se quedó.
+de {0} Dateien gelöscht, {1} frei. Benutzte Dateien blieben.
+
+pt Limpeza
+en Cleanup
+es Limpieza
+de Aufräumen
+
+pt Aguardando um jogo
+en Waiting for a game
+es Esperando un juego
+de Warte auf ein Spiel
+
+pt Abra um jogo e o perfil dele entra sozinho.
+en Open a game and its profile kicks in by itself.
+es Abre un juego y su perfil entra solo.
+de Starte ein Spiel, und sein Profil greift von selbst.
+
+pt Painel
+en Dashboard
+es Panel
+de Übersicht
+
+pt O que está acontecendo no seu PC agora
+en What is happening on your PC right now
+es Lo que pasa en tu PC ahora
+de Was gerade auf deinem PC passiert
+
+pt Congelar apps agora
+en Freeze apps now
+es Congelar apps ahora
+de Apps jetzt einfrieren
+
+pt Apps soltos
+en Apps released
+es Apps sueltas
+de Apps freigegeben
+
+pt Diagnóstico do PC
+en PC check-up
+es Diagnóstico del PC
+de PC-Check
+
+pt Quem está gastando agora
+en Who is using the most now
+es Quién está gastando ahora
+de Wer gerade am meisten braucht
+
+pt Não há apps para congelar
+en No apps to freeze
+es No hay apps para congelar
+de Keine Apps zum Einfrieren
+
+pt \se mais {0}
+en \sand {0} more
+es \sy {0} más
+de \sund {0} weitere
+
+pt Congelar apps agora?
+en Freeze apps now?
+es ¿Congelar apps ahora?
+de Apps jetzt einfrieren?
+
+pt Vão parar: {0}.\n\nSão {1} processos. Eles voltam como estavam quando você clicar em Desfazer.\nAtalho de emergência: Ctrl+Alt+F11.
+en These will stop: {0}.\n\n{1} processes in all. They come back as they were when you click Undo.\nEmergency shortcut: Ctrl+Alt+F11.
+es Se detendrán: {0}.\n\nSon {1} procesos. Vuelven como estaban cuando pulses Deshacer.\nAtajo de emergencia: Ctrl+Alt+F11.
+de Angehalten werden: {0}.\n\nInsgesamt {1} Prozesse. Mit Rückgängig laufen sie weiter wie zuvor.\nNotfall-Kürzel: Strg+Alt+F11.
+
+pt {0} processos congelados
+en {0} processes frozen
+es {0} procesos congelados
+de {0} Prozesse eingefroren
+
+pt Jogando {0}
+en Playing {0}
+es Jugando a {0}
+de Du spielst {0}
+
+pt Há {0}  ·  o jogo usa {1:0}% do processador e {2} de memória
+en For {0}  ·  the game uses {1:0}% of the processor and {2} of memory
+es Hace {0}  ·  el juego usa {1:0}% del procesador y {2} de memoria
+de Seit {0}  ·  das Spiel nutzt {1:0} % Prozessor und {2} Speicher
+
+pt Turbo ligado
+en Turbo on
+es Turbo activado
+de Turbo an
+
+pt Os apps ficam parados até você clicar em Desfazer.
+en Apps stay stopped until you click Undo.
+es Las apps siguen detenidas hasta que pulses Deshacer.
+de Apps bleiben angehalten, bis du auf Rückgängig klickst.
+
+pt {0} liberados
+en {0} freed
+es {0} liberados
+de {0} freigegeben
+
+pt {0} em modo economia
+en {0} in power saving
+es {0} en modo ahorro
+de {0} im Sparmodus
+
+pt {0} núcleos lógicos
+en {0} logical cores
+es {0} núcleos lógicos
+de {0} logische Kerne
+
+pt de {0:0.0} GB
+en of {0:0.0} GB
+es de {0:0.0} GB
+de von {0:0.0} GB
+
+pt Sem leitura neste PC
+en No reading on this PC
+es Sin lectura en este PC
+de Auf diesem PC nicht messbar
+
+pt motor mais ocupado
+en busiest engine
+es motor más ocupado
+de am stärksten ausgelastet
+
+pt Placa
+en Card
+es Gráfica
+de Grafik
+
+pt roteador —
+en router —
+es router —
+de Router —
+
+pt Rede
+en Network
+es Red
+de Netzwerk
+
+pt Seu roteador, a latência e a velocidade da sua internet.
+en Your router, latency and internet speed.
+es Tu router, la latencia y la velocidad de tu internet.
+de Dein Router, die Latenz und dein Internettempo.
+
+pt Não é o seu?
+en Not yours?
+es ¿No es el tuyo?
+de Nicht deiner?
+
+pt Analisar de novo
+en Scan again
+es Analizar de nuevo
+de Neu analysieren
+
+pt Testar agora
+en Test now
+es Probar ahora
+de Jetzt testen
+
+pt Voltar ao detectado
+en Back to detected
+es Volver al detectado
+de Zum erkannten zurück
+
+pt Qual é o seu roteador?
+en Which router do you have?
+es ¿Cuál es tu router?
+de Welchen Router hast du?
+
+pt O modelo costuma estar escrito na etiqueta embaixo dele.
+en The model is usually written on the label underneath it.
+es El modelo suele estar escrito en la etiqueta de debajo.
+de Das Modell steht meist auf dem Etikett an der Unterseite.
+
+pt internet
+en internet
+es internet
+de Internet
+
+pt Latência
+en Latency
+es Latencia
+de Latenz
+
+pt Recebendo
+en Receiving
+es Recibiendo
+de Empfang
+
+pt o que chega agora
+en what is coming in now
+es lo que llega ahora
+de was gerade ankommt
+
+pt Enviando
+en Sending
+es Enviando
+de Senden
+
+pt o que sai agora
+en what is going out now
+es lo que sale ahora
+de was gerade rausgeht
+
+pt Teste de internet
+en Internet test
+es Prueba de internet
+de Internettest
+
+pt Leva uns 15 segundos, usa os servidores de teste da Cloudflare e gasta até 200 MB.
+en Takes about 15 seconds, uses Cloudflare's test servers and uses up to 200 MB.
+es Tarda unos 15 segundos, usa los servidores de prueba de Cloudflare y gasta hasta 200 MB.
+de Dauert etwa 15 Sekunden, nutzt die Testserver von Cloudflare und bis zu 200 MB.
+
+pt {0} · roteador em {1}
+en {0} · router at {1}
+es {0} · router en {1}
+de {0} · Router unter {1}
+
+pt Analisando sua rede…
+en Scanning your network…
+es Analizando tu red…
+de Dein Netzwerk wird analysiert…
+
+pt Procurando o roteador
+en Looking for the router
+es Buscando el router
+de Router wird gesucht
+
+pt Perguntando o modelo a ele
+en Asking it for its model
+es Preguntándole el modelo
+de Modell wird abgefragt
+
+pt Escolhido por você
+en Chosen by you
+es Elegido por ti
+de Von dir gewählt
+
+pt Sem rede
+en No network
+es Sin red
+de Kein Netzwerk
+
+pt Ligue o cabo ou o Wi-Fi e clique em Analisar de novo.
+en Connect the cable or Wi-Fi and click Scan again.
+es Conecta el cable o el Wi-Fi y haz clic en Analizar de nuevo.
+de Kabel oder WLAN verbinden und auf Neu analysieren klicken.
+
+pt Reconhecido: {0} informou “{1}”.
+en Recognized: {0} reported “{1}”.
+es Reconocido: {0} informó “{1}”.
+de Erkannt: {0} meldete „{1}“.
+
+pt Roteador {0}
+en {0} router
+es Router {0}
+de {0}-Router
+
+pt Deu para saber a marca, não o modelo. O desenho é o formato mais comum dela.
+en The brand is known, not the model. The drawing is its most common shape.
+es Se sabe la marca, no el modelo. El dibujo es su formato más común.
+de Die Marke ist bekannt, das Modell nicht. Gezeichnet ist die häufigste Bauform.
+
+pt Modelo não identificado
+en Unidentified model
+es Modelo no identificado
+de Modell nicht erkannt
+
+pt Este roteador não diz o modelo. Clique em “Não é o seu?” e escolha o desenho.
+en This router does not report its model. Click “Not yours?” and pick the drawing.
+es Este router no dice el modelo. Haz clic en “¿No es el tuyo?” y elige el dibujo.
+de Dieser Router nennt sein Modell nicht. Klicke auf „Nicht deiner?“ und wähle das Bild.
+
+pt sem resposta
+en no reply
+es sin respuesta
+de keine Antwort
+
+pt roteador\s
+en router\s
+es router\s
+de Router\s
+
+pt Internet
+en Internet
+es Internet
+de Internet
+
+pt Roteador
+en Router
+es Router
+de Router
+
+pt Testar durante o jogo?
+en Test during the game?
+es ¿Probar durante el juego?
+de Während des Spiels testen?
+
+pt {0} está aberto. O teste ocupa a internet por uns 15 segundos e pode dar lag na partida.
+en {0} is open. The test uses the internet for about 15 seconds and may lag the match.
+es {0} está abierto. La prueba ocupa internet unos 15 segundos y puede dar lag en la partida.
+de {0} läuft. Der Test belegt etwa 15 Sekunden die Leitung und kann Lags verursachen.
+
+pt Testar mesmo assim
+en Test anyway
+es Probar igualmente
+de Trotzdem testen
+
+pt {0} Oscilação do ping: {1:0} ms. Perda: {2:0}%.
+en {0} Ping jitter: {1:0} ms. Loss: {2:0}%.
+es {0} Oscilación del ping: {1:0} ms. Pérdida: {2:0}%.
+de {0} Ping-Schwankung: {1:0} ms. Verlust: {2:0} %.
+
+pt \sCom a internet ocupada o ping vai a {0:0} ms.
+en \sWith the internet busy the ping goes to {0:0} ms.
+es \sCon internet ocupado el ping llega a {0:0} ms.
+de \sBei ausgelasteter Leitung steigt der Ping auf {0:0} ms.
+
+pt \sNo Wi-Fi: um cabo costuma baixar a latência nos jogos.
+en \sOn Wi-Fi: a cable usually lowers latency in games.
+es \sCon Wi-Fi: un cable suele bajar la latencia en los juegos.
+de \sÜber WLAN: Ein Kabel senkt meist die Latenz in Spielen.
+
+pt Teste cancelado.
+en Test cancelled.
+es Prueba cancelada.
+de Test abgebrochen.
+
+pt O teste demorou demais e parou.
+en The test took too long and stopped.
+es La prueba tardó demasiado y se detuvo.
+de Der Test dauerte zu lange und wurde beendet.
+
+pt Não deu para testar:\s
+en Could not test:\s
+es No se pudo probar:\s
+de Test nicht möglich:\s
+
+pt confira sua internet e tente de novo.
+en check your internet and try again.
+es revisa tu internet e inténtalo de nuevo.
+de prüfe dein Internet und versuche es erneut.
+
+pt Há pacotes se perdendo, o que causa travadas e teleporte nos jogos.
+en Packets are being lost, which causes stutter and teleporting in games.
+es Se pierden paquetes, lo que causa tirones y teletransporte en los juegos.
+de Pakete gehen verloren, das verursacht Ruckler und Teleportieren.
+
+pt Ótima para jogar online.
+en Great for playing online.
+es Excelente para jugar en línea.
+de Hervorragend zum Online-Spielen.
+
+pt Boa para jogar online.
+en Good for playing online.
+es Buena para jugar en línea.
+de Gut zum Online-Spielen.
+
+pt Pode dar lag em jogos online.
+en May lag in online games.
+es Puede dar lag en juegos en línea.
+de Kann in Online-Spielen laggen.
+
+pt Procurar
+en Search
+es Buscar
+de Suchen
+
+pt Melhor configuração para jogos
+en Best setup for gaming
+es Mejor configuración para juegos
+de Beste Einstellung zum Spielen
+
+pt Mede a sua rede (uns 25 segundos, até 200 MB) e diz o que ajustar no seu roteador.
+en Measures your network (about 25 seconds, up to 200 MB) and tells what to adjust on your router.
+es Mide tu red (unos 25 segundos, hasta 200 MB) y dice qué ajustar en tu router.
+de Misst dein Netz (etwa 25 Sekunden, bis 200 MB) und sagt, was du am Router einstellen solltest.
+
+pt Abrir a página do roteador
+en Open the router page
+es Abrir la página del router
+de Router-Seite öffnen
+
+pt Os ajustes do roteador são feitos na página dele, que pede a senha do roteador (costuma estar na etiqueta). O Free North não pede nem guarda essa senha.
+en Router settings are changed on its own page, which asks for the router password (usually on the label). Free North does not ask for or store that password.
+es Los ajustes del router se hacen en su página, que pide la contraseña del router (suele estar en la etiqueta). Free North no pide ni guarda esa contraseña.
+de Router-Einstellungen änderst du auf seiner Seite, die das Router-Passwort verlangt (meist auf dem Etikett). Free North fragt es nicht ab und speichert es nicht.
+
+pt Espere o teste de internet terminar.
+en Wait for the internet test to finish.
+es Espera a que termine la prueba de internet.
+de Warte, bis der Internettest fertig ist.
+
+pt Procurar durante o jogo?
+en Search during the game?
+es ¿Buscar durante el juego?
+de Während des Spiels suchen?
+
+pt {0} está aberto. A medição ocupa a internet por uns 15 segundos e pode dar lag na partida.
+en {0} is open. Measuring uses the internet for about 15 seconds and may lag the match.
+es {0} está abierto. La medición ocupa internet unos 15 segundos y puede dar lag en la partida.
+de {0} läuft. Die Messung belegt etwa 15 Sekunden die Leitung und kann Lags verursachen.
+
+pt Procurar mesmo assim
+en Search anyway
+es Buscar igualmente
+de Trotzdem suchen
+
+pt Sem rede: ligue o cabo ou o Wi-Fi e clique em Analisar de novo.
+en No network: connect the cable or Wi-Fi and click Scan again.
+es Sin red: conecta el cable o el Wi-Fi y haz clic en Analizar de nuevo.
+de Kein Netzwerk: Kabel oder WLAN verbinden und auf Neu analysieren klicken.
+
+pt Olhando a ligação com o roteador…
+en Looking at the link to the router…
+es Revisando la conexión con el router…
+de Verbindung zum Router wird geprüft…
+
+pt Comparando os servidores de DNS…
+en Comparing DNS servers…
+es Comparando servidores DNS…
+de DNS-Server werden verglichen…
+
+pt Testando a internet…
+en Testing the internet…
+es Probando internet…
+de Internet wird getestet…
+
+pt Perguntando ao roteador…
+en Asking the router…
+es Preguntando al router…
+de Router wird befragt…
+
+pt Nada urgente: sua rede já está boa para jogar.
+en Nothing urgent: your network is already good for gaming.
+es Nada urgente: tu red ya está bien para jugar.
+de Nichts Dringendes: Dein Netz ist schon gut zum Spielen.
+
+pt 1 ajuste vale a pena.
+en 1 adjustment is worth it.
+es Vale la pena 1 ajuste.
+de 1 Anpassung lohnt sich.
+
+pt {0} ajustes valem a pena.
+en {0} adjustments are worth it.
+es Vale la pena hacer {0} ajustes.
+de {0} Anpassungen lohnen sich.
+
+pt O teste de internet não terminou, então faltam os itens de velocidade.
+en The internet test did not finish, so the speed items are missing.
+es La prueba de internet no terminó, así que faltan los puntos de velocidad.
+de Der Internettest wurde nicht fertig, daher fehlen die Punkte zum Tempo.
+
+pt Onde costuma ficar:\s
+en Where it usually is:\s
+es Dónde suele estar:\s
+de Meist zu finden unter:\s
+
+pt DNS: quem encontra os servidores
+en DNS: who finds the servers
+es DNS: quien encuentra los servidores
+de DNS: findet die Server
+
+pt {0} · em uso
+en {0} · in use
+es {0} · en uso
+de {0} · aktiv
+
+pt Usar {0} neste PC
+en Use {0} on this PC
+es Usar {0} en este PC
+de {0} auf diesem PC nutzen
+
+pt O DNS que você usa já está rápido; não vale trocar.
+en The DNS you use is already fast; not worth changing.
+es El DNS que usas ya es rápido; no vale la pena cambiarlo.
+de Dein DNS ist schon schnell; Wechseln lohnt nicht.
+
+pt Voltar ao DNS de antes
+en Back to the previous DNS
+es Volver al DNS anterior
+de Zum vorherigen DNS zurück
+
+pt Vale só para este PC. Muda a rapidez para achar os servidores, não o ping dentro da partida.
+en Applies to this PC only. It changes how fast servers are found, not the ping inside the match.
+es Vale solo para este PC. Cambia la rapidez para encontrar servidores, no el ping en la partida.
+de Gilt nur für diesen PC. Ändert, wie schnell Server gefunden werden, nicht den Ping im Spiel.
+
+pt Não consegui mudar o DNS.
+en Could not change the DNS.
+es No se pudo cambiar el DNS.
+de DNS konnte nicht geändert werden.
+
+pt DNS de antes de volta.
+en Previous DNS restored.
+es DNS anterior restaurado.
+de Vorheriges DNS wiederhergestellt.
+
+pt DNS trocado para {0}.
+en DNS changed to {0}.
+es DNS cambiado a {0}.
+de DNS auf {0} geändert.
+
+pt Temas
+en Themes
+es Temas
+de Designs
+
+pt Deixe o Free North com a sua cara.
+en Make Free North your own.
+es Dale tu estilo a Free North.
+de Gib Free North deinen Look.
+
+pt Cor de destaque
+en Accent color
+es Color de realce
+de Akzentfarbe
+
+pt Animações
+en Animations
+es Animaciones
+de Animationen
+
+pt Fundo em movimento e transições. Param sozinhas quando um jogo abre.
+en Moving background and transitions. They stop by themselves when a game opens.
+es Fondo en movimiento y transiciones. Se detienen solos cuando se abre un juego.
+de Bewegter Hintergrund und Übergänge. Sie stoppen, wenn ein Spiel startet.
+
+pt O Free North precisa da permissão de administrador para abrir.
+en Free North needs administrator permission to open.
+es Free North necesita permiso de administrador para abrirse.
+de Free North braucht Administratorrechte zum Starten.
+
+pt Jogo Aberto!, programa conectado e funcionando
+en Game open!, program connected and working
+es ¡Juego abierto!, programa conectado y funcionando
+de Spiel gestartet! Programm verbunden und aktiv
+
+pt mutado
+en muted
+es silenciado
+de stumm
+
+pt Idioma
+en Language
+es Idioma
+de Sprache
+
+pt Modo Focus
+en Focus Mode
+es Modo Focus
+de Focus-Modus
+
+pt Minimizar
+en Minimize
+es Minimizar
+de Minimieren
+
+pt Maximizar
+en Maximize
+es Maximizar
+de Maximieren
+
+pt Entendi
+en Got it
+es Entendido
+de Verstanden
+
+pt Tudo junto
+en All together
+es Todo junto
+de Alles zusammen
+
+pt Espaço
+en Space
+es Espacio
+de Leer
+
+pt Qualidade original
+en Original quality
+es Calidad original
+de Originalqualität
+
+pt Sem perder nada
+en Nothing lost
+es Sin perder nada
+de Ohne Verlust
+
+pt Um pouco menor
+en A bit smaller
+es Un poco más pequeño
+de Etwas kleiner
+
+pt Até 1080p
+en Up to 1080p
+es Hasta 1080p
+de Bis 1080p
+
+pt Até 720p, o menor
+en Up to 720p, the smallest
+es Hasta 720p, el más pequeño
+de Bis 720p, am kleinsten
+
+pt Discord
+en Discord
+es Discord
+de Discord
+
+pt EchoLife (fibra)
+en EchoLife (fiber)
+es EchoLife (fibra)
+de EchoLife (Glasfaser)
+
+pt HG6145 (fibra)
+en HG6145 (fiber)
+es HG6145 (fibra)
+de HG6145 (Glasfaser)
+
+pt F670L (fibra)
+en F670L (fiber)
+es F670L (fibra)
+de F670L (Glasfaser)
+
+pt G-1425 (fibra)
+en G-1425 (fiber)
+es G-1425 (fibra)
+de G-1425 (Glasfaser)
+
+pt Roteador de 4 antenas
+en 4-antenna router
+es Router de 4 antenas
+de Router mit 4 Antennen
+
+pt Roteador de 2 antenas
+en 2-antenna router
+es Router de 2 antenas
+de Router mit 2 Antennen
+
+pt Vidro sobre luzes em movimento
+en Glass over moving lights
+es Cristal sobre luces en movimiento
+de Glas über bewegten Lichtern
+
+pt Noite Estrelada
+en Starry Night
+es Noche Estrellada
+de Sternennacht
+
+pt Céu escuro com estrelas brilhando
+en Dark sky with twinkling stars
+es Cielo oscuro con estrellas brillando
+de Dunkler Himmel mit funkelnden Sternen
+
+pt Aurora do Norte
+en Northern Aurora
+es Aurora del Norte
+de Nordlicht
+
+pt Faixas de luz no céu
+en Bands of light in the sky
+es Franjas de luz en el cielo
+de Lichtbänder am Himmel
+
+pt Grafite
+en Graphite
+es Grafito
+de Graphit
+
+pt Escuro liso, o mais leve
+en Plain dark, the lightest on the PC
+es Oscuro liso, el más ligero
+de Schlicht dunkel, am sparsamsten
+
+pt Azul gelo
+en Ice blue
+es Azul hielo
+de Eisblau
+
+pt Violeta
+en Violet
+es Violeta
+de Violett
+
+pt Verde aurora
+en Aurora green
+es Verde aurora
+de Auroragrün
+
+pt Laranja
+en Orange
+es Naranja
+de Orange
+
+pt Rosa
+en Pink
+es Rosa
+de Pink
+
+pt Ciano
+en Cyan
+es Cian
+de Cyan
+
+pt Configurações: Modo gráfico em Manual e baixe a Qualidade gráfica.
+en Settings: set Graphics mode to Manual and lower the Graphics quality.
+es Ajustes: pon el Modo gráfico en Manual y baja la Calidad gráfica.
+de Einstellungen: Grafikmodus auf Manuell und Grafikqualität senken.
+
+pt Configurações: em Taxa máxima de quadros, use a taxa do seu monitor (o padrão é 60).
+en Settings: in Maximum frame rate, use your monitor's rate (the default is 60).
+es Ajustes: en Tasa máxima de cuadros, usa la de tu monitor (por defecto es 60).
+de Einstellungen: Bei maximaler Bildrate die deines Monitors wählen (Standard ist 60).
+
+pt Shift + F5 mostra o desempenho dentro do jogo para comparar.
+en Shift + F5 shows in-game performance to compare.
+es Shift + F5 muestra el rendimiento dentro del juego para comparar.
+de Umschalt + F5 zeigt die Leistung im Spiel zum Vergleichen.
+
+pt Listas de FastFlags para FPS quase não funcionam mais: o Roblox só aceita as liberadas.
+en FastFlag lists for FPS hardly work anymore: Roblox only accepts the allowed ones.
+es Las listas de FastFlags para FPS casi no funcionan ya: Roblox solo acepta las permitidas.
+de FastFlag-Listen für FPS funktionieren kaum noch: Roblox akzeptiert nur erlaubte.
+
+pt Vídeo: qualidade de material, textura, detalhe e interface em Baixo.
+en Video: material, texture, detail and UI quality on Low.
+es Video: calidad de material, textura, detalle e interfaz en Bajo.
+de Video: Material-, Textur-, Detail- und UI-Qualität auf Niedrig.
+
+pt Sincronização vertical e vinheta desligadas.
+en Vertical sync and vignette off.
+es Sincronización vertical y viñeta desactivadas.
+de VSync und Vignette aus.
+
+pt Placa NVIDIA: NVIDIA Reflex em Ligado + Reforço.
+en NVIDIA card: NVIDIA Reflex on Enabled + Boost.
+es Tarjeta NVIDIA: NVIDIA Reflex en Activado + Refuerzo.
+de NVIDIA-Karte: NVIDIA Reflex auf Ein + Boost.
+
+pt Renderização multithread: teste ligada e desligada e fique com a que travar menos.
+en Multithreaded rendering: try it on and off and keep whichever stutters less.
+es Renderizado multihilo: prueba activado y desactivado y quédate con el que dé menos tirones.
+de Multithreaded Rendering: an und aus testen und die ruckelärmere Variante behalten.
+
+pt Vídeo: tela cheia e a maior taxa de atualização do monitor.
+en Video: full screen and the monitor's highest refresh rate.
+es Video: pantalla completa y la mayor frecuencia del monitor.
+de Video: Vollbild und die höchste Bildwiederholrate des Monitors.
+
+pt NVIDIA Reflex (ou AMD Anti-Lag 2) ativado.
+en NVIDIA Reflex (or AMD Anti-Lag 2) enabled.
+es NVIDIA Reflex (o AMD Anti-Lag 2) activado.
+de NVIDIA Reflex (oder AMD Anti-Lag 2) aktiviert.
+
+pt Sincronização vertical desativada.
+en Vertical sync off.
+es Sincronización vertical desactivada.
+de VSync aus.
+
+pt Sombras e detalhes no baixo. Opções de inicialização antigas do CS:GO não ajudam mais.
+en Shadows and details on low. Old CS:GO launch options no longer help.
+es Sombras y detalles en bajo. Las antiguas opciones de inicio de CS:GO ya no ayudan.
+de Schatten und Details niedrig. Alte CS:GO-Startoptionen bringen nichts mehr.
+
+pt Vídeo: Modo de renderização em Desempenho. É o ajuste que mais dá FPS.
+en Video: Rendering mode on Performance. It is the setting that gives the most FPS.
+es Video: Modo de renderizado en Rendimiento. Es el ajuste que más FPS da.
+de Video: Rendermodus auf Leistung. Diese Einstellung bringt die meisten FPS.
+
+pt Tela cheia e sincronização vertical desligada.
+en Full screen and vertical sync off.
+es Pantalla completa y sincronización vertical desactivada.
+de Vollbild und VSync aus.
+
+pt Texturas e malhas no Baixo; diminua a resolução 3D se ainda faltar FPS.
+en Textures and meshes on Low; lower the 3D resolution if you still need FPS.
+es Texturas y mallas en Bajo; baja la resolución 3D si aún faltan FPS.
+de Texturen und Meshes auf Niedrig; bei Bedarf die 3D-Auflösung senken.
+
+pt Ligue Mostrar FPS para comparar antes e depois.
+en Turn on Show FPS to compare before and after.
+es Activa Mostrar FPS para comparar antes y después.
+de „FPS anzeigen“ aktivieren, um vorher und nachher zu vergleichen.
+
+pt Vídeo: sombras em Desligado ou Baixo.
+en Video: shadows Off or Low.
+es Video: sombras en Desactivado o Bajo.
+de Video: Schatten Aus oder Niedrig.
+
+pt Limite de quadros perto da taxa do monitor.
+en Frame limit close to the monitor's rate.
+es Límite de cuadros cerca de la frecuencia del monitor.
+de Bildlimit nahe an der Monitorfrequenz.
+
+pt Sincronização vertical desligada.
+en Vertical sync off.
+es Sincronización vertical desactivada.
+de VSync aus.
+
+pt Distância de renderização é o que mais pesa: use de 8 a 12 chunks.
+en Render distance weighs the most: use 8 to 12 chunks.
+es La distancia de renderizado es lo que más pesa: usa de 8 a 12 chunks.
+de Die Sichtweite kostet am meisten: 8 bis 12 Chunks.
+
+pt Gráficos em Rápido, nuvens desligadas e poucas partículas.
+en Graphics on Fast, clouds off and few particles.
+es Gráficos en Rápido, nubes desactivadas y pocas partículas.
+de Grafik auf Schnell, Wolken aus und wenige Partikel.
+
+pt O mod Sodium costuma aumentar bastante o FPS.
+en The Sodium mod usually raises FPS quite a lot.
+es El mod Sodium suele aumentar bastante los FPS.
+de Die Mod Sodium erhöht die FPS meist deutlich.
+
+pt Vídeo: reduza a distância de renderização.
+en Video: lower the render distance.
+es Video: reduce la distancia de renderizado.
+de Video: Sichtweite verringern.
+
+pt Desligue céus bonitos e folhas transparentes.
+en Turn off fancy skies and transparent leaves.
+es Desactiva los cielos bonitos y las hojas transparentes.
+de Schöne Himmel und durchsichtige Blätter ausschalten.
+
+pt Qualidade de grama é o ajuste que mais pesa: deixe em Normal.
+en Grass quality is the heaviest setting: keep it on Normal.
+es La calidad de la hierba es lo que más pesa: déjala en Normal.
+de Grasqualität kostet am meisten: auf Normal lassen.
+
+pt MSAA desligado; use FXAA.
+en MSAA off; use FXAA.
+es MSAA desactivado; usa FXAA.
+de MSAA aus; FXAA nutzen.
+
+pt Menos densidade de população alivia o processador.
+en Less population density eases the processor.
+es Menos densidad de población alivia el procesador.
+de Weniger Bevölkerungsdichte entlastet den Prozessor.
+
+pt Use os mesmos ajustes do GTA V: grama em Normal e MSAA desligado.
+en Use the same settings as GTA V: grass on Normal and MSAA off.
+es Usa los mismos ajustes de GTA V: hierba en Normal y MSAA desactivado.
+de Wie bei GTA V: Gras auf Normal und MSAA aus.
+
+pt Servidores com muitos mods pesam mais no processador e na memória.
+en Servers with many mods are heavier on the processor and memory.
+es Los servidores con muchos mods pesan más en el procesador y la memoria.
+de Server mit vielen Mods belasten Prozessor und Speicher stärker.
+
+pt Orçamento de textura de acordo com a memória da sua placa.
+en Texture budget according to your card's memory.
+es Presupuesto de texturas según la memoria de tu tarjeta.
+de Texturbudget passend zum Speicher deiner Karte.
+
+pt Sombras e efeitos no mínimo.
+en Shadows and effects on minimum.
+es Sombras y efectos al mínimo.
+de Schatten und Effekte auf Minimum.
+
+pt Efeitos e sombras no baixo.
+en Effects and shadows on low.
+es Efectos y sombras en bajo.
+de Effekte und Schatten niedrig.
+
+pt Escala de renderização em 100%, sombras e reflexos baixos.
+en Render scale at 100%, shadows and reflections low.
+es Escala de renderizado al 100%, sombras y reflejos bajos.
+de Renderskalierung 100 %, Schatten und Reflexionen niedrig.
+
+pt NVIDIA Reflex ligado, se a placa for NVIDIA.
+en NVIDIA Reflex on, if the card is NVIDIA.
+es NVIDIA Reflex activado, si la tarjeta es NVIDIA.
+de NVIDIA Reflex an, falls NVIDIA-Karte.
+
+pt No BlueStacks, em Desempenho, reserve mais núcleos e memória.
+en In BlueStacks, under Performance, reserve more cores and memory.
+es En BlueStacks, en Rendimiento, reserva más núcleos y memoria.
+de In BlueStacks unter Leistung mehr Kerne und Speicher zuweisen.
+
+pt Virtualização ligada na BIOS faz muita diferença no emulador.
+en Virtualization enabled in the BIOS makes a big difference in the emulator.
+es La virtualización activada en la BIOS marca mucha diferencia en el emulador.
+de Aktivierte Virtualisierung im BIOS macht im Emulator viel aus.
+
+pt Jogo adicionado por você: ajuste os gráficos dentro dele se o FPS ainda estiver baixo.
+en Game added by you: adjust its graphics if FPS is still low.
+es Juego añadido por ti: ajusta sus gráficos si los FPS siguen bajos.
+de Von dir hinzugefügtes Spiel: Stelle die Grafik im Spiel ein, falls die FPS niedrig bleiben.
+
+pt Plano de energia: Alto desempenho
+en Power plan: High performance
+es Plan de energía: Alto rendimiento
+de Energiesparplan: Höchstleistung
+
+pt Este PC não tem o plano Alto desempenho
+en This PC has no High performance plan
+es Este PC no tiene el plan Alto rendimiento
+de Dieser PC hat keinen Höchstleistungs-Plan
+
+pt Jogo com prioridade acima do normal
+en Game set to above normal priority
+es Juego con prioridad por encima de lo normal
+de Spiel mit höherer Priorität
+
+pt O jogo não deixou mudar a prioridade (proteção dele)
+en The game did not allow changing priority (its own protection)
+es El juego no permitió cambiar la prioridad (protección propia)
+de Das Spiel erlaubt keine Prioritätsänderung (eigener Schutz)
+
+pt Não consegui ligar o medidor de FPS
+en Could not start the FPS meter
+es No se pudo iniciar el medidor de FPS
+de Die FPS-Messung ließ sich nicht starten
+
+pt o próprio roteador
+en the router itself
+es el propio router
+de der Router selbst
+
+pt a página do roteador
+en the router page
+es la página del router
+de die Router-Seite
+
+pt Azul
+en Blue
+es Azul
+de Blau
+
+pt Roxo
+en Purple
+es Morado
+de Lila
+
+pt Verde
+en Green
+es Verde
+de Grün
+
+pt Vermelho
+en Red
+es Rojo
+de Rot
+
+pt Amarelo
+en Yellow
+es Amarillo
+de Gelb
+
+pt Branco
+en White
+es Blanco
+de Weiß
+
+pt Nada é feito com os outros programas.
+en Nothing is done to other programs.
+es No se hace nada con los otros programas.
+de Andere Programme bleiben unberührt.
+
+pt Os apps continuam funcionando, mas com prioridade baixa. O modo mais seguro: música, chamadas e downloads seguem.
+en Apps keep working, but at low priority. The safest mode: music, calls and downloads go on.
+es Las apps siguen funcionando, pero con prioridad baja. El modo más seguro: música, llamadas y descargas siguen.
+de Apps laufen weiter, aber mit niedriger Priorität. Am sichersten: Musik, Anrufe und Downloads gehen weiter.
+
+pt Os apps param como se estivessem fechados: não usam o processador e liberam boa parte da memória. Depois voltam abertos, do jeito que estavam. Enquanto isso não respondem nem baixam nada.
+en Apps stop as if they were closed: they do not use the processor and free a good part of memory. Later they come back open, just as they were. Meanwhile they do not respond or download anything.
+es Las apps se detienen como si estuvieran cerradas: no usan el procesador y liberan buena parte de la memoria. Luego vuelven abiertas, como estaban. Mientras tanto no responden ni descargan nada.
+de Apps werden angehalten, als wären sie zu: kein Prozessorverbrauch und viel Speicher frei. Danach sind sie wieder da wie vorher. Solange reagieren sie nicht und laden nichts.
+
+pt Apps com janela recebem o pedido para fechar (podem perguntar se você quer salvar) e os de segundo plano são congelados. Libera memória, mas você abre tudo de novo depois.
+en Apps with windows are asked to close (they may ask whether to save) and background ones are frozen. Frees memory, but you open everything again later.
+es A las apps con ventana se les pide cerrar (pueden preguntar si guardar) y las de segundo plano se congelan. Libera memoria, pero luego abres todo de nuevo.
+de Apps mit Fenster werden gebeten zu schließen (evtl. mit Speicherfrage), Hintergrund-Apps werden eingefroren. Gibt Speicher frei, du musst aber alles neu öffnen.
+
+pt Medindo o ping…
+en Measuring ping…
+es Midiendo el ping…
+de Ping wird gemessen…
+
+pt Medindo o download…
+en Measuring download…
+es Midiendo la descarga…
+de Download wird gemessen…
+
+pt Medindo o upload…
+en Measuring upload…
+es Midiendo la subida…
+de Upload wird gemessen…
+
+pt O servidor de teste pediu para esperar um pouco. Tente de novo em alguns minutos.
+en The test server asked to wait a while. Try again in a few minutes.
+es El servidor de prueba pidió esperar un poco. Inténtalo en unos minutos.
+de Der Testserver bittet um etwas Geduld. Versuche es in ein paar Minuten erneut.
+
+pt O servidor de teste respondeu com erro ({0}).
+en The test server answered with an error ({0}).
+es El servidor de prueba respondió con error ({0}).
+de Der Testserver antwortete mit einem Fehler ({0}).
+
+pt O servidor de teste não respondeu.
+en The test server did not answer.
+es El servidor de prueba no respondió.
+de Der Testserver hat nicht geantwortet.
+
+pt {0}  ·  {1:dd/MM HH:mm}
+en {0}  ·  {1:MM/dd HH:mm}
+es {0}  ·  {1:dd/MM HH:mm}
+de {0}  ·  {1:dd.MM. HH:mm}
+
+pt {0:dd/MM HH:mm} · {1}
+en {0:MM/dd HH:mm} · {1}
+es {0:dd/MM HH:mm} · {1}
+de {0:dd.MM. HH:mm} · {1}
+
+pt Focus
+en Focus
+es Focus
+de Focus
+
+pt Outro
+en Other
+es Otro
+de Anderer
+
+pt Operadora
+en Provider
+es Operadora
+de Anbieter
+
+# ---- Novidades (NOVIDADES.md) ----
+
+pt Novo: o Free North agora tem Português, English, Español e Deutsch. O botão fica ao lado do Focus e a troca é na hora, sem fechar o programa.
+en New: Free North now comes in Português, English, Español and Deutsch. The button is next to Focus and it switches right away, without closing the program.
+es Nuevo: Free North ahora está en Português, English, Español y Deutsch. El botón está junto a Focus y el cambio es al momento, sin cerrar el programa.
+de Neu: Free North gibt es jetzt auf Português, English, Español und Deutsch. Der Knopf sitzt neben Focus, der Wechsel erfolgt sofort, ohne das Programm zu schließen.
+
+pt O idioma vale para as abas, os avisos, o menu perto do relógio, a barrinha do jogo, o editor de vídeo, o keypad e esta lista de novidades. O instalador continua em português.
+en The language applies to the tabs, notifications, the menu next to the clock, the in-game bar, the video editor, the keypad and this list of changes. The installer stays in Portuguese.
+es El idioma se aplica a las pestañas, los avisos, el menú junto al reloj, la barra del juego, el editor de video, el keypad y esta lista de novedades. El instalador sigue en portugués.
+de Die Sprache gilt für die Tabs, Hinweise, das Menü neben der Uhr, die Spielleiste, den Videoeditor, das Keypad und diese Liste. Der Installer bleibt auf Portugiesisch.
+
+pt Novo: keypad na gravação. Um teclado e um mouse na tela mostram o que você está apertando, no canto que você escolher. Pode sair só no vídeo, ou também na tela enquanto joga.
+en New: keypad in recordings. An on-screen keyboard and mouse show what you are pressing, in the corner you choose. It can appear only in the video, or also on screen while you play.
+es Nuevo: keypad en la grabación. Un teclado y un ratón en pantalla muestran lo que pulsas, en la esquina que elijas. Puede salir solo en el video, o también en pantalla mientras juegas.
+de Neu: Keypad in Aufnahmen. Tastatur und Maus am Bildschirm zeigen, was du drückst, in der Ecke deiner Wahl. Nur im Video oder auch beim Spielen am Bildschirm.
+
+pt Keypad: 6 modelos prontos (Clássico, Veloz, Contorno, Riscado, Tático e Retrô), 6 estilos de letra, 4 formatos de mouse, teclas retas, em itálico ou giradas, cores, tamanho, transparência e você escolhe quais teclas aparecem. Vem desligado: ligue na aba Gravador.
+en Keypad: 6 ready-made styles (Classic, Swift, Outline, Striped, Tactical and Retro), 6 font styles, 4 mouse shapes, straight, italic or rotated keys, colors, size, transparency, and you choose which keys show. Off by default: turn it on in the Recorder tab.
+es Keypad: 6 modelos listos (Clásico, Veloz, Contorno, Rayado, Táctico y Retro), 6 estilos de letra, 4 formas de ratón, teclas rectas, en cursiva o giradas, colores, tamaño, transparencia y tú eliges qué teclas aparecen. Viene desactivado: actívalo en la pestaña Grabador.
+de Keypad: 6 fertige Vorlagen (Klassisch, Rasant, Umriss, Schraffiert, Taktisch und Retro), 6 Schriftstile, 4 Mausformen, gerade, kursive oder gedrehte Tasten, Farben, Größe, Transparenz und freie Tastenwahl. Standardmäßig aus: im Tab Aufnahme einschalten.
+
+pt Novo: motion blur no editor (Leve, Médio ou Forte), ao exportar. É feito pela placa de vídeo, quase sem usar o processador. O vídeo sai em 60 fps; o efeito fica melhor em clipes gravados em 120 ou 144 fps.
+en New: motion blur in the editor (Light, Medium or Strong), when exporting. Done by the graphics card, hardly using the processor. The video comes out at 60 fps; the effect looks best on clips recorded at 120 or 144 fps.
+es Nuevo: motion blur en el editor (Ligero, Medio o Fuerte), al exportar. Lo hace la tarjeta gráfica, casi sin usar el procesador. El video sale a 60 fps; el efecto queda mejor en clips grabados a 120 o 144 fps.
+de Neu: Motion blur im Editor (Leicht, Mittel oder Stark) beim Exportieren. Übernimmt die Grafikkarte, fast ohne Prozessorlast. Das Video hat 60 fps; am besten wirkt es bei Clips mit 120 oder 144 fps.
+
+pt Novo na aba Rede: "Melhor configuração para jogos". Compara os servidores de DNS e aplica o mais rápido com um clique (dá para desfazer), e mostra o que ajustar no roteador e onde fica.
+en New in the Network tab: "Best setup for gaming". Compares DNS servers and applies the fastest in one click (can be undone), and shows what to adjust on the router and where.
+es Nuevo en la pestaña Red: "Mejor configuración para juegos". Compara los servidores DNS y aplica el más rápido con un clic (se puede deshacer), y muestra qué ajustar en el router y dónde está.
+de Neu im Tab Netzwerk: „Beste Einstellung zum Spielen“. Vergleicht DNS-Server, setzt mit einem Klick den schnellsten (rückgängig machbar) und zeigt, was du am Router wo einstellst.
+
+pt A aba Rede agora lembra do seu roteador: abre direto com o desenho dele, sem analisar de novo.
+en The Network tab now remembers your router: it opens straight on its drawing, without scanning again.
+es La pestaña Red ahora recuerda tu router: abre directo con su dibujo, sin analizar de nuevo.
+de Der Tab Netzwerk merkt sich deinen Router: Er zeigt sofort sein Bild, ohne neu zu analysieren.
+
+pt Corrigido: o aviso "Algo deu errado" ao sair do modo Focus e abrir os gráficos.
+en Fixed: the "Something went wrong" notice when leaving Focus mode and opening the charts.
+es Corregido: el aviso "Algo salió mal" al salir del modo Focus y abrir los gráficos.
+de Behoben: die Meldung „Etwas ist schiefgelaufen“ beim Verlassen des Focus-Modus und Öffnen der Diagramme.
+
+pt Nova aba Rede: o programa analisa qual é o seu roteador e mostra o desenho dele em 3D, girando. Se ele não informar o modelo, você escolhe entre 33 desenhos.
+en New Network tab: the program figures out which router you have and shows its 3D drawing, spinning. If it does not report the model, you pick from 33 drawings.
+es Nueva pestaña Red: el programa analiza cuál es tu router y muestra su dibujo en 3D, girando. Si no informa el modelo, eliges entre 33 dibujos.
+de Neuer Tab Netzwerk: Das Programm erkennt deinen Router und zeigt ihn drehend in 3D. Nennt er kein Modell, wählst du aus 33 Zeichnungen.
+
+pt Gráficos ao vivo da latência (internet e roteador), do que o PC está recebendo e do que está enviando.
+en Live charts of latency (internet and router), of what the PC is receiving and of what it is sending.
+es Gráficos en vivo de la latencia (internet y router), de lo que el PC recibe y de lo que envía.
+de Live-Diagramme für Latenz (Internet und Router) sowie Empfang und Senden des PCs.
+
+pt Teste de internet com ping, download e upload.
+en Internet test with ping, download and upload.
+es Prueba de internet con ping, descarga y subida.
+de Internettest mit Ping, Download und Upload.
+
+pt No editor o corte agora é livre, em qualquer ponto do vídeo.
+en In the editor, cutting is now free, at any point of the video.
+es En el editor el corte ahora es libre, en cualquier punto del video.
+de Im Editor kannst du nun an jeder Stelle frei schneiden.
+
+pt Nova opção "Discord" ao exportar: o vídeo sai com menos de 20 MB, na melhor qualidade que couber (vídeos de até 8 minutos).
+en New "Discord" option when exporting: the video comes out under 20 MB, at the best quality that fits (videos up to 8 minutes).
+es Nueva opción "Discord" al exportar: el video sale con menos de 20 MB, en la mejor calidad que quepa (videos de hasta 8 minutos).
+de Neue Option „Discord“ beim Export: Das Video bleibt unter 20 MB in bestmöglicher Qualität (bis 8 Minuten).
+
+pt Corrigido: o som ficava granulado na prévia e nos vídeos exportados.
+en Fixed: the sound was grainy in the preview and in exported videos.
+es Corregido: el sonido salía granulado en la vista previa y en los videos exportados.
+de Behoben: körniger Ton in der Vorschau und in exportierten Videos.
+
+pt Corrigido: mutar um programa no editor vale na hora, já na prévia. Antes a prévia tocava o som de um programa só.
+en Fixed: muting a program in the editor applies right away, already in the preview. Before, the preview played only one program's sound.
+es Corregido: silenciar un programa en el editor se aplica al momento, ya en la vista previa. Antes la vista previa sonaba con un solo programa.
+de Behoben: Stummschalten im Editor wirkt sofort, schon in der Vorschau. Vorher spielte die Vorschau nur den Ton eines Programms.
+
+pt Na linha do tempo, o botão esquerdo seleciona as faixas (com Ctrl, várias) e o direito abre as opções.
+en On the timeline, left click selects tracks (with Ctrl, several) and right click opens the options.
+es En la línea de tiempo, el clic izquierdo selecciona las pistas (con Ctrl, varias) y el derecho abre las opciones.
+de In der Zeitleiste wählt Linksklick Spuren aus (mit Strg mehrere), Rechtsklick öffnet die Optionen.
+
+pt Corrigido: os botões Voltar e Exportar do editor voltaram a funcionar.
+en Fixed: the editor's Back and Export buttons work again.
+es Corregido: los botones Volver y Exportar del editor volvieron a funcionar.
+de Behoben: Die Knöpfe Zurück und Exportieren im Editor funktionieren wieder.
+
+pt Corrigido: a prévia não pula mais para a frente quando um programa só começa a fazer som no meio do vídeo.
+en Fixed: the preview no longer jumps ahead when a single program starts making sound mid-video.
+es Corregido: la vista previa ya no salta hacia delante cuando un solo programa empieza a sonar a mitad del video.
+de Behoben: Die Vorschau springt nicht mehr vor, wenn ein Programm erst mitten im Video Ton erzeugt.
+
+pt Vídeos gravados a partir de agora, com o som separado, tocam todos os programas nos players do Windows. Os antigos tocam certo no editor, e uma cópia exportada por ele também sai certa.
+en Videos recorded from now on with split audio play all programs in Windows players. Older ones play correctly in the editor, and a copy exported by it also comes out right.
+es Los videos grabados a partir de ahora con el sonido separado suenan con todos los programas en los reproductores de Windows. Los antiguos suenan bien en el editor, y una copia exportada por él también sale bien.
+de Ab jetzt mit getrenntem Ton aufgenommene Videos spielen in Windows-Playern alle Programme ab. Ältere klingen im Editor richtig, und eine dort exportierte Kopie auch.
+
+pt Editor de vídeo refeito, com visual limpo de editor profissional: linha do tempo com miniaturas e uma faixa de som para cada programa, com as ondas do áudio (em vídeos de até 20 minutos).
+en Rebuilt video editor, with the clean look of a professional one: timeline with thumbnails and one audio track per program, with waveforms (videos up to 20 minutes).
+es Editor de video rehecho, con el aspecto limpio de un editor profesional: línea de tiempo con miniaturas y una pista de sonido por programa, con las ondas del audio (videos de hasta 20 minutos).
+de Neuer Videoeditor im klaren Profi-Look: Zeitleiste mit Vorschaubildern und einer Tonspur pro Programm mit Wellenform (Videos bis 20 Minuten).
+
+pt Bem mais leve: arraste na barra do vídeo e a imagem acompanha o mouse sem travar.
+en Much lighter: drag on the video bar and the picture follows the mouse without stuttering.
+es Mucho más ligero: arrastra en la barra del video y la imagen sigue al ratón sin trabarse.
+de Viel leichter: Ziehe auf der Videoleiste, das Bild folgt ruckelfrei der Maus.
+
+pt Clique no vídeo da linha do tempo para ver as opções: cortar, apagar um pedaço, começar ou terminar ali, mutar um programa.
+en Click the video on the timeline to see the options: split, delete a piece, start or end there, mute a program.
+es Haz clic en el video de la línea de tiempo para ver las opciones: cortar, borrar un trozo, empezar o terminar ahí, silenciar un programa.
+de Klicke auf das Video in der Zeitleiste für die Optionen: teilen, Abschnitt löschen, dort beginnen oder enden, Programm stummschalten.
+
+pt Agora dá para cortar em vários pedaços, tirar o meio do vídeo, puxar as pontas, aproximar com a roda do mouse e desfazer.
+en You can now split into several pieces, remove the middle, drag the ends, zoom with the mouse wheel and undo.
+es Ahora se puede cortar en varios trozos, quitar el medio, arrastrar las puntas, acercar con la rueda del ratón y deshacer.
+de Jetzt kannst du mehrfach teilen, die Mitte entfernen, die Enden ziehen, mit dem Mausrad zoomen und rückgängig machen.
+
+pt Botão "Exportar" com as opções de qualidade e o tamanho estimado de cada uma. O vídeo original continua intacto.
+en "Export" button with quality options and the estimated size of each. The original video stays untouched.
+es Botón "Exportar" con las opciones de calidad y el tamaño estimado de cada una. El video original queda intacto.
+de Knopf „Exportieren“ mit Qualitätsstufen und geschätzter Größe. Das Original bleibt unverändert.
+
+pt Novo: modo Focus, no botão ao lado de minimizar. Com o jogo em tela cheia, ele mede o FPS, para quase tudo (inclusive partes do Windows) e mostra na aba Análises quanto você ganhou. Desliga sozinho se você sair do jogo ou da tela cheia.
+en New: Focus mode, on the button next to minimize. With the game in full screen, it measures FPS, stops almost everything (including parts of Windows) and shows in the Analytics tab how much you gained. Turns off by itself if you leave the game or full screen.
+es Nuevo: modo Focus, en el botón junto a minimizar. Con el juego en pantalla completa, mide los FPS, detiene casi todo (incluso partes de Windows) y muestra en Análisis cuánto ganaste. Se apaga solo si sales del juego o de pantalla completa.
+de Neu: Focus-Modus, beim Knopf neben Minimieren. Im Vollbildspiel misst er die FPS, hält fast alles an (auch Teile von Windows) und zeigt unter Analysen den Gewinn. Schaltet sich ab, wenn du Spiel oder Vollbild verlässt.
+
+pt Novo: o gravador pode separar o som por programa (Discord, Spotify, navegador...) e você escolhe quais ficam mudos.
+en New: the recorder can split audio by program (Discord, Spotify, browser...) and you choose which ones to mute.
+es Nuevo: el grabador puede separar el sonido por programa (Discord, Spotify, navegador...) y tú eliges cuáles quedan en silencio.
+de Neu: Die Aufnahme kann den Ton nach Programm trennen (Discord, Spotify, Browser...), und du wählst, welche stumm sind.
+
+pt Novo: editor no player. Corte o começo e o fim, mute programas e compacte o vídeo para ocupar menos espaço. O vídeo original não é alterado.
+en New: editor in the player. Trim the start and end, mute programs and compress the video to take less space. The original video is not changed.
+es Nuevo: editor en el reproductor. Corta el principio y el final, silencia programas y comprime el video para que ocupe menos. El video original no cambia.
+de Neu: Editor im Player. Anfang und Ende kürzen, Programme stummschalten und das Video verkleinern. Das Original bleibt unverändert.
+
+pt Novo: atalho para mutar o microfone (Ctrl+Alt+M, dá para trocar).
+en New: shortcut to mute the microphone (Ctrl+Alt+M, can be changed).
+es Nuevo: atajo para silenciar el micrófono (Ctrl+Alt+M, se puede cambiar).
+de Neu: Kürzel zum Stummschalten des Mikrofons (Strg+Alt+M, änderbar).
+
+pt Novo: desbloqueio de FPS do Roblox, na aba Jogos. Vale na próxima vez que o Roblox abrir.
+en New: Roblox FPS unlock, in the Games tab. Applies the next time Roblox opens.
+es Nuevo: desbloqueo de FPS de Roblox, en la pestaña Juegos. Vale la próxima vez que abra Roblox.
+de Neu: FPS-Freischaltung für Roblox im Tab Spiele. Gilt beim nächsten Start von Roblox.
+
+pt Novo: gravação em até 1440p, 144 fps e 144 Mbps. O Free North avisa se o seu PC não der conta do que você escolheu.
+en New: recording up to 1440p, 144 fps and 144 Mbps. Free North warns you if your PC cannot handle what you chose.
+es Nuevo: grabación de hasta 1440p, 144 fps y 144 Mbps. Free North avisa si tu PC no puede con lo que elegiste.
+de Neu: Aufnahme bis 1440p, 144 fps und 144 Mbit/s. Free North warnt, wenn dein PC das nicht schafft.
+
+pt Gravador mais leve: usa cerca de metade do codificador da placa de vídeo, sem perder nitidez, e não copia mais a tela inteira a cada quadro.
+en Lighter recorder: uses about half of the graphics card encoder, with no loss of sharpness, and no longer copies the whole screen on every frame.
+es Grabador más ligero: usa cerca de la mitad del codificador de la gráfica, sin perder nitidez, y ya no copia toda la pantalla en cada cuadro.
+de Sparsamere Aufnahme: nutzt etwa die Hälfte des Grafik-Encoders bei gleicher Schärfe und kopiert nicht mehr bei jedem Bild den ganzen Bildschirm.
+
+pt Vídeos mais suaves: a gravação acompanha o monitor, com bem menos quadros repetidos, e entrou a opção de 72 fps para monitores de 144 Hz.
+en Smoother videos: recording follows the monitor, with far fewer repeated frames, and a 72 fps option was added for 144 Hz monitors.
+es Videos más fluidos: la grabación acompaña al monitor, con muchos menos cuadros repetidos, y se añadió la opción de 72 fps para monitores de 144 Hz.
+de Flüssigere Videos: Die Aufnahme folgt dem Monitor mit viel weniger doppelten Bildern, neu ist 72 fps für 144-Hz-Monitore.
+
+pt Se o jogo estiver perdendo muito FPS, grave em 1080p a 60 fps ou em 720p.
+en If the game is losing a lot of FPS, record at 1080p 60 fps or at 720p.
+es Si el juego pierde muchos FPS, graba en 1080p a 60 fps o en 720p.
+de Verliert das Spiel viele FPS, nimm in 1080p mit 60 fps oder in 720p auf.
+
+pt O player ganhou o botão Tela cheia.
+en The player got a Full screen button.
+es El reproductor ganó el botón Pantalla completa.
+de Der Player hat jetzt einen Vollbild-Knopf.
+
+pt Instalador e atualização não param mais com o erro 403: se o GitHub recusar a consulta, seguem por outro caminho.
+en Installer and updates no longer stop with error 403: if GitHub refuses the request, they take another route.
+es El instalador y la actualización ya no se detienen con el error 403: si GitHub rechaza la consulta, siguen por otro camino.
+de Installer und Updates brechen nicht mehr mit Fehler 403 ab: Lehnt GitHub die Anfrage ab, gehen sie einen anderen Weg.
+
+pt Novo: gravador de tela do próprio Free North, na aba Gravador. Não precisa do Xbox Game Bar.
+en New: Free North's own screen recorder, in the Recorder tab. No Xbox Game Bar needed.
+es Nuevo: grabador de pantalla propio de Free North, en la pestaña Grabador. No necesita Xbox Game Bar.
+de Neu: eigene Bildschirmaufnahme von Free North im Tab Aufnahme. Ohne Xbox Game Bar.
+
+pt Grava em até 1080p e 80 fps usando a placa de vídeo, para não pesar no jogo.
+en Records up to 1080p and 80 fps using the graphics card, so it does not weigh on the game.
+es Graba hasta 1080p y 80 fps usando la tarjeta gráfica, para no pesar en el juego.
+de Nimmt bis 1080p und 80 fps über die Grafikkarte auf, ohne das Spiel zu belasten.
+
+pt Clipes rápidos: guarda de 1 minuto até 1 hora para trás e salva quando você aperta o atalho.
+en Quick clips: keeps from 1 minute up to 1 hour back and saves when you press the shortcut.
+es Clips rápidos: guarda de 1 minuto hasta 1 hora atrás y salva cuando pulsas el atajo.
+de Schnelle Clips: puffert 1 Minute bis 1 Stunde und speichert auf Tastendruck.
+
+pt Grava só o jogo ou uma tela, com o som do jogo ou de tudo, com ou sem microfone.
+en Records only the game or a screen, with game sound or everything, with or without microphone.
+es Graba solo el juego o una pantalla, con el sonido del juego o de todo, con o sin micrófono.
+de Nimmt nur das Spiel oder einen Bildschirm auf, mit Spielton oder allem, mit oder ohne Mikrofon.
+
+pt Atalhos que você escolhe: Ctrl+Alt+R grava, Ctrl+Alt+S salva o clipe, Ctrl+Alt+V abre as opções por cima do jogo.
+en Shortcuts you choose: Ctrl+Alt+R records, Ctrl+Alt+S saves the clip, Ctrl+Alt+V opens the options over the game.
+es Atajos que tú eliges: Ctrl+Alt+R graba, Ctrl+Alt+S guarda el clip, Ctrl+Alt+V abre las opciones sobre el juego.
+de Frei wählbare Kürzel: Strg+Alt+R nimmt auf, Strg+Alt+S speichert den Clip, Strg+Alt+V öffnet die Optionen über dem Spiel.
+
+pt Os vídeos aparecem e tocam dentro do programa.
+en Videos show up and play inside the program.
+es Los videos aparecen y se reproducen dentro del programa.
+de Videos erscheinen und laufen direkt im Programm.
+
+pt Ícone novo.
+en New icon.
+es Icono nuevo.
+de Neues Symbol.
+
+pt A barrinha do jogo não aparece mais nas gravações.
+en The in-game bar no longer shows up in recordings.
+es La barra del juego ya no aparece en las grabaciones.
+de Die Spielleiste erscheint nicht mehr in Aufnahmen.
+
+pt Congelar agora libera boa parte da memória RAM dos apps parados. Eles voltam abertos, do jeito que estavam.
+en Freezing now frees a good part of the RAM of stopped apps. They come back open, just as they were.
+es Congelar ahora libera buena parte de la RAM de las apps detenidas. Vuelven abiertas, como estaban.
+de Einfrieren gibt nun viel RAM angehaltener Apps frei. Sie kehren offen und unverändert zurück.
+
+pt Mostra quanto de memória foi liberado, no Painel e na barrinha do jogo.
+en Shows how much memory was freed, on the Dashboard and in the in-game bar.
+es Muestra cuánta memoria se liberó, en el Panel y en la barra del juego.
+de Zeigt den freigegebenen Speicher in der Übersicht und in der Spielleiste.
+
+pt O Free North agora pede permissão de administrador ao abrir (também quando inicia com o Windows).
+en Free North now asks for administrator permission when it opens (also when it starts with Windows).
+es Free North ahora pide permiso de administrador al abrir (también cuando inicia con Windows).
+de Free North fragt beim Start nach Administratorrechten (auch beim Autostart).
+
+pt O medidor de FPS funciona sem configurar nada.
+en The FPS meter works without any setup.
+es El medidor de FPS funciona sin configurar nada.
+de Die FPS-Messung funktioniert ohne Einrichtung.
+
+pt O programa passa a morar em Arquivos de Programas. Se você o fixou na barra de tarefas, fixe de novo.
+en The program now lives in Program Files. If you pinned it to the taskbar, pin it again.
+es El programa ahora vive en Archivos de programa. Si lo fijaste en la barra de tareas, fíjalo de nuevo.
+de Das Programm liegt nun unter Programme. Falls an die Taskleiste angeheftet, bitte neu anheften.
+
+pt Nova aba Novidades, com o que mudou em cada versão.
+en New What's new tab, with what changed in each version.
+es Nueva pestaña Novedades, con lo que cambió en cada versión.
+de Neuer Tab Neuigkeiten mit den Änderungen jeder Version.
+
+pt Depois de uma atualização, o Free North abre mostrando o que entrou de novo.
+en After an update, Free North opens showing what is new.
+es Después de una actualización, Free North se abre mostrando las novedades.
+de Nach einem Update zeigt Free North beim Start, was neu ist.
+
+pt Abertura com a logo e procura automática de atualizações.
+en Opening screen with the logo and automatic update check.
+es Pantalla de inicio con el logo y búsqueda automática de actualizaciones.
+de Startbildschirm mit Logo und automatischer Update-Suche.
+
+pt Barrinha no topo durante o jogo, com FPS, ping, processador e botões de congelar e descongelar.
+en Bar at the top during the game, with FPS, ping, processor and freeze and unfreeze buttons.
+es Barra arriba durante el juego, con FPS, ping, procesador y botones de congelar y descongelar.
+de Leiste oben im Spiel mit FPS, Ping, Prozessor und Knöpfen zum Einfrieren und Auftauen.
+
+pt Atalhos Ctrl+Alt+F9 (esconder a barrinha) e Ctrl+Alt+F10 (congelar).
+en Ctrl+Alt+F9 (hide the bar) and Ctrl+Alt+F10 (freeze) shortcuts.
+es Atajos Ctrl+Alt+F9 (ocultar la barra) y Ctrl+Alt+F10 (congelar).
+de Kürzel Strg+Alt+F9 (Leiste ausblenden) und Strg+Alt+F10 (einfrieren).
+
+pt FPS médio de cada jogo nas análises.
+en Average FPS of each game in the analytics.
+es FPS medio de cada juego en los análisis.
+de Durchschnittliche FPS jedes Spiels in den Analysen.
+
+pt Instalador que baixa sempre a versão mais nova.
+en Installer that always downloads the newest version.
+es Instalador que siempre descarga la versión más nueva.
+de Installer, der immer die neueste Version lädt.
+
+pt Primeira versão: reconhece o jogo aberto e avisa pela notificação do Windows.
+en First version: recognizes the open game and warns through a Windows notification.
+es Primera versión: reconoce el juego abierto y avisa con una notificación de Windows.
+de Erste Version: erkennt das offene Spiel und meldet sich per Windows-Benachrichtigung.
+
+pt Perfis prontos para os jogos mais conhecidos.
+en Ready-made profiles for the best-known games.
+es Perfiles listos para los juegos más conocidos.
+de Fertige Profile für die bekanntesten Spiele.
+
+pt Congela os aplicativos em segundo plano enquanto você joga.
+en Freezes background apps while you play.
+es Congela las aplicaciones en segundo plano mientras juegas.
+de Friert Hintergrund-Apps beim Spielen ein.
+
+pt Análises de uso, temas e noite estrelada.
+en Usage analytics, themes and a starry night.
+es Análisis de uso, temas y noche estrellada.
+de Nutzungsanalysen, Designs und Sternennacht.

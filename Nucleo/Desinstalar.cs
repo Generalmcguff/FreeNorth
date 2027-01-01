@@ -5,6 +5,7 @@ using System.Linq;
 using System.Threading;
 using System.Windows;
 using Microsoft.Win32;
+using static FreeNorth.Nucleo.Idioma;
 
 namespace FreeNorth.Nucleo;
 
@@ -16,11 +17,11 @@ public static class Desinstalar
         var exe = Environment.ProcessPath!;
         if (!Instalacao.Instalado && !Instalacao.NaPastaAntiga)
         {
-            MessageBox.Show("Esta cópia não foi instalada pelo instalador; é só apagar o arquivo.", "Free North");
+            MessageBox.Show(T("Esta cópia não foi instalada pelo instalador; é só apagar o arquivo."), "Free North");
             return 1;
         }
-        if (MessageBox.Show("Remover o Free North deste computador?\n\nSuas configurações e o histórico ficam guardados.",
-                "Desinstalar Free North", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return 1;
+        if (MessageBox.Show(T("Remover o Free North deste computador?\n\nSuas configurações e o histórico ficam guardados."),
+                T("Desinstalar Free North"), MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return 1;
 
         // Pede para o programa aberto fechar (ele solta tudo ao sair).
         if (EventWaitHandle.TryOpenExisting(Program.NomeSair, out var sair))
@@ -45,7 +46,7 @@ public static class Desinstalar
         Registry.LocalMachine.DeleteSubKeyTree(Instalacao.Chave, false);
         Registry.CurrentUser.DeleteSubKeyTree(Instalacao.Chave, false);
 
-        MessageBox.Show("Free North removido.", "Free North");
+        MessageBox.Show(T("Free North removido."), "Free North");
 
         // Um programa não apaga a si mesmo aberto: o cmd espera alguns segundos e apaga estes arquivos.
         var pasta = Path.GetDirectoryName(exe);

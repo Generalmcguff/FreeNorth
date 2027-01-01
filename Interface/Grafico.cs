@@ -5,6 +5,7 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
+using static FreeNorth.Nucleo.Idioma;
 
 namespace FreeNorth.Interface;
 
@@ -83,7 +84,7 @@ public sealed class Grafico : FrameworkElement
             }
             if (SegundosTotais > 0)
             {
-                tela.DrawText(Escrita("início", 10.5, suave), new Point(area.Left, area.Bottom + 4));
+                tela.DrawText(Escrita(T("início"), 10.5, suave), new Point(area.Left, area.Bottom + 4));
                 var fim = Escrita(Ui.Tempo(TimeSpan.FromSeconds(SegundosTotais)), 10.5, suave);
                 tela.DrawText(fim, new Point(area.Right - fim.Width, area.Bottom + 4));
             }
@@ -139,7 +140,7 @@ public sealed class Grafico : FrameworkElement
         tela.DrawLine(new Pen(Pincel("TextoSuave"), 1), new Point(x, area.Top), new Point(x, area.Bottom));
 
         var linhas = series.Where(s => indice < s.Valores.Count)
-            .Select(s => (s.Cor, Texto: Escrita(double.IsNaN(s.Valores[indice]) ? $"{s.Nome}  sem resposta" : $"{s.Nome}  {s.Valores[indice]:0.#}{s.Unidade}", Eixos ? 12 : 10.5, Pincel("Texto"))))
+            .Select(s => (s.Cor, Texto: Escrita(double.IsNaN(s.Valores[indice]) ? F($"{s.Nome}  sem resposta") : $"{s.Nome}  {s.Valores[indice]:0.#}{s.Unidade}", Eixos ? 12 : 10.5, Pincel("Texto"))))
             .ToList();
         if (linhas.Count == 0) return;
 

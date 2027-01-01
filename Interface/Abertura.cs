@@ -7,6 +7,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Media.Effects;
+using static FreeNorth.Nucleo.Idioma;
 
 namespace FreeNorth.Interface;
 
@@ -67,7 +68,7 @@ public sealed class Abertura : Window
         andamento.Children.Add(cheio);
         andamento.Visibility = Visibility.Hidden;
 
-        versao = Ui.Suave("versão " + versaoAtual, 11);
+        versao = Ui.Suave(T("versão ") + versaoAtual, 11);
         versao.HorizontalAlignment = HorizontalAlignment.Center;
         versao.VerticalAlignment = VerticalAlignment.Bottom;
         versao.Margin = new Thickness(0, 0, 0, 16);
@@ -100,7 +101,7 @@ public sealed class Abertura : Window
     {
         cartao.BeginAnimation(OpacityProperty, Para(1, 350));
         versao.BeginAnimation(OpacityProperty, Para(1, 350));
-        estado.Text = "Procurando por atualizações...";
+        estado.Text = T("Procurando por atualizações...");
         andamento.Visibility = Visibility.Visible;
 
         cheio.Width = 60;
@@ -113,7 +114,7 @@ public sealed class Abertura : Window
     {
         passeio.BeginAnimation(TranslateTransform.XProperty, null);
         passeio.X = 0;
-        estado.Text = $"Baixando a versão {nova}";
+        estado.Text = F($"Baixando a versão {nova}");
         cheio.Width = 0;
     }
 

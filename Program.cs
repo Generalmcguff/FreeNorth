@@ -5,6 +5,7 @@ using System.Linq;
 using System.Threading;
 using System.Windows;
 using FreeNorth.Nucleo;
+using static FreeNorth.Nucleo.Idioma;
 
 namespace FreeNorth;
 
@@ -24,6 +25,8 @@ public static class Program
     {
         Config.DefinirPasta(Valor(args, "--dados")
             ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "FreeNorth"));
+
+        Idioma.Atual = Config.Carregar().Lingua;
 
         // Processo auxiliar, sem janela: solta tudo se o programa principal morrer.
         if (args.Length >= 2 && args[0] == "--guardiao" && int.TryParse(args[1], out var pai))
@@ -45,7 +48,7 @@ public static class Program
         {
             if (!args.Contains(Elevacao.JaPediu) && Elevacao.Relancar(args)) return 0;
             if (!args.Contains("--bandeja"))
-                MessageBox.Show("O Free North precisa da permissão de administrador para abrir.", "Free North");
+                MessageBox.Show(T("O Free North precisa da permissão de administrador para abrir."), "Free North");
             return 1;
         }
 

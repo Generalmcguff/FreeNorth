@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
+using static FreeNorth.Nucleo.Idioma;
 
 namespace FreeNorth.Gravacao;
 
@@ -58,15 +59,15 @@ internal sealed class LeitorMp4
                 }
                 catch (Exception e) when (e is ArgumentOutOfRangeException or IndexOutOfRangeException or ArgumentException)
                 {
-                    throw new InvalidDataException("O índice deste vídeo está estragado.", e);
+                    throw new InvalidDataException(T("O índice deste vídeo está estragado."), e);
                 }
                 if (!lido.Trilhas.Any(t => t.Video && t.Amostras.Count > 0 && t.Sps.Length > 0))
-                    throw new InvalidDataException("Este vídeo não é um H.264 que o editor saiba abrir.");
+                    throw new InvalidDataException(T("Este vídeo não é um H.264 que o editor saiba abrir."));
                 return lido;
             }
             onde += tamanho;
         }
-        throw new InvalidDataException("Este arquivo não é um MP4 completo.");
+        throw new InvalidDataException(T("Este arquivo não é um MP4 completo."));
     }
 
     // A trilha "tudo junto" aparece de novo no fim do arquivo (o Windows toca a última): são os mesmos

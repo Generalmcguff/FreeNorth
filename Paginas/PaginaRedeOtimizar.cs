@@ -9,6 +9,7 @@ using System.Windows.Automation;
 using System.Windows.Controls;
 using FreeNorth.Interface;
 using FreeNorth.Nucleo;
+using static FreeNorth.Nucleo.Idioma;
 
 namespace FreeNorth.Paginas;
 
@@ -23,15 +24,15 @@ public sealed partial class PaginaRede
 
     private ContentControl CartaoDeOtimizacao()
     {
-        otimizar = Ui.Botao("Procurar", Otimizar);
+        otimizar = Ui.Botao(T("Procurar"), Otimizar);
         AutomationProperties.SetAutomationId(otimizar, "Rede_otimizar");
         var cabeca = new DockPanel();
         DockPanel.SetDock(otimizar, Dock.Right);
         cabeca.Children.Add(otimizar);
-        cabeca.Children.Add(Ui.Pilha(Ui.Titulo("Melhor configuração para jogos"),
-            Ui.Suave("Mede a sua rede (uns 25 segundos, até 200 MB) e diz o que ajustar no seu roteador.", 12)));
+        cabeca.Children.Add(Ui.Pilha(Ui.Titulo(T("Melhor configuração para jogos")),
+            Ui.Suave(T("Mede a sua rede (uns 25 segundos, até 200 MB) e diz o que ajustar no seu roteador."), 12)));
 
-        var abrir = Ui.Botao("Abrir a página do roteador", () =>
+        var abrir = Ui.Botao(T("Abrir a página do roteador"), () =>
         {
             if (conexao is not null) AbrirNoWindows($"http://{conexao.Roteador}/");
         }, principal: false);
@@ -41,16 +42,16 @@ public sealed partial class PaginaRede
 
         passo.Margin = new Thickness(0, 8, 0, 0);
         return Ui.Cartao(Ui.Pilha(cabeca, passo, conselhos, dns, abrir,
-            Ui.Suave("Os ajustes do roteador são feitos na página dele, que pede a senha do roteador (costuma estar na etiqueta). O Free North não pede nem guarda essa senha.", 11.5)));
+            Ui.Suave(T("Os ajustes do roteador são feitos na página dele, que pede a senha do roteador (costuma estar na etiqueta). O Free North não pede nem guarda essa senha."), 11.5)));
     }
 
     private void Otimizar()
     {
-        if (teste is not null) Janela.Avisar("Espere o teste de internet terminar.");
+        if (teste is not null) Janela.Avisar(T("Espere o teste de internet terminar."));
         else if (Janela.Foto.Jogo is { } jogo)
-            Janela.Confirmar("Procurar durante o jogo?",
-                $"{jogo.Nome} está aberto. A medição ocupa a internet por uns 15 segundos e pode dar lag na partida.",
-                "Procurar mesmo assim", () => _ = RodarOtimizacao());
+            Janela.Confirmar(T("Procurar durante o jogo?"),
+                F($"{jogo.Nome} está aberto. A medição ocupa a internet por uns 15 segundos e pode dar lag na partida."),
+                T("Procurar mesmo assim"), () => _ = RodarOtimizacao());
         else _ = RodarOtimizacao();
     }
 
@@ -58,7 +59,7 @@ public sealed partial class PaginaRede
     {
         if (conexao is not { } atual)
         {
-            passo.Text = "Sem rede: ligue o cabo ou o Wi-Fi e clique em Analisar de novo.";
+            passo.Text = T("Sem rede: ligue o cabo ou o Wi-Fi e clique em Analisar de novo.");
             return;
         }
         otimizar.IsEnabled = testar.IsEnabled = false;
@@ -66,7 +67,7 @@ public sealed partial class PaginaRede
         dns.Children.Clear();
         try
         {
-            passo.Text = "Olhando a ligação com o roteador…";
+            passo.Text = T("Olhando a ligação com o roteador…");
             var wifi = atual.SemFio ? await Task.Run(Otimizador.Wifi) : null;
             var tempos = new List<double>();
             for (var i = 0; i < 8; i++)
@@ -77,14 +78,14 @@ public sealed partial class PaginaRede
             }
             var pingRoteador = tempos.Count > 0 ? tempos.Average() : 0;
 
-            passo.Text = "Comparando os servidores de DNS…";
+            passo.Text = T("Comparando os servidores de DNS…");
             var servidores = await Task.Run(() => Otimizador.CompararDns(atual, CancellationToken.None));
 
-            passo.Text = "Testando a internet…";
+            passo.Text = T("Testando a internet…");
             testar.IsEnabled = true;       // dá para cancelar pelo cartão do teste
             var internet = await RodarTeste();
 
-            passo.Text = "Perguntando ao roteador…";
+            passo.Text = T("Perguntando ao roteador…");
             var respostas = await Rede.Perguntar(atual, CancellationToken.None);
             var upnp = respostas.Any(p => p.Origem == "UPnP");
 
@@ -99,11 +100,11 @@ public sealed partial class PaginaRede
     {
         conselhos.Children.Clear();
         var ajustar = lista.Count(c => c.Peso == Peso.Ajustar);
-        var resumo = Ui.Texto(ajustar == 0 ? "Nada urgente: sua rede já está boa para jogar."
-            : ajustar == 1 ? "1 ajuste vale a pena." : $"{ajustar} ajustes valem a pena.", 15, negrito: true);
+        var resumo = Ui.Texto(ajustar == 0 ? T("Nada urgente: sua rede já está boa para jogar.")
+            : ajustar == 1 ? T("1 ajuste vale a pena.") : F($"{ajustar} ajustes valem a pena."), 15, negrito: true);
         resumo.Margin = new Thickness(0, 6, 0, 2);
         conselhos.Children.Add(resumo);
-        if (semInternet) conselhos.Children.Add(Ui.Suave("O teste de internet não terminou, então faltam os itens de velocidade.", 12));
+        if (semInternet) conselhos.Children.Add(Ui.Suave(T("O teste de internet não terminou, então faltam os itens de velocidade."), 12));
 
         foreach (var c in lista)
         {
@@ -111,7 +112,7 @@ public sealed partial class PaginaRede
             ponto.VerticalAlignment = VerticalAlignment.Top;
             ponto.Margin = new Thickness(1, 6, 11, 0);
             var textos = Ui.Pilha(Ui.Texto(c.Titulo, 13, negrito: true), Ui.Suave(c.Porque, 12));
-            if (c.Onde is not null) textos.Children.Add(Ui.Suave("Onde costuma ficar: " + c.Onde, 11.5));
+            if (c.Onde is not null) textos.Children.Add(Ui.Suave(T("Onde costuma ficar: ") + c.Onde, 11.5));
             var linha = new DockPanel { Margin = new Thickness(0, 10, 0, 0) };
             DockPanel.SetDock(ponto, Dock.Left);
             linha.Children.Add(ponto);
@@ -124,15 +125,15 @@ public sealed partial class PaginaRede
     {
         dns.Children.Clear();
         var emUso = Otimizador.DnsEmUso(atual);
-        var titulo = Ui.Texto("DNS: quem encontra os servidores", 13, negrito: true);
+        var titulo = Ui.Texto(T("DNS: quem encontra os servidores"), 13, negrito: true);
         titulo.Margin = new Thickness(0, 18, 0, 2);
         dns.Children.Add(titulo);
 
         foreach (var s in servidores.OrderBy(s => double.IsNaN(s.Ms) ? double.MaxValue : s.Ms))
         {
-            var nomeDele = s.Primario == emUso ? $"{s.Nome} · em uso" : s.Nome;
+            var nomeDele = s.Primario == emUso ? F($"{s.Nome} · em uso") : s.Nome;
             var linha = Ui.Colunas(new double[] { 0, 130, 90 }, Ui.Texto(nomeDele, 12.5), Ui.Suave(s.Primario, 12),
-                Ui.Texto(double.IsNaN(s.Ms) ? "sem resposta" : $"{s.Ms:0} ms", 12.5));
+                Ui.Texto(double.IsNaN(s.Ms) ? T("sem resposta") : $"{s.Ms:0} ms", 12.5));
             linha.Margin = new Thickness(0, 4, 0, 0);
             dns.Children.Add(linha);
         }
@@ -144,20 +145,20 @@ public sealed partial class PaginaRede
         if (melhor is not null && melhor.Primario != emUso && melhor.Secundario.Length > 0
             && (agora is null || double.IsNaN(agora.Ms) || agora.Ms - melhor.Ms >= 5))
         {
-            var usar = Ui.Botao($"Usar {melhor.Nome} neste PC", () => TrocarDns(servidores, melhor));
+            var usar = Ui.Botao(F($"Usar {melhor.Nome} neste PC"), () => TrocarDns(servidores, melhor));
             AutomationProperties.SetAutomationId(usar, "Rede_dns");
             usar.Margin = new Thickness(0, 0, 8, 0);
             botoes.Children.Add(usar);
         }
-        else if (melhor is not null) dns.Children.Add(Ui.Suave("O DNS que você usa já está rápido; não vale trocar.", 12));
+        else if (melhor is not null) dns.Children.Add(Ui.Suave(T("O DNS que você usa já está rápido; não vale trocar."), 12));
         if (Config.DnsAntes is not null)
         {
-            var voltar = Ui.Botao("Voltar ao DNS de antes", () => TrocarDns(servidores, null), principal: false);
+            var voltar = Ui.Botao(T("Voltar ao DNS de antes"), () => TrocarDns(servidores, null), principal: false);
             AutomationProperties.SetAutomationId(voltar, "Rede_dns_voltar");
             botoes.Children.Add(voltar);
         }
         dns.Children.Add(botoes);
-        dns.Children.Add(Ui.Suave("Vale só para este PC. Muda a rapidez para achar os servidores, não o ping dentro da partida.", 11.5));
+        dns.Children.Add(Ui.Suave(T("Vale só para este PC. Muda a rapidez para achar os servidores, não o ping dentro da partida."), 11.5));
     }
 
     // nulo = voltar ao que era
@@ -168,7 +169,7 @@ public sealed partial class PaginaRede
         var certo = await Task.Run(() => novo is null ? Otimizador.VoltarDns(Config) : Otimizador.UsarDns(atual, novo.Primario, novo.Secundario, Config));
         await Task.Delay(Otimizador.Simular is null ? 1200 : 0);      // o Windows leva um instante para mostrar o novo
         dns.IsEnabled = true;
-        Janela.Avisar(!certo ? "Não consegui mudar o DNS." : novo is null ? "DNS de antes de volta." : $"DNS trocado para {novo.Nome}.");
+        Janela.Avisar(!certo ? T("Não consegui mudar o DNS.") : novo is null ? T("DNS de antes de volta.") : F($"DNS trocado para {novo.Nome}."));
         ListarDns(atual, servidores);
     }
 }

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using static FreeNorth.Nucleo.Idioma;
 
 namespace FreeNorth.Nucleo;
 
@@ -70,7 +71,7 @@ public sealed partial class Motor
     {
         lock (trava)
         {
-            if (ativa is null) return "Abra um jogo primeiro.";
+            if (ativa is null) return T("Abra um jogo primeiro.");
             if (Foco != EstadoFoco.Desligado) return null;
             // o "antes" é medido com tudo rodando
             Reversivel.Descongelar();
@@ -112,7 +113,7 @@ public sealed partial class Motor
                 if (Foco == EstadoFoco.Desligado) return;
                 if (ativa is null)
                 {
-                    EncerrarFoco("O jogo fechou.");
+                    EncerrarFoco(T("O jogo fechou."));
                     mudou = true;
                 }
                 else mudou = Avancar(ativa, Janelas.TelaCheia(ativa.Pids));
@@ -122,7 +123,7 @@ public sealed partial class Motor
         {
             // num erro o certo é soltar tudo
             Registro.Anotar("Focus: " + e);
-            DesligarFoco("Deu um erro.");
+            DesligarFoco(T("Deu um erro."));
             return;
         }
         if (mudou) FocoMudou?.Invoke();
@@ -165,7 +166,7 @@ public sealed partial class Motor
                 fora = noJogo ? 0 : fora + 1;
                 if (fora >= MeiosForaParaDesligar)
                 {
-                    EncerrarFoco("Você saiu do jogo ou da tela cheia.");
+                    EncerrarFoco(T("Você saiu do jogo ou da tela cheia."));
                     return true;
                 }
                 if (!noJogo || ++meios % 2 != 0) return false;

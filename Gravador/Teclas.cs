@@ -5,6 +5,7 @@ using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
 using System.Linq;
 using System.Runtime.InteropServices;
+using static FreeNorth.Nucleo.Idioma;
 
 namespace FreeNorth.Gravacao;
 
@@ -105,9 +106,9 @@ public static class Teclado
 
     public static string Nome(int codigo)
     {
-        if (codigo == OpcoesTeclas.Mouse) return "Mouse";
-        if (codigo == OpcoesTeclas.Laterais) return "Botões laterais";
-        if (Conhecidas.FirstOrDefault(t => t.Codigo == codigo) is { } conhecida) return conhecida.Nome;
+        if (codigo == OpcoesTeclas.Mouse) return T("Mouse");
+        if (codigo == OpcoesTeclas.Laterais) return T("Botões laterais");
+        if (Conhecidas.FirstOrDefault(t => t.Codigo == codigo) is { } conhecida) return Tentar(conhecida.Nome);
         if (codigo is >= 0x25 and <= 0x28) return new[] { "←", "↑", "→", "↓" }[codigo - 0x25];
         var letra = (char)(MapVirtualKey((uint)codigo, 2) & 0xFFFF);
         return letra > ' ' && !char.IsControl(letra) ? char.ToUpperInvariant(letra).ToString() : ((System.Windows.Forms.Keys)codigo).ToString();
@@ -186,7 +187,7 @@ internal sealed class DesenhoDasTeclas : IDisposable
             {
                 var area = new RectangleF((t.X - esquerda) * unidade, (t.Y - topo) * unidade, t.Largura * unidade, unidade - profundidade);
                 var embaixo = profundidade > 0 ? Tecla(new RectangleF(area.X, area.Y + profundidade, area.Width, area.Height), t.Codigo) : null;
-                partes.Add(new Parte(t.Codigo, Tecla(area, t.Codigo), embaixo, Letra(t.Nome, area, familia)));
+                partes.Add(new Parte(t.Codigo, Tecla(area, t.Codigo), embaixo, Letra(Tentar(t.Nome), area, familia)));
             }
         }
 

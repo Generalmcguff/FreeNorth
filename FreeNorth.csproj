@@ -10,7 +10,7 @@
     <RootNamespace>FreeNorth</RootNamespace>
     <AssemblyTitle>Free North</AssemblyTitle>
     <Product>Free North</Product>
-    <Version>1.9.0</Version>
+    <Version>1.10.0</Version>
     <!-- roda como administrador: variáveis de ambiente não podem injetar código nele -->
     <StartupHookSupport>false</StartupHookSupport>
     <ApplicationManifest>app.manifest</ApplicationManifest>
@@ -28,6 +28,7 @@
   </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Include="NOVIDADES.md" LogicalName="NOVIDADES.md" />
+    <EmbeddedResource Include="Idiomas.txt" LogicalName="Idiomas.txt" />
   </ItemGroup>
   <!-- O instalador é compilado à parte (Instalador\compilar.ps1) -->
   <ItemGroup>

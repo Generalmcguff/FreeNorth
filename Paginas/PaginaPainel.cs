@@ -7,18 +7,19 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using FreeNorth.Interface;
 using FreeNorth.Nucleo;
+using static FreeNorth.Nucleo.Idioma;
 
 namespace FreeNorth.Paginas;
 
 public sealed class PaginaPainel : Pagina
 {
-    private readonly TextBlock estado = Ui.Texto("Aguardando um jogo", 21, negrito: true);
-    private readonly TextBlock detalhe = Ui.Suave("Abra um jogo e o perfil dele entra sozinho.", 13);
+    private readonly TextBlock estado = Ui.Texto(T("Aguardando um jogo"), 21, negrito: true);
+    private readonly TextBlock detalhe = Ui.Suave(T("Abra um jogo e o perfil dele entra sozinho."), 13);
     private readonly WrapPanel selos = new() { Margin = new Thickness(0, 10, 0, 0) };
     private readonly Button desfazer;
-    private readonly Bloco cpu = new("Processador", "SerieCpu");
-    private readonly Bloco ram = new("Memória", "SerieRam");
-    private readonly Bloco gpu = new("Placa de vídeo", "SerieGpu");
+    private readonly Bloco cpu = new(T("Processador"), "SerieCpu");
+    private readonly Bloco ram = new(T("Memória"), "SerieRam");
+    private readonly Bloco gpu = new(T("Placa de vídeo"), "SerieGpu");
     private readonly StackPanel achados = new();
     private readonly StackPanel gastos = new();
     private bool examinando;
@@ -40,10 +41,10 @@ public sealed class PaginaPainel : Pagina
         }
     }
 
-    public PaginaPainel(MainWindow janela) : base(janela, "Painel", "O que está acontecendo no seu PC agora")
+    public PaginaPainel(MainWindow janela) : base(janela, T("Painel"), T("O que está acontecendo no seu PC agora"))
     {
-        var congelar = Ui.Botao("Congelar apps agora", PedirCongelamento);
-        desfazer = Ui.Botao("Desfazer", () => { Motor.Desfazer(); Janela.Avisar("Apps soltos"); }, principal: false);
+        var congelar = Ui.Botao(T("Congelar apps agora"), PedirCongelamento);
+        desfazer = Ui.Botao(T("Desfazer"), () => { Motor.Desfazer(); Janela.Avisar(T("Apps soltos")); }, principal: false);
         desfazer.Margin = new Thickness(0, 0, 10, 0);
         desfazer.Visibility = Visibility.Collapsed;
 
@@ -67,8 +68,8 @@ public sealed class PaginaPainel : Pagina
         baixo.ColumnDefinitions.Add(new ColumnDefinition());
         baixo.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(16) });
         baixo.ColumnDefinitions.Add(new ColumnDefinition());
-        var exame = Ui.Cartao(Ui.Pilha(Ui.Titulo("Diagnóstico do PC"), achados));
-        var consumo = Ui.Cartao(Ui.Pilha(Ui.Titulo("Quem está gastando agora"), gastos));
+        var exame = Ui.Cartao(Ui.Pilha(Ui.Titulo(T("Diagnóstico do PC")), achados));
+        var consumo = Ui.Cartao(Ui.Pilha(Ui.Titulo(T("Quem está gastando agora")), gastos));
         Grid.SetColumn(consumo, 2);
         baixo.Children.Add(exame);
         baixo.Children.Add(consumo);
@@ -80,15 +81,15 @@ public sealed class PaginaPainel : Pagina
         var alvos = Motor.Alvos();
         if (alvos.Count == 0)
         {
-            Janela.Avisar("Não há apps para congelar");
+            Janela.Avisar(T("Não há apps para congelar"));
             return;
         }
         var nomes = alvos.GroupBy(p => p.Nome).OrderByDescending(g => g.Sum(p => p.Memoria)).Select(g => g.Key).ToList();
-        var exemplos = string.Join(", ", nomes.Take(8)) + (nomes.Count > 8 ? $" e mais {nomes.Count - 8}" : "");
-        Janela.Confirmar("Congelar apps agora?",
-            $"Vão parar: {exemplos}.\n\nSão {alvos.Count} processos. Eles voltam como estavam quando você clicar em Desfazer.\nAtalho de emergência: Ctrl+Alt+F11.",
-            "Congelar",
-            () => Janela.Avisar($"{Motor.CongelarAgora()} processos congelados"));
+        var exemplos = string.Join(", ", nomes.Take(8)) + (nomes.Count > 8 ? F($" e mais {nomes.Count - 8}") : "");
+        Janela.Confirmar(T("Congelar apps agora?"),
+            F($"Vão parar: {exemplos}.\n\nSão {alvos.Count} processos. Eles voltam como estavam quando você clicar em Desfazer.\nAtalho de emergência: Ctrl+Alt+F11."),
+            T("Congelar"),
+            () => Janela.Avisar(F($"{Motor.CongelarAgora()} processos congelados")));
     }
 
     public override async void AoMostrar()
@@ -148,35 +149,35 @@ public sealed class PaginaPainel : Pagina
         var parados = foto.Congelados + foto.Rebaixados;
         if (foto.Jogo is not null)
         {
-            estado.Text = $"Jogando {foto.Jogo.Nome}";
-            detalhe.Text = $"Há {Ui.Tempo(foto.Duracao)}  ·  o jogo usa {foto.JogoCpu:0}% do processador e {Ui.Memoria(foto.JogoRam * 1024)} de memória";
+            estado.Text = F($"Jogando {foto.Jogo.Nome}");
+            detalhe.Text = F($"Há {Ui.Tempo(foto.Duracao)}  ·  o jogo usa {foto.JogoCpu:0}% do processador e {Ui.Memoria(foto.JogoRam * 1024)} de memória");
             if (foto.Fps is { } quadros) detalhe.Text += $"  ·  {quadros:0} FPS";
         }
         else
         {
-            estado.Text = foto.Congelados > 0 ? "Turbo ligado" : "Aguardando um jogo";
-            detalhe.Text = foto.Congelados > 0 ? "Os apps ficam parados até você clicar em Desfazer." : "Abra um jogo e o perfil dele entra sozinho.";
+            estado.Text = foto.Congelados > 0 ? T("Turbo ligado") : T("Aguardando um jogo");
+            detalhe.Text = foto.Congelados > 0 ? T("Os apps ficam parados até você clicar em Desfazer.") : T("Abra um jogo e o perfil dele entra sozinho.");
         }
 
         selos.Children.Clear();
         foreach (var nota in foto.Notas) selos.Children.Add(Ui.Selo(nota));
-        if (foto.Congelados > 0) selos.Children.Add(Ui.Selo($"{foto.Congelados} processos congelados", "Texto"));
-        if (foto.MemoriaLiberada > 0.05) selos.Children.Add(Ui.Selo($"{Ui.Memoria(foto.MemoriaLiberada * 1024)} liberados", "Bom"));
-        if (foto.Rebaixados > 0) selos.Children.Add(Ui.Selo($"{foto.Rebaixados} em modo economia", "Texto"));
+        if (foto.Congelados > 0) selos.Children.Add(Ui.Selo(F($"{foto.Congelados} processos congelados"), "Texto"));
+        if (foto.MemoriaLiberada > 0.05) selos.Children.Add(Ui.Selo(F($"{Ui.Memoria(foto.MemoriaLiberada * 1024)} liberados"), "Bom"));
+        if (foto.Rebaixados > 0) selos.Children.Add(Ui.Selo(F($"{foto.Rebaixados} em modo economia"), "Texto"));
         desfazer.Visibility = parados > 0 ? Visibility.Visible : Visibility.Collapsed;
 
         if (foto.Processos.Count == 0) return;
         cpu.Valor.Text = $"{foto.Cpu:0}%";
-        cpu.Nota.Text = $"{Environment.ProcessorCount} núcleos lógicos";
+        cpu.Nota.Text = F($"{Environment.ProcessorCount} núcleos lógicos");
         ram.Valor.Text = $"{foto.RamUsada:0.0} GB";
-        ram.Nota.Text = $"de {foto.RamTotal:0.0} GB";
+        ram.Nota.Text = F($"de {foto.RamTotal:0.0} GB");
         gpu.Valor.Text = foto.Gpu < 0 ? "—" : $"{foto.Gpu:0}%";
-        gpu.Nota.Text = foto.Gpu < 0 ? "Sem leitura neste PC" : "motor mais ocupado";
+        gpu.Nota.Text = foto.Gpu < 0 ? T("Sem leitura neste PC") : T("motor mais ocupado");
 
         var historia = Janela.Historia;
-        cpu.Linha.Definir(100, new Serie("Processador", "SerieCpu", historia.Select(h => h.Cpu).ToList(), "%"));
-        ram.Linha.Definir(100, new Serie("Memória", "SerieRam", historia.Select(h => h.Ram).ToList(), "%"));
-        gpu.Linha.Definir(100, new Serie("Placa", "SerieGpu", historia.Select(h => h.Gpu).ToList(), "%"));
+        cpu.Linha.Definir(100, new Serie(T("Processador"), "SerieCpu", historia.Select(h => h.Cpu).ToList(), "%"));
+        ram.Linha.Definir(100, new Serie(T("Memória"), "SerieRam", historia.Select(h => h.Ram).ToList(), "%"));
+        gpu.Linha.Definir(100, new Serie(T("Placa"), "SerieGpu", historia.Select(h => h.Gpu).ToList(), "%"));
 
         var grupos = foto.Processos
             .Where(p => p.Id > 4 && p.Nome != "Memory Compression" && p.Nome != "Registry")

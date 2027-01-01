@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using static FreeNorth.Nucleo.Idioma;
 
 namespace FreeNorth.Nucleo;
 
@@ -365,7 +366,7 @@ public sealed partial class Motor : IDisposable
     {
         if (Foco != EstadoFoco.Desligado)
         {
-            EncerrarFoco("O jogo fechou.");
+            EncerrarFoco(T("O jogo fechou."));
             FocoMudou?.Invoke();
         }
         var partida = ativa!;
@@ -478,7 +479,7 @@ public sealed partial class Motor : IDisposable
     {
         if (Foco != EstadoFoco.Desligado)
         {
-            EncerrarFoco("Desligado pelo atalho.");
+            EncerrarFoco(T("Desligado pelo atalho."));
             FocoMudou?.Invoke();
         }
         Reversivel.Descongelar();

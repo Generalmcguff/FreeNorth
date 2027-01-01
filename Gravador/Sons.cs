@@ -5,6 +5,7 @@ using System.Runtime.InteropServices;
 using System.Threading;
 using FreeNorth.Nucleo;
 using SharpGen.Runtime;
+using static FreeNorth.Nucleo.Idioma;
 
 namespace FreeNorth.Gravacao;
 
@@ -87,7 +88,7 @@ internal sealed class Sons : IDisposable
         }
         catch (InvalidOperationException e)
         {
-            avisar("Não consegui abrir o microfone. Gravando sem ele.", e);
+            avisar(T("Não consegui abrir o microfone. Gravando sem ele."), e);
         }
     }
 
@@ -118,7 +119,7 @@ internal sealed class Sons : IDisposable
         try { return new Fonte { Som = FonteDeSom.Sistema(principal.Somar, inicio), NoPrincipal = true }; }
         catch (InvalidOperationException e)
         {
-            avisar("Não consegui abrir o som. Gravando sem ele.", e);
+            avisar(T("Não consegui abrir o som. Gravando sem ele."), e);
             return null;
         }
     }
@@ -157,7 +158,7 @@ internal sealed class Sons : IDisposable
         }
         catch (InvalidOperationException e)
         {
-            avisar("Este Windows não deixou separar o som do jogo. Gravando o som do PC.", e);
+            avisar(T("Este Windows não deixou separar o som do jogo. Gravando o som do PC."), e);
             sistema ??= AbrirSistema();
         }
     }

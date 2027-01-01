@@ -30,7 +30,7 @@
                   Background="{DynamicResource Realce}">
             <StackPanel Orientation="Horizontal">
               <Ellipse x:Name="StatusPonto" Width="8" Height="8" Fill="{DynamicResource Destaque}" VerticalAlignment="Center" />
-              <TextBlock x:Name="StatusTexto" Text="Monitorando" Margin="10,0,0,0" FontSize="12" MaxWidth="150"
+              <TextBlock x:Name="StatusTexto" Margin="10,0,0,0" FontSize="12" MaxWidth="150"
                          TextTrimming="CharacterEllipsis" />
             </StackPanel>
           </Border>
@@ -57,7 +57,7 @@
               CornerRadius="18" Background="{DynamicResource Caixa}" BorderBrush="{DynamicResource BordaVidro}" BorderThickness="1">
         <DockPanel>
           <StackPanel x:Name="NovidadesTopo" DockPanel.Dock="Top" Margin="0,0,0,8" />
-          <Button DockPanel.Dock="Bottom" Style="{StaticResource Botao}" Content="Entendi" Click="FecharNovidades"
+          <Button x:Name="BotaoEntendi" DockPanel.Dock="Bottom" Style="{StaticResource Botao}" Click="FecharNovidades"
                   HorizontalAlignment="Right" Margin="0,20,0,0" AutomationProperties.AutomationId="Novidades_fechar" />
           <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
             <StackPanel x:Name="NovidadesLista" Margin="0,0,6,0" />
@@ -74,11 +74,24 @@
 
     <!-- depois do vídeo para ficar por cima dele -->
     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
+      <Button x:Name="BotaoIdioma" Style="{StaticResource BotaoIdioma}" Margin="0,0,8,0" Click="AbrirIdiomas"
+              AutomationProperties.AutomationId="Botao_idioma">
+        <StackPanel Orientation="Horizontal">
+          <TextBlock Text="&#xE774;" FontFamily="{StaticResource Icones}" FontSize="12" VerticalAlignment="Center" />
+          <TextBlock x:Name="SiglaIdioma" Text="PT" Margin="6,0,0,0" VerticalAlignment="Center" />
+        </StackPanel>
+      </Button>
+      <Popup x:Name="ListaIdiomas" PlacementTarget="{Binding ElementName=BotaoIdioma}" Placement="Bottom" StaysOpen="False"
+             AllowsTransparency="True" VerticalOffset="6">
+        <Border Padding="8" CornerRadius="12" Background="{DynamicResource Caixa}" BorderBrush="{DynamicResource BordaVidro}" BorderThickness="1">
+          <StackPanel x:Name="Idiomas" MinWidth="132" />
+        </Border>
+      </Popup>
       <Button x:Name="BotaoFocus" Style="{StaticResource BotaoFocus}" Content="&#x221E;  Focus" Margin="0,0,10,0"
-              Click="AlternarFocus" ToolTip="Modo Focus" AutomationProperties.AutomationId="Botao_focus" />
-      <Button Style="{StaticResource BotaoJanela}" Content="&#xE921;" Click="Minimizar" ToolTip="Minimizar" />
-      <Button x:Name="BotaoMaximizar" Style="{StaticResource BotaoJanela}" Content="&#xE922;" Click="Maximizar" ToolTip="Maximizar" />
-      <Button Style="{StaticResource BotaoJanela}" Tag="{StaticResource Perigo}" Content="&#xE8BB;" Click="Fechar" ToolTip="Fechar" />
+              Click="AlternarFocus" AutomationProperties.AutomationId="Botao_focus" />
+      <Button x:Name="BotaoMinimizar" Style="{StaticResource BotaoJanela}" Content="&#xE921;" Click="Minimizar" />
+      <Button x:Name="BotaoMaximizar" Style="{StaticResource BotaoJanela}" Content="&#xE922;" Click="Maximizar" />
+      <Button x:Name="BotaoFechar" Style="{StaticResource BotaoJanela}" Tag="{StaticResource Perigo}" Content="&#xE8BB;" Click="Fechar" />
     </StackPanel>
 
     <!-- Aviso rápido no canto -->
@@ -96,7 +109,7 @@
           <TextBlock x:Name="VeuTitulo" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap" />
           <TextBlock x:Name="VeuTexto" Margin="0,10,0,22" TextWrapping="Wrap" Foreground="{DynamicResource TextoSuave}" />
           <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-            <Button Style="{StaticResource BotaoSuave}" Content="Cancelar" Click="Cancelar" />
+            <Button x:Name="VeuNao" Style="{StaticResource BotaoSuave}" Click="Cancelar" />
             <Button x:Name="VeuSim" Style="{StaticResource Botao}" Margin="10,0,0,0" Click="Aceitar" />
           </StackPanel>
         </StackPanel>

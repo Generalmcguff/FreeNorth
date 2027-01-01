@@ -6,6 +6,7 @@ using System.Text.Json;
 using System.Threading;
 using FreeNorth.Nucleo;
 using Vortice.MediaFoundation;
+using static FreeNorth.Nucleo.Idioma;
 
 namespace FreeNorth.Gravacao;
 
@@ -54,6 +55,7 @@ public static class ProcessoGravador
                 if (texto.Length == 0) continue;
                 var pedido = JsonSerializer.Deserialize<Pedido>(texto)!;
                 if (pedido.Tipo == "sair") break;
+                Idioma.Atual = pedido.Lingua;
                 switch (pedido.Tipo)
                 {
                     case "ligar":
@@ -63,7 +65,7 @@ public static class ProcessoGravador
                         catch (Exception e)
                         {
                             Registro.Anotar("Ligar o gravador: " + e);
-                            Responder(new Resposta { Tipo = "falha", Texto = "Não consegui ligar o gravador: " + e.Message });
+                            Responder(new Resposta { Tipo = "falha", Texto = T("Não consegui ligar o gravador: ") + e.Message });
                         }
                         break;
                     case "gravar": sessao?.Iniciar(pedido.Jogo); break;
@@ -81,7 +83,7 @@ public static class ProcessoGravador
         catch (Exception e)
         {
             Registro.Anotar("Gravador: " + e);
-            Responder(new Resposta { Tipo = "falha", Texto = "O gravador parou: " + e.Message });
+            Responder(new Resposta { Tipo = "falha", Texto = T("O gravador parou: ") + e.Message });
             sessao?.Dispose();
             return 1;
         }

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using System.Threading;
+using static FreeNorth.Nucleo.Idioma;
 
 namespace FreeNorth.Gravacao;
 
@@ -100,7 +101,7 @@ internal static class AudioWindows
             {
                 colecao.Item(i, out var dispositivo);
                 dispositivo.GetId(out var id);
-                lista.Add((id, Nome(dispositivo) ?? "Microfone " + (i + 1)));
+                lista.Add((id, Nome(dispositivo) ?? T("Microfone ") + (i + 1)));
             }
         }
         catch (Exception e) when (e is COMException or InvalidCastException)
@@ -144,7 +145,7 @@ internal static class AudioWindows
             var aviso = new Aviso(pronto);
             var id = typeof(IAudioClient).GUID;
             ActivateAudioInterfaceAsync(@"VAD\Process_Loopback", ref id, variante, aviso, out var operacao);
-            if (!pronto.Wait(3000)) throw new TimeoutException("O Windows não respondeu ao abrir o som do jogo.");
+            if (!pronto.Wait(3000)) throw new TimeoutException(T("O Windows não respondeu ao abrir o som do jogo."));
             operacao.GetActivateResult(out var erro, out var objeto);
             Marshal.ThrowExceptionForHR(erro);
             return (IAudioClient)objeto;

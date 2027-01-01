@@ -4,6 +4,7 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Media;
 using FreeNorth.Interface;
+using static FreeNorth.Nucleo.Idioma;
 
 namespace FreeNorth.Paginas;
 
@@ -14,11 +15,11 @@ public sealed class PaginaTemas : Pagina
     private readonly string grupoTema = Guid.NewGuid().ToString("N");
     private readonly string grupoCor = Guid.NewGuid().ToString("N");
 
-    public PaginaTemas(MainWindow janela) : base(janela, "Temas", "Deixe o Free North com a sua cara.")
+    public PaginaTemas(MainWindow janela) : base(janela, T("Temas"), T("Deixe o Free North com a sua cara."))
     {
         Conteudo.Children.Add(cenarios);
-        Conteudo.Children.Add(Ui.Cartao(Ui.Pilha(Ui.Titulo("Cor de destaque"), cores)));
-        Conteudo.Children.Add(Ui.Cartao(Ui.Linha("Animações", "Fundo em movimento e transições. Param sozinhas quando um jogo abre.",
+        Conteudo.Children.Add(Ui.Cartao(Ui.Pilha(Ui.Titulo(T("Cor de destaque")), cores)));
+        Conteudo.Children.Add(Ui.Cartao(Ui.Linha(T("Animações"), T("Fundo em movimento e transições. Param sozinhas quando um jogo abre."),
             Ui.Chave(Config.Animacoes, v =>
             {
                 Config.Animacoes = v;
@@ -62,7 +63,7 @@ public sealed class PaginaTemas : Pagina
         {
             var bolinha = new RadioButton
             {
-                GroupName = grupoCor, IsChecked = cor == Config.Destaque, ToolTip = nome,
+                GroupName = grupoCor, IsChecked = cor == Config.Destaque, ToolTip = T(nome),
                 Background = new SolidColorBrush(Temas.Cor(cor)),
             };
             bolinha.SetResourceReference(StyleProperty, "Amostra");

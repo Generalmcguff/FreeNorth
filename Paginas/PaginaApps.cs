@@ -6,6 +6,7 @@ using System.Windows;
 using System.Windows.Controls;
 using FreeNorth.Interface;
 using FreeNorth.Nucleo;
+using static FreeNorth.Nucleo.Idioma;
 
 namespace FreeNorth.Paginas;
 
@@ -16,9 +17,9 @@ public sealed class PaginaApps : Pagina
     private bool inicializacao;
     private int voltas;
 
-    public PaginaApps(MainWindow janela) : base(janela, "Aplicativos", "Veja o que tira desempenho e decida o que fica.")
+    public PaginaApps(MainWindow janela) : base(janela, T("Aplicativos"), T("Veja o que tira desempenho e decida o que fica."))
     {
-        var abas = Ui.Segmentos(new[] { "Rodando agora", "Iniciam com o Windows" }, 0, i => { inicializacao = i == 1; Montar(Janela.Foto); });
+        var abas = Ui.Segmentos(new[] { T("Rodando agora"), T("Iniciam com o Windows") }, 0, i => { inicializacao = i == 1; Montar(Janela.Foto); });
         abas.Margin = new Thickness(0, 14, 0, 0);
         Conteudo.Children.Add(abas);
         Conteudo.Children.Add(Ui.Cartao(lista, 8));
@@ -47,11 +48,11 @@ public sealed class PaginaApps : Pagina
     {
         if (foto.Processos.Count == 0)
         {
-            lista.Children.Add(Ui.Suave("Medindo..."));
+            lista.Children.Add(Ui.Suave(T("Medindo...")));
             return;
         }
 
-        var cabeca = Ui.Colunas(Larguras, Ui.Suave("Programa"), Ui.Suave("CPU"), Ui.Suave("Memória"), Ui.Suave("GPU"), Ui.Suave("Peso"), Ui.Suave(""));
+        var cabeca = Ui.Colunas(Larguras, Ui.Suave(T("Programa")), Ui.Suave("CPU"), Ui.Suave(T("Memória")), Ui.Suave("GPU"), Ui.Suave(T("Peso")), Ui.Suave(""));
         cabeca.Margin = new Thickness(0, 0, 0, 6);
         lista.Children.Add(cabeca);
 
@@ -73,9 +74,9 @@ public sealed class PaginaApps : Pagina
             var motivos = g.Itens.Select(p => Protecao.Motivo(p, Config, mapa, nenhum, sessao)).ToList();
             var protegido = motivos.FirstOrDefault(m => m is not null);
 
-            var (peso, cor) = g.Cpu > 10 || g.Mb > 1000 || g.Gpu > 15 ? ("Alto", "Perigo")
-                : g.Cpu > 3 || g.Mb > 300 || g.Gpu > 5 ? ("Médio", "Aviso")
-                : ("Baixo", "Bom");
+            var (peso, cor) = g.Cpu > 10 || g.Mb > 1000 || g.Gpu > 15 ? (T("Alto"), "Perigo")
+                : g.Cpu > 3 || g.Mb > 300 || g.Gpu > 5 ? (T("Médio"), "Aviso")
+                : (T("Baixo"), "Bom");
             var marca = new StackPanel { Orientation = Orientation.Horizontal };
             marca.Children.Add(Ui.Ponto(cor));
             marca.Children.Add(Ui.Suave(peso));
@@ -86,16 +87,16 @@ public sealed class PaginaApps : Pagina
             {
                 var nome = g.Nome;
                 if (comJanela.Count > 0)
-                    botoes.Children.Add(Pequeno("Fechar", () =>
+                    botoes.Children.Add(Pequeno(T("Fechar"), () =>
                     {
                         foreach (var (janela, _) in comJanela) Janelas.PedirParaFechar(janela);
-                        Janela.Avisar($"Pedi para {nome} fechar");
+                        Janela.Avisar(F($"Pedi para {nome} fechar"));
                     }));
-                botoes.Children.Add(Pequeno("Poupar", () =>
+                botoes.Children.Add(Pequeno(T("Poupar"), () =>
                 {
                     Config.NuncaMexer = Config.NuncaMexer.Append(nome).Distinct().ToList();
                     Config.Salvar();
-                    Janela.Avisar($"{nome} nunca será mexido");
+                    Janela.Avisar(F($"{nome} nunca será mexido"));
                     Montar(Janela.Foto);
                 }));
             }
@@ -104,7 +105,7 @@ public sealed class PaginaApps : Pagina
             titulo.TextWrapping = TextWrapping.NoWrap;
             titulo.TextTrimming = TextTrimming.CharacterEllipsis;
             var quem = Ui.Pilha(titulo);
-            if (protegido is not null) quem.Children.Add(Ui.Suave("Protegido: " + protegido, 11));
+            if (protegido is not null) quem.Children.Add(Ui.Suave(T("Protegido: ") + protegido, 11));
 
             var linha = Ui.Colunas(Larguras, quem, Ui.Suave($"{g.Cpu:0.0}%"), Ui.Suave(Ui.Memoria(g.Mb)),
                 Ui.Suave($"{g.Gpu:0}%"), marca, botoes);
@@ -126,7 +127,7 @@ public sealed class PaginaApps : Pagina
     private void Inicio()
     {
         var itens = Inicializacao.Listar().OrderByDescending(i => i.Ligado).ThenBy(i => i.Nome).ToList();
-        var nota = Ui.Suave("Desligar aqui é o mesmo que desligar no Gerenciador de Tarefas. O programa continua instalado.", 12);
+        var nota = Ui.Suave(T("Desligar aqui é o mesmo que desligar no Gerenciador de Tarefas. O programa continua instalado."), 12);
         nota.Margin = new Thickness(0, 0, 0, 6);
         lista.Children.Add(nota);
 
@@ -134,7 +135,7 @@ public sealed class PaginaApps : Pagina
         {
             FrameworkElement controle = item.PodeMudar
                 ? Ui.Chave(item.Ligado, v => Inicializacao.Definir(item, v))
-                : Ui.Selo(item.Ligado ? "Ligado · precisa de administrador" : "Desligado · precisa de administrador");
+                : Ui.Selo(item.Ligado ? T("Ligado · precisa de administrador") : T("Desligado · precisa de administrador"));
             var comando = item.Comando.Length > 80 ? item.Comando[..80] + "…" : item.Comando;
             lista.Children.Add(Ui.Linha(item.Nome, comando, controle));
         }

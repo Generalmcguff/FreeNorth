@@ -6,6 +6,7 @@ using System.Net;
 using System.Net.Http;
 using System.Net.NetworkInformation;
 using System.Threading;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Automation;
@@ -14,6 +15,7 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Threading;
 using FreeNorth.Interface;
 using FreeNorth.Nucleo;
+using static FreeNorth.Nucleo.Idioma;
 
 namespace FreeNorth.Paginas;
 
@@ -41,7 +43,7 @@ public sealed partial class PaginaRede : Pagina
     private readonly Grafico graficoDesce = new() { Height = 128, Capacidade = Pontos };
     private readonly Grafico graficoSobe = new() { Height = 128, Capacidade = Pontos };
     private readonly TextBlock agoraPing = Ui.Texto("—", 20, negrito: true);
-    private readonly TextBlock agoraRoteador = Ui.Suave("roteador —", 11.5);
+    private readonly TextBlock agoraRoteador = Ui.Suave(T("roteador —"), 11.5);
     private readonly TextBlock agoraDesce = Ui.Texto("—", 20, negrito: true);
     private readonly TextBlock agoraSobe = Ui.Texto("—", 20, negrito: true);
     private long recebidos, enviados;
@@ -58,13 +60,13 @@ public sealed partial class PaginaRede : Pagina
     internal long TetoDownload { get; set; } = TesteDeInternet.TetoDownload;
     internal long TetoUpload { get; set; } = TesteDeInternet.TetoUpload;
 
-    public PaginaRede(MainWindow janela) : base(janela, "Rede", "Seu roteador, a latência e a velocidade da sua internet.")
+    public PaginaRede(MainWindow janela) : base(janela, T("Rede"), T("Seu roteador, a latência e a velocidade da sua internet."))
     {
-        escolher = Ui.Botao("Não é o seu?", AbrirModelos, principal: false);
-        deNovo = Ui.Botao("Analisar de novo", () => _ = Analisar(), principal: false);
+        escolher = Ui.Botao(T("Não é o seu?"), AbrirModelos, principal: false);
+        deNovo = Ui.Botao(T("Analisar de novo"), () => _ = Analisar(), principal: false);
         deNovo.Margin = new Thickness(8, 0, 0, 0);
-        testar = Ui.Botao("Testar agora", Testar);
-        usarDetectado = Ui.Botao("Voltar ao detectado", () => Escolher(null), principal: false);
+        testar = Ui.Botao(T("Testar agora"), Testar);
+        usarDetectado = Ui.Botao(T("Voltar ao detectado"), () => Escolher(null), principal: false);
         AutomationProperties.SetAutomationId(escolher, "Rede_escolher");
         AutomationProperties.SetAutomationId(deNovo, "Rede_analisar");
         AutomationProperties.SetAutomationId(testar, "Rede_testar");
@@ -83,8 +85,8 @@ public sealed partial class PaginaRede : Pagina
         var cabecaModelos = new DockPanel();
         DockPanel.SetDock(usarDetectado, Dock.Right);
         cabecaModelos.Children.Add(usarDetectado);
-        cabecaModelos.Children.Add(Ui.Pilha(Ui.Titulo("Qual é o seu roteador?"),
-            Ui.Suave("O modelo costuma estar escrito na etiqueta embaixo dele.", 12)));
+        cabecaModelos.Children.Add(Ui.Pilha(Ui.Titulo(T("Qual é o seu roteador?")),
+            Ui.Suave(T("O modelo costuma estar escrito na etiqueta embaixo dele."), 12)));
         cartaoModelos = Ui.Cartao(Ui.Pilha(cabecaModelos, modelos));
         cartaoModelos.Visibility = Visibility.Collapsed;
         Conteudo.Children.Add(cartaoModelos);
@@ -92,21 +94,21 @@ public sealed partial class PaginaRede : Pagina
         var graficos = new UniformGrid { Columns = 3, Margin = new Thickness(-6, 16, -6, 0) };
         var legenda = new WrapPanel();
         legenda.Children.Add(Ui.Ponto("SerieCpu"));
-        var internet = Ui.Suave("internet", 11.5);
+        var internet = Ui.Suave(T("internet"), 11.5);
         internet.Margin = new Thickness(0, 0, 12, 0);
         legenda.Children.Add(internet);
         legenda.Children.Add(Ui.Ponto("SerieRam"));
         legenda.Children.Add(agoraRoteador);
-        graficos.Children.Add(CartaoDeGrafico("Latência", agoraPing, legenda, graficoPing));
-        graficos.Children.Add(CartaoDeGrafico("Recebendo", agoraDesce, Ui.Suave("o que chega agora", 11.5), graficoDesce));
-        graficos.Children.Add(CartaoDeGrafico("Enviando", agoraSobe, Ui.Suave("o que sai agora", 11.5), graficoSobe));
+        graficos.Children.Add(CartaoDeGrafico(T("Latência"), agoraPing, legenda, graficoPing));
+        graficos.Children.Add(CartaoDeGrafico(T("Recebendo"), agoraDesce, Ui.Suave(T("o que chega agora"), 11.5), graficoDesce));
+        graficos.Children.Add(CartaoDeGrafico(T("Enviando"), agoraSobe, Ui.Suave(T("o que sai agora"), 11.5), graficoSobe));
         Conteudo.Children.Add(graficos);
 
         var cabecaTeste = new DockPanel();
         DockPanel.SetDock(testar, Dock.Right);
         cabecaTeste.Children.Add(testar);
-        cabecaTeste.Children.Add(Ui.Pilha(Ui.Titulo("Teste de internet"),
-            Ui.Suave("Leva uns 15 segundos, usa os servidores de teste da Cloudflare e gasta até 200 MB.", 12)));
+        cabecaTeste.Children.Add(Ui.Pilha(Ui.Titulo(T("Teste de internet")),
+            Ui.Suave(T("Leva uns 15 segundos, usa os servidores de teste da Cloudflare e gasta até 200 MB."), 12)));
         var numeros = new UniformGrid { Columns = 3, Margin = new Thickness(0, 14, 0, 0) };
         numeros.Children.Add(Medida("Ping", testePing, "ms"));
         numeros.Children.Add(Medida("Download", testeDesce, "Mbps"));
@@ -150,7 +152,7 @@ public sealed partial class PaginaRede : Pagina
             }
             MostrarSalvo(outro);
         }
-        ligacao.Text = $"{achada.Resumo} · roteador em {achada.Roteador}";
+        ligacao.Text = F($"{achada.Resumo} · roteador em {achada.Roteador}");
 
         // se da outra vez o modelo não foi reconhecido, pergunta de novo em silêncio
         if (Salvo(achada.Mac) is { Reconhecido: false })
@@ -175,11 +177,18 @@ public sealed partial class PaginaRede : Pagina
     private void MostrarSalvo(RoteadorSalvo salvo)
     {
         marca = Roteadores.Um(salvo.Desenho).Marca;
-        nome.Text = salvo.Titulo;
-        origem.Text = salvo.Explicacao;
+        nome.Text = (salvo.Nome ?? Antiga(salvo.Titulo)).Texto();
+        origem.Text = (salvo.Origem ?? Antiga(salvo.Explicacao)).Texto();
         escolher.IsEnabled = deNovo.IsEnabled = true;
         desenho.Animar = Config.Animacoes;
         desenho.Abrir(Roteadores.Um(salvo.Desenho).Forma);
+    }
+
+    // troca de idioma: o que estiver medindo nesta aba para
+    public override void Descartar()
+    {
+        analise?.Cancel();
+        teste?.Cancel();
     }
 
     // ---- o roteador ----
@@ -190,8 +199,8 @@ public sealed partial class PaginaRede : Pagina
         var esta = analise = new CancellationTokenSource();
         desenho.Animar = Config.Animacoes;
         desenho.Analisar();
-        nome.Text = "Analisando sua rede…";
-        origem.Text = "Procurando o roteador";
+        nome.Text = T("Analisando sua rede…");
+        origem.Text = T("Procurando o roteador");
         ligacao.Text = " ";
         escolher.IsEnabled = deNovo.IsEnabled = false;
         cartaoModelos.Visibility = Visibility.Collapsed;
@@ -206,8 +215,8 @@ public sealed partial class PaginaRede : Pagina
         var respostas = new List<Pista>();
         if (achada is not null)
         {
-            origem.Text = "Perguntando o modelo a ele";
-            ligacao.Text = $"{achada.Resumo} · roteador em {achada.Roteador}";
+            origem.Text = T("Perguntando o modelo a ele");
+            ligacao.Text = F($"{achada.Resumo} · roteador em {achada.Roteador}");
             respostas = await Rede.Perguntar(achada, esta.Token);
         }
         await radar;
@@ -238,42 +247,54 @@ public sealed partial class PaginaRede : Pagina
         var (modelo, exato, pista) = Detectado();
         if (Escolhido() is { } meu)
         {
-            nome.Text = $"{meu.Marca} {meu.Nome}";
-            origem.Text = "Escolhido por você";
-            Terminar(meu, true, apresentar);
+            Terminar(meu, true, apresentar, Frase.Com($"{meu.Marca} {meu.Nome}"), Frase.De("Escolhido por você"));
             return;
         }
 
+        Frase titulo, explicacao;
         if (conexao is null)
         {
-            nome.Text = "Sem rede";
-            origem.Text = "Ligue o cabo ou o Wi-Fi e clique em Analisar de novo.";
+            titulo = Frase.De("Sem rede");
+            explicacao = Frase.De("Ligue o cabo ou o Wi-Fi e clique em Analisar de novo.");
         }
         else if (modelo is not null && exato)
         {
-            nome.Text = $"{modelo.Marca} {modelo.Nome}";
-            origem.Text = $"Reconhecido: {pista!.Origem} informou “{pista.Nome}”.";
+            titulo = Frase.Com($"{modelo.Marca} {modelo.Nome}");
+            explicacao = Frase.Com($"Reconhecido: {pista!.Origem} informou “{pista.Nome}”.");
         }
         else if (modelo is not null)
         {
-            nome.Text = $"Roteador {modelo.Marca}";
-            origem.Text = "Deu para saber a marca, não o modelo. O desenho é o formato mais comum dela.";
+            titulo = Frase.Com($"Roteador {modelo.Marca}");
+            explicacao = Frase.De("Deu para saber a marca, não o modelo. O desenho é o formato mais comum dela.");
         }
         else
         {
-            nome.Text = pista is { Nome.Length: > 0 } ? pista.Nome : "Modelo não identificado";
-            origem.Text = "Este roteador não diz o modelo. Clique em “Não é o seu?” e escolha o desenho.";
+            titulo = Frase.De(pista is { Nome.Length: > 0 } ? pista.Nome : "Modelo não identificado");
+            explicacao = Frase.De("Este roteador não diz o modelo. Clique em “Não é o seu?” e escolha o desenho.");
         }
-        Terminar(modelo ?? Roteadores.Um("generico-4"), modelo is not null, apresentar);
+        Terminar(modelo ?? Roteadores.Um("generico-4"), modelo is not null, apresentar, titulo, explicacao);
     }
 
-    private void Terminar(ModeloDeRoteador modelo, bool reconhecido, bool apresentar)
+    private void Terminar(ModeloDeRoteador modelo, bool reconhecido, bool apresentar, Frase titulo, Frase explicacao)
     {
+        nome.Text = titulo.Texto();
+        origem.Text = explicacao.Texto();
         marca = reconhecido ? modelo.Marca : "";
         if (apresentar) desenho.Mostrar(modelo.Forma);
         else desenho.Abrir(modelo.Forma);
         if (conexao is { Mac.Length: > 0 })
-            Guardar(conexao.Mac, new RoteadorSalvo { Desenho = modelo.Id, Titulo = nome.Text, Explicacao = origem.Text, Reconhecido = reconhecido });
+            Guardar(conexao.Mac, new RoteadorSalvo { Desenho = modelo.Id, Titulo = nome.Text, Explicacao = origem.Text, Nome = titulo, Origem = explicacao, Reconhecido = reconhecido });
+    }
+
+    // roteador guardado pela versão anterior só tem o texto em português: remonta a frase para dar para traduzir
+    private static Frase Antiga(string texto)
+    {
+        if (Roteadores.Todos.FirstOrDefault(m => texto == $"{m.Marca} {m.Nome}") is { } modelo)
+            return Frase.Com($"{modelo.Marca} {modelo.Nome}");
+        var achado = Regex.Match(texto, "^Reconhecido: (.+) informou “(.*)”\\.$");
+        if (achado.Success) return Frase.Com($"Reconhecido: {achado.Groups[1].Value} informou “{achado.Groups[2].Value}”.");
+        achado = Regex.Match(texto, @"^Roteador (\S+)$");
+        return achado.Success ? Frase.Com($"Roteador {achado.Groups[1].Value}") : Frase.De(texto);
     }
 
     private void AbrirModelos()
@@ -288,7 +309,7 @@ public sealed partial class PaginaRede : Pagina
             {
                 var miniatura = new DesenhoRoteador { Miniatura = true, Width = 132, Height = 74 };
                 miniatura.Mostrar(modelo.Forma);
-                var texto = Ui.Texto(modelo.Marca is "Outro" or "Operadora" ? modelo.Nome : $"{modelo.Marca} {modelo.Nome}", 11);
+                var texto = Ui.Texto(modelo.Marca is "Outro" or "Operadora" ? modelo.Nome : $"{modelo.Marca} {Tentar(modelo.Nome)}", 11);
                 texto.TextAlignment = TextAlignment.Center;
                 texto.Width = 132;
                 texto.Height = 32;
@@ -381,19 +402,19 @@ public sealed partial class PaginaRede : Pagina
         return new[] { 1.0, 2, 4, 8, 10 }.Select(m => m * casa).First(v => v >= alvo);
     }
 
-    private static string Milis(double v) => double.IsNaN(v) ? "sem resposta" : v < 1 ? "<1 ms" : $"{v:0} ms";
+    private static string Milis(double v) => double.IsNaN(v) ? T("sem resposta") : v < 1 ? "<1 ms" : $"{v:0} ms";
     private static string Banda(double v) => v >= 100 ? $"{v:0} Mbps" : $"{v:0.0} Mbps";
 
     private void Redesenhar()
     {
         if (pingInternet.Count > 0) agoraPing.Text = Milis(pingInternet[^1]);
-        if (pingRoteador.Count > 0) agoraRoteador.Text = "roteador " + Milis(pingRoteador[^1]);
+        if (pingRoteador.Count > 0) agoraRoteador.Text = T("roteador ") + Milis(pingRoteador[^1]);
         if (desce.Count > 0) agoraDesce.Text = Banda(desce[^1]);
         if (sobe.Count > 0) agoraSobe.Text = Banda(sobe[^1]);
         graficoPing.Definir(Teto(pingInternet.Concat(pingRoteador), 40),
-            new Serie("Internet", "SerieCpu", pingInternet.ToList(), " ms"), new Serie("Roteador", "SerieRam", pingRoteador.ToList(), " ms"));
-        graficoDesce.Definir(Teto(desce, 4), new Serie("Recebendo", "SerieCpu", desce.ToList(), " Mbps"));
-        graficoSobe.Definir(Teto(sobe, 4), new Serie("Enviando", "SerieCpu", sobe.ToList(), " Mbps"));
+            new Serie(T("Internet"), "SerieCpu", pingInternet.ToList(), " ms"), new Serie(T("Roteador"), "SerieRam", pingRoteador.ToList(), " ms"));
+        graficoDesce.Definir(Teto(desce, 4), new Serie(T("Recebendo"), "SerieCpu", desce.ToList(), " Mbps"));
+        graficoSobe.Definir(Teto(sobe, 4), new Serie(T("Enviando"), "SerieCpu", sobe.ToList(), " Mbps"));
     }
 
     // ---- teste de internet ----
@@ -417,9 +438,9 @@ public sealed partial class PaginaRede : Pagina
     {
         if (teste is not null) teste.Cancel();
         else if (Janela.Foto.Jogo is { } jogo)
-            Janela.Confirmar("Testar durante o jogo?",
-                $"{jogo.Nome} está aberto. O teste ocupa a internet por uns 15 segundos e pode dar lag na partida.",
-                "Testar mesmo assim", () => _ = RodarTeste());
+            Janela.Confirmar(T("Testar durante o jogo?"),
+                F($"{jogo.Nome} está aberto. O teste ocupa a internet por uns 15 segundos e pode dar lag na partida."),
+                T("Testar mesmo assim"), () => _ = RodarTeste());
         else _ = RodarTeste();
     }
 
@@ -427,7 +448,7 @@ public sealed partial class PaginaRede : Pagina
     {
         if (teste is not null) return null;
         var este = teste = new CancellationTokenSource();
-        testar.Content = "Cancelar";
+        testar.Content = T("Cancelar");
         testePing.Text = testeDesce.Text = testeSobe.Text = "—";
         andamento.Visibility = Visibility.Visible;
 
@@ -452,25 +473,25 @@ public sealed partial class PaginaRede : Pagina
             testePing.Text = $"{r.Ping:0}";
             testeDesce.Text = Valor(r.Download);
             testeSobe.Text = Valor(r.Upload);
-            fim = $"{Opiniao(r)} Oscilação do ping: {r.Oscilacao:0} ms. Perda: {r.Perda:0}%."
-                + (ocupado > 0 ? $" Com a internet ocupada o ping vai a {ocupado:0} ms." : "")
-                + (conexao?.SemFio == true ? " No Wi-Fi: um cabo costuma baixar a latência nos jogos." : "");
+            fim = F($"{Opiniao(r)} Oscilação do ping: {r.Oscilacao:0} ms. Perda: {r.Perda:0}%.")
+                + (ocupado > 0 ? F($" Com a internet ocupada o ping vai a {ocupado:0} ms.") : "")
+                + (conexao?.SemFio == true ? T(" No Wi-Fi: um cabo costuma baixar a latência nos jogos.") : "");
         }
-        catch (OperationCanceledException) { fim = este.IsCancellationRequested ? "Teste cancelado." : "O teste demorou demais e parou."; }
+        catch (OperationCanceledException) { fim = este.IsCancellationRequested ? T("Teste cancelado.") : T("O teste demorou demais e parou."); }
         catch (Exception e) when (e is HttpRequestException or System.IO.IOException)
         {
-            fim = "Não deu para testar: " + (e.Message.StartsWith("O servidor") ? e.Message : "confira sua internet e tente de novo.");
+            fim = T("Não deu para testar: ") + (e is AvisoDoServidor ? e.Message : T("confira sua internet e tente de novo."));
         }
         teste = null;
-        testar.Content = "Testar agora";
+        testar.Content = T("Testar agora");
         andamento.Visibility = Visibility.Collapsed;
         situacao.Text = fim;
         return resultado;
     }
 
     private static string Opiniao(ResultadoDeInternet r) =>
-        r.Perda >= 10 ? "Há pacotes se perdendo, o que causa travadas e teleporte nos jogos."
-        : r.Ping <= 40 && r.Oscilacao <= 8 ? "Ótima para jogar online."
-        : r.Ping <= 80 && r.Oscilacao <= 20 ? "Boa para jogar online."
-        : "Pode dar lag em jogos online.";
+        r.Perda >= 10 ? T("Há pacotes se perdendo, o que causa travadas e teleporte nos jogos.")
+        : r.Ping <= 40 && r.Oscilacao <= 8 ? T("Ótima para jogar online.")
+        : r.Ping <= 80 && r.Oscilacao <= 20 ? T("Boa para jogar online.")
+        : T("Pode dar lag em jogos online.");
 }

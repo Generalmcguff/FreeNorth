@@ -37,7 +37,7 @@ public static class Videos
     public static Video Um(string caminho) => De(new FileInfo(caminho));
 
     private static Video De(FileInfo f) => new(f.FullName, Path.GetFileNameWithoutExtension(f.Name), f.LastWriteTime, f.Length,
-        Duracao(f.FullName), f.Name.StartsWith("Clipe ", StringComparison.OrdinalIgnoreCase));
+        Duracao(f.FullName), Nucleo.Idioma.Variantes("Clipe ").Any(inicio => f.Name.StartsWith(inicio, StringComparison.OrdinalIgnoreCase)));
 
     // Lê só os cabeçalhos do MP4 até achar a duração.
     private static TimeSpan Duracao(string caminho)

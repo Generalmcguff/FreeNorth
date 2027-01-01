@@ -10,6 +10,7 @@ using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Threading;
 using FreeNorth.Nucleo;
+using static FreeNorth.Nucleo.Idioma;
 
 namespace FreeNorth.Interface;
 
@@ -48,8 +49,8 @@ public sealed class Barra : Window
         Topmost = true;
         FontFamily = new FontFamily("Segoe UI");
 
-        congelar = Acao("Congelar", "Barra_congelar", true, () => app.Motor.CongelarAgora());
-        descongelar = Acao("Descongelar", "Barra_descongelar", false, () => app.Motor.Desfazer());
+        congelar = Acao(T("Congelar"), "Barra_congelar", true, () => app.Motor.CongelarAgora());
+        descongelar = Acao(T("Descongelar"), "Barra_descongelar", false, () => app.Motor.Desfazer());
         descongelar.Margin = new Thickness(6, 0, 0, 0);
 
         var linha = new StackPanel { Orientation = Orientation.Horizontal };
@@ -89,6 +90,8 @@ public sealed class Barra : Window
         relogio.Start();
         Closed += (_, _) => relogio.Stop();
     }
+
+    public void Rotular() => (congelar.Content, descongelar.Content) = (T("Congelar"), T("Descongelar"));
 
     // Mostra a barra por alguns segundos mesmo sem jogo aberto.
     public void Previa(int segundos)
@@ -187,11 +190,11 @@ public sealed class Barra : Window
             infinito.Brilhar();
             return;
         }
-        fps.ToolTip = app.Motor.EstadoFps is EstadoFps.SemPermissao or EstadoFps.Falhou ? "O medidor de FPS não ligou" : null;
+        fps.ToolTip = app.Motor.EstadoFps is EstadoFps.SemPermissao or EstadoFps.Falhou ? T("O medidor de FPS não ligou") : null;
 
         var parados = Reversivel.QuantosCongelados;
         var liberada = app.Motor.MemoriaLiberada;
-        congelar.Content = parados == 0 ? "Congelar" : liberada > 0.05 ? $"+{liberada:0.0} GB livres" : $"Congelados {parados}";
+        congelar.Content = parados == 0 ? T("Congelar") : liberada > 0.05 ? F($"+{liberada:0.0} GB livres") : F($"Congelados {parados}");
         congelar.IsEnabled = parados == 0;
 
         MedirPing();

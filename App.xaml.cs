@@ -8,12 +8,13 @@ using System.Windows.Interop;
 using System.Windows.Threading;
 using FreeNorth.Interface;
 using FreeNorth.Nucleo;
+using static FreeNorth.Nucleo.Idioma;
 
 namespace FreeNorth;
 
 public partial class App : System.Windows.Application
 {
-    public const string AvisoDeJogo = "Jogo Aberto!, programa conectado e funcionando";
+    public static string AvisoDeJogo => T("Jogo Aberto!, programa conectado e funcionando");
 
     public bool IniciarNaBandeja { get; init; }
     public bool Saindo { get; private set; }
@@ -104,7 +105,7 @@ public partial class App : System.Windows.Application
         };
         Gravador.Salvou += (_, clipe) =>
         {
-            var texto = clipe ? "Clipe salvo" : "Vídeo salvo";
+            var texto = clipe ? T("Clipe salvo") : T("Vídeo salvo");
             indicador.Avisar(texto);
             if (janela.IsVisible) janela.Avisar(texto);
         };
@@ -118,7 +119,7 @@ public partial class App : System.Windows.Application
         {
             Barra.Escondida = false;
             if (Config.Notificar) Bandeja.Avisar(AvisoDeJogo);
-            janela.Avisar($"{jogo.Nome} detectado");
+            janela.Avisar(F($"{jogo.Nome} detectado"));
         });
         Motor.JogoFechado += partida => Dispatcher.BeginInvoke(() =>
         {
@@ -128,14 +129,14 @@ public partial class App : System.Windows.Application
         Motor.FocoMudou += () => Dispatcher.BeginInvoke(() =>
         {
             janela.AoMudarFocus();
-            if (Motor.Foco == EstadoFoco.Desligado && Motor.AvisoFoco.Length > 0 && !janela.IsActive) Bandeja.Avisar("Focus desligado. " + Motor.AvisoFoco);
+            if (Motor.Foco == EstadoFoco.Desligado && Motor.AvisoFoco.Length > 0 && !janela.IsActive) Bandeja.Avisar(T("Focus desligado. ") + Motor.AvisoFoco);
         });
         // O Roblox se atualiza e regrava arquivos por conta própria: confere de tempos em tempos.
         Roblox.Aplicar(Config);
         var roblox = new DispatcherTimer { Interval = TimeSpan.FromSeconds(30) };
         roblox.Tick += (_, _) => Roblox.Aplicar(Config);
         roblox.Start();
-        Motor.Liberou += gb => Dispatcher.BeginInvoke(() => janela.Avisar($"{Ui.Memoria(gb * 1024)} de memória RAM liberados"));
+        Motor.Liberou += gb => Dispatcher.BeginInvoke(() => janela.Avisar(F($"{Ui.Memoria(gb * 1024)} de memória RAM liberados")));
 
         // Abrir o programa de novo traz a janela para a frente; o desinstalador pede para sair.
         Ouvir(Program.NomeSinal, Mostrar);
@@ -155,7 +156,7 @@ public partial class App : System.Windows.Application
         {
             abertura?.Baixando(novidade.Versao.ToString());
             await Atualizador.Baixar(novidade, new Progress<double>(v => abertura?.Progresso(v)));
-            abertura?.Dizer("Instalando e reiniciando...");
+            abertura?.Dizer(T("Instalando e reiniciando..."));
             Motor?.Desfazer();
             Gravador?.Dispose();
             Atualizador.Aplicar(naBandeja);
@@ -165,7 +166,7 @@ public partial class App : System.Windows.Application
         catch (Exception e) when (e is IOException or HttpRequestException or UnauthorizedAccessException or OperationCanceledException)
         {
             Registro.Anotar("Atualizar: " + e.Message);
-            abertura?.Dizer("Não deu para atualizar agora.");
+            abertura?.Dizer(T("Não deu para atualizar agora."));
             if (abertura is not null) await Task.Delay(1500);
             return false;
         }
@@ -183,6 +184,16 @@ public partial class App : System.Windows.Application
         painel.Closed += (_, _) => painel = null;
         painel.Show();
         painel.Activate();
+    }
+
+    // A janela já se redesenhou; aqui vai o que fica fora dela.
+    public void AoTrocarIdioma()
+    {
+        Bandeja.Rotular();
+        Barra.Rotular();
+        painel?.Close();
+        Gravador.Aplicar();       // o gravador (outro processo) escreve o keypad e os avisos
+        TecladoNaTela.Conferir();
     }
 
     public void AbrirGravador()
@@ -212,7 +223,7 @@ public partial class App : System.Windows.Application
         Registro.Anotar(e.Exception.ToString());
         Reversivel.RestaurarTudo();
         e.Handled = true;
-        janela?.Avisar("Algo deu errado. Os detalhes estão em registro.txt");
+        janela?.Avisar(T("Algo deu errado. Os detalhes estão em registro.txt"));
     }
 
     protected override void OnSessionEnding(SessionEndingCancelEventArgs e)

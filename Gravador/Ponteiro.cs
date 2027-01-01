@@ -6,6 +6,7 @@ using Vortice;
 using Vortice.Direct3D;
 using Vortice.Direct3D11;
 using Vortice.DXGI;
+using static FreeNorth.Nucleo.Idioma;
 
 namespace FreeNorth.Gravacao;
 
@@ -210,7 +211,7 @@ float4 cor(V i) : SV_Target
         var fonte = Encoding.ASCII.GetBytes(programa);
         var resultado = D3DCompile(fonte, fonte.Length, null, IntPtr.Zero, IntPtr.Zero, entrada, alvo, 0, 0, out var codigo, out var erros);
         if (erros != IntPtr.Zero) new Blob(erros).Dispose();
-        if (resultado < 0) throw new InvalidOperationException($"A placa de vídeo não aceitou o desenho (0x{resultado:X8}).");
+        if (resultado < 0) throw new InvalidOperationException(F($"A placa de vídeo não aceitou o desenho (0x{resultado:X8})."));
         using var pronto = new Blob(codigo);
         var bytes = new byte[(int)(nuint)pronto.BufferSize];
         Marshal.Copy(pronto.BufferPointer, bytes, 0, bytes.Length);

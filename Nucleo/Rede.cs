@@ -13,6 +13,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Xml;
 using System.Xml.Linq;
+using static FreeNorth.Nucleo.Idioma;
 
 namespace FreeNorth.Nucleo;
 
@@ -27,7 +28,7 @@ public sealed record Conexao(NetworkInterface Placa, IPAddress Local, IPAddress 
         {
             var velocidade = Placa.Speed >= 1_000_000_000 ? $"{Placa.Speed / 1e9:0.#} Gbps"
                 : Placa.Speed > 0 ? $"{Placa.Speed / 1e6:0} Mbps" : "";
-            return (SemFio ? "Wi-Fi" : "Cabo") + (velocidade.Length > 0 ? " · " + velocidade : "");
+            return (SemFio ? "Wi-Fi" : T("Cabo")) + (velocidade.Length > 0 ? " · " + velocidade : "");
         }
     }
 }

@@ -7,6 +7,7 @@ using System.Text;
 using System.Text.Json;
 using System.Windows.Threading;
 using FreeNorth.Nucleo;
+using static FreeNorth.Nucleo.Idioma;
 
 namespace FreeNorth.Gravacao;
 
@@ -67,7 +68,7 @@ public sealed class ControleGravador : IDisposable
             var ids = AudioWindows.MicrofonesDaTecla(Opcoes.MicrofoneId);
             if (ids.Count == 0)
             {
-                Avisou?.Invoke("Nenhum microfone encontrado.");
+                Avisou?.Invoke(T("Nenhum microfone encontrado."));
                 return;
             }
             // vale o estado real: a pessoa pode ter mexido pelo Windows
@@ -84,13 +85,13 @@ public sealed class ControleGravador : IDisposable
         {
             if (!MicrofoneMudo && !Opcoes.Microfone)
             {
-                Avisou?.Invoke("O microfone não está sendo gravado.");
+                Avisou?.Invoke(T("O microfone não está sendo gravado."));
                 return;
             }
             MicrofoneMudo = !MicrofoneMudo;
         }
         Enviar(new Pedido { Tipo = "mudo", Mudo = MicrofoneMudo });
-        Avisou?.Invoke(MicrofoneMudo ? "Microfone mutado" : "Microfone ligado");
+        Avisou?.Invoke(MicrofoneMudo ? T("Microfone mutado") : T("Microfone ligado"));
         Mudou?.Invoke();
     }
 
@@ -128,7 +129,7 @@ public sealed class ControleGravador : IDisposable
         Ajustar();
         Enviar(new Pedido { Tipo = "gravar", Jogo = jogo });
         Mudou?.Invoke();
-        Avisou?.Invoke(Opcoes.Fonte == FonteVideo.Jogo && pid == 0 ? "Nenhum jogo aberto: gravando a tela" : "Gravando");
+        Avisou?.Invoke(Opcoes.Fonte == FonteVideo.Jogo && pid == 0 ? T("Nenhum jogo aberto: gravando a tela") : T("Gravando"));
     }
 
     public void Parar()
@@ -143,12 +144,12 @@ public sealed class ControleGravador : IDisposable
     {
         if (!ReservaLigada)
         {
-            Avisou?.Invoke(Opcoes.Clipes == ModoClipes.NoJogo ? "Os clipes começam a ser guardados quando um jogo abre."
-                : "Ligue os clipes na aba Gravador para salvar os últimos minutos.");
+            Avisou?.Invoke(Opcoes.Clipes == ModoClipes.NoJogo ? T("Os clipes começam a ser guardados quando um jogo abre.")
+                : T("Ligue os clipes na aba Gravador para salvar os últimos minutos."));
             return;
         }
         Enviar(new Pedido { Tipo = "clipe", Jogo = jogo, Opcoes = Opcoes });
-        Avisou?.Invoke($"Salvando os últimos {Opcoes.MinutosDoClipe} min...");
+        Avisou?.Invoke(F($"Salvando os últimos {Opcoes.MinutosDoClipe} min..."));
     }
 
     // Chamado quando a pessoa muda uma opção.
@@ -219,7 +220,7 @@ public sealed class ControleGravador : IDisposable
         if (filho is not null && nova != montagem && !Gravando && !Estado.Gravando && !Estado.Salvando) Desligar();
         if (filho is null) Ligar(nova);
         // o keypad troca com o gravador ligado: religar perderia o que está guardado
-        var teclado = JsonSerializer.Serialize(Opcoes.Teclado);
+        var teclado = JsonSerializer.Serialize(Opcoes.Teclado) + Idioma.Atual;
         if (teclado == tecladoEnviado) return;
         tecladoEnviado = teclado;
         Enviar(new Pedido { Tipo = "teclado", Opcoes = Opcoes });
@@ -254,11 +255,11 @@ public sealed class ControleGravador : IDisposable
             Registro.Anotar("Abrir o gravador: " + e.Message);
             falhou = true;
             Gravando = false;
-            Avisou?.Invoke("Não consegui abrir o gravador.");
+            Avisou?.Invoke(T("Não consegui abrir o gravador."));
             return;
         }
 
-        (filho, montagem, tecladoEnviado) = (processo, nova, JsonSerializer.Serialize(Opcoes.Teclado));
+        (filho, montagem, tecladoEnviado) = (processo, nova, JsonSerializer.Serialize(Opcoes.Teclado) + Idioma.Atual);
         Estado = new Resposta();
         Enviar(new Pedido { Tipo = "ligar", Opcoes = Opcoes, Janela = janela, PidJogo = pid, Jogo = jogo, Reserva = QuerReserva });
         if (MicrofoneMudo) Enviar(new Pedido { Tipo = "mudo", Mudo = true });
@@ -280,6 +281,7 @@ public sealed class ControleGravador : IDisposable
         if (filho is null) return;
         try
         {
+            pedido.Lingua = Idioma.Atual;
             filho.StandardInput.WriteLine(JsonSerializer.Serialize(pedido));
             filho.StandardInput.Flush();
         }
@@ -309,7 +311,7 @@ public sealed class ControleGravador : IDisposable
                 Salvou?.Invoke(resposta.Texto, resposta.Clipe);
                 break;
             case "recuperado":
-                Avisou?.Invoke("Recuperei um vídeo que tinha ficado pela metade.");
+                Avisou?.Invoke(T("Recuperei um vídeo que tinha ficado pela metade."));
                 break;
             case "aviso":
                 Avisou?.Invoke(resposta.Texto);
@@ -331,7 +333,7 @@ public sealed class ControleGravador : IDisposable
             // saiu sozinho: não fica reabrindo em laço
             filho = null;
             falhou = true;
-            if (Gravando) Avisou?.Invoke("O gravador fechou sozinho. O que foi gravado será recuperado na próxima vez.");
+            if (Gravando) Avisou?.Invoke(T("O gravador fechou sozinho. O que foi gravado será recuperado na próxima vez."));
             Gravando = false;
             Estado = new Resposta();
             Mudou?.Invoke();

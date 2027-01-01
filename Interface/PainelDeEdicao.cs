@@ -10,6 +10,7 @@ using System.Windows.Media;
 using FreeNorth.Gravacao;
 using FreeNorth.Nucleo;
 using SharpGen.Runtime;
+using static FreeNorth.Nucleo.Idioma;
 
 namespace FreeNorth.Interface;
 
@@ -27,7 +28,7 @@ internal sealed class PainelDeEdicao : Border
     private readonly RadioButton[] opcoes = new RadioButton[Niveis.Length];
     private readonly TextBlock[] pesos = new TextBlock[Niveis.Length];
     private readonly TextBlock resumo = Ui.Suave("", 12);
-    private readonly TextBlock detalheDiscord = Ui.Suave("Menos de 20 MB", 11);
+    private readonly TextBlock detalheDiscord = Ui.Suave(T("Menos de 20 MB"), 11);
     private readonly TextBlock situacao = Ui.Suave("", 12);
     private readonly StackPanel depois = new();
     private readonly Button salvar;
@@ -66,10 +67,10 @@ internal sealed class PainelDeEdicao : Border
         var cabeca = new DockPanel();
         DockPanel.SetDock(fechar, Dock.Right);
         cabeca.Children.Add(fechar);
-        var titulo = Ui.Texto("Exportar", 15, negrito: true);
+        var titulo = Ui.Texto(T("Exportar"), 15, negrito: true);
         titulo.VerticalAlignment = VerticalAlignment.Center;
         cabeca.Children.Add(titulo);
-        var explica = Ui.Suave("Sai um vídeo novo na mesma pasta. O original não muda.", 12);
+        var explica = Ui.Suave(T("Sai um vídeo novo na mesma pasta. O original não muda."), 12);
         explica.Margin = new Thickness(0, 2, 0, 10);
 
         var lista = new StackPanel();
@@ -78,8 +79,8 @@ internal sealed class PainelDeEdicao : Border
             var nivel = (Compactacao)i;
             pesos[i] = Ui.Suave("", 12);
             pesos[i].VerticalAlignment = VerticalAlignment.Center;
-            var nomes = Ui.Pilha(Ui.Texto(Niveis[i].Nome, 13),
-                nivel == Compactacao.Discord ? detalheDiscord : Ui.Suave(Niveis[i].Detalhe, 11));
+            var nomes = Ui.Pilha(Ui.Texto(T(Niveis[i].Nome), 13),
+                nivel == Compactacao.Discord ? detalheDiscord : Ui.Suave(T(Niveis[i].Detalhe), 11));
             var linha = new DockPanel();
             DockPanel.SetDock(pesos[i], Dock.Right);
             linha.Children.Add(pesos[i]);
@@ -95,7 +96,7 @@ internal sealed class PainelDeEdicao : Border
             lista.Children.Add(opcoes[i]);
         }
 
-        var nomesDasForcas = new[] { "Não", "Leve", "Médio", "Forte" };       // na ordem de Desfoque
+        var nomesDasForcas = new[] { T("Não"), T("Leve"), T("Médio"), T("Forte") };       // na ordem de Desfoque
         for (var i = 0; i < nomesDasForcas.Length; i++)
         {
             var forca = (Desfoque)i;
@@ -115,7 +116,7 @@ internal sealed class PainelDeEdicao : Border
             AutomationProperties.SetAutomationId(botao, "Edicao_blur_" + i);
             forcas.Children.Add(botao);
         }
-        var tituloDesfoque = Ui.Texto("Motion blur", 13);
+        var tituloDesfoque = Ui.Texto(T("Motion blur"), 13);
         tituloDesfoque.Margin = new Thickness(0, 10, 0, 6);
         sobreDesfoque.Margin = new Thickness(0, 0, 0, 2);
         lista.Children.Add(tituloDesfoque);
@@ -123,7 +124,7 @@ internal sealed class PainelDeEdicao : Border
         lista.Children.Add(sobreDesfoque);
 
         resumo.Margin = new Thickness(0, 6, 0, 10);
-        salvar = Ui.Botao("Salvar cópia", Salvar);
+        salvar = Ui.Botao(T("Salvar cópia"), Salvar);
         salvar.IsEnabled = false;
         salvar.Focusable = false;
         salvar.HorizontalAlignment = HorizontalAlignment.Stretch;
@@ -174,9 +175,9 @@ internal sealed class PainelDeEdicao : Border
         if (dados is null || cortes is null) return;
         var mudou = cortes.Cortado || cortes.Mudas.Count > 0 || compactar != Compactacao.Nao || desfoque != Desfoque.Nenhum;
         sobreDesfoque.Text = desfoque == Desfoque.Nenhum
-            ? "Deixa os movimentos mais fluidos. Feito pela placa de vídeo."
-            : dados.Fps > 72 ? $"Junta os quadros de {dados.Fps} fps e sai em {Borrao.FpsDeSaida(dados.Fps)} fps."
-            : $"Deixa um rastro nos movimentos. Fica melhor gravando a 120 ou 144 fps (este é de {dados.Fps}).";
+            ? T("Deixa os movimentos mais fluidos. Feito pela placa de vídeo.")
+            : dados.Fps > 72 ? F($"Junta os quadros de {dados.Fps} fps e sai em {Borrao.FpsDeSaida(dados.Fps)} fps.")
+            : F($"Deixa um rastro nos movimentos. Fica melhor gravando a 120 ou 144 fps (este é de {dados.Fps}).");
         var discord = Editor.Planejar(dados, Pedido(Compactacao.Discord));
         var longo = compactar == Compactacao.Discord && discord is null;
         salvar.IsEnabled = Salvando || mudou && !longo;
@@ -185,15 +186,15 @@ internal sealed class PainelDeEdicao : Border
             var peso = Editor.Estimar(dados, Pedido((Compactacao)i));
             pesos[i].Text = peso > 0 ? "~ " + Peso(peso) : "—";
         }
-        detalheDiscord.Text = discord is null ? "Só até 8 minutos"
-            : discord.SemRecomprimir ? "Já cabe: sem perder nada"
-            : $"Até 20 MB: {discord.Altura}p, {discord.Fps} fps";
+        detalheDiscord.Text = discord is null ? T("Só até 8 minutos")
+            : discord.SemRecomprimir ? T("Já cabe: sem perder nada")
+            : F($"Até 20 MB: {discord.Altura}p, {discord.Fps} fps");
 
         var sem = dados.Trilhas.Where(t => cortes.Mudas.Contains(t.Indice)).Select(t => t.Nome).ToList();
-        resumo.Text = longo ? $"Para o Discord o vídeo precisa ter até 8 minutos (agora tem {Tocador.Hora(cortes.Duracao)}): corte um pedaço."
-            : !mudou ? "Para salvar, faça um corte, mute um programa, ligue o motion blur ou escolha uma qualidade menor."
-            : $"Duração: {Tocador.Hora(cortes.Duracao)} (o original tem {Tocador.Hora(dados.Segundos)})"
-              + (sem.Count > 0 ? "\nSem o som de: " + string.Join(", ", sem) : "");
+        resumo.Text = longo ? F($"Para o Discord o vídeo precisa ter até 8 minutos (agora tem {Tocador.Hora(cortes.Duracao)}): corte um pedaço.")
+            : !mudou ? T("Para salvar, faça um corte, mute um programa, ligue o motion blur ou escolha uma qualidade menor.")
+            : F($"Duração: {Tocador.Hora(cortes.Duracao)} (o original tem {Tocador.Hora(dados.Segundos)})")
+              + (sem.Count > 0 ? T("\nSem o som de: ") + string.Join(", ", sem.Select(Tentar)) : "");
     }
 
     private async void Salvar()
@@ -209,17 +210,17 @@ internal sealed class PainelDeEdicao : Border
         {
             if (new DriveInfo(Path.GetPathRoot(Path.GetFullPath(video.Caminho))!).AvailableFreeSpace < preciso)
             {
-                Dizer($"Falta espaço no disco: preciso de uns {Ui.Memoria(preciso / 1048576.0)} livres.");
+                Dizer(F($"Falta espaço no disco: preciso de uns {Ui.Memoria(preciso / 1048576.0)} livres."));
                 return;
             }
         }
         catch (Exception e) when (e is ArgumentException or IOException) { }     // pasta de rede
 
         var pedido = cancelar = new CancellationTokenSource();
-        salvar.Content = "Cancelar";
+        salvar.Content = T("Cancelar");
         Liberar(false);
         depois.Children.Clear();
-        Dizer("Salvando...");
+        Dizer(T("Salvando..."));
         feito.ScaleX = 0;
         andamento.Visibility = Visibility.Visible;
         Atualizar();
@@ -229,28 +230,28 @@ internal sealed class PainelDeEdicao : Border
             var destino = await Editor.Salvar(video.Caminho, edicao, p => Dispatcher.BeginInvoke(() =>
             {
                 feito.ScaleX = p;
-                if (cancelar == pedido) Dizer($"Salvando... {p:P0}");
+                if (cancelar == pedido) Dizer(F($"Salvando... {p:P0}"));
             }), pedido.Token);
             Salvou = true;
             cancelar = null;
-            Dizer($"Salvo: {Path.GetFileNameWithoutExtension(destino)} ({Peso(new FileInfo(destino).Length)})");
-            depois.Children.Add(Botao("Ver o vídeo novo", "Edicao_verNovo", () => abrir(destino)));
-            depois.Children.Add(Botao("Mostrar na pasta", "Edicao_pasta", () => Tocador.Mostrar(destino)));
+            Dizer(F($"Salvo: {Path.GetFileNameWithoutExtension(destino)} ({Peso(new FileInfo(destino).Length)})"));
+            depois.Children.Add(Botao(T("Ver o vídeo novo"), "Edicao_verNovo", () => abrir(destino)));
+            depois.Children.Add(Botao(T("Mostrar na pasta"), "Edicao_pasta", () => Tocador.Mostrar(destino)));
         }
         catch (OperationCanceledException)
         {
-            Dizer("Cancelado. Nada foi salvo.");
+            Dizer(T("Cancelado. Nada foi salvo."));
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException or InvalidOperationException or SharpGenException or COMException)
         {
             Registro.Anotar("Editar vídeo: " + e);
-            Dizer("Não deu para salvar: " + e.Message);
+            Dizer(T("Não deu para salvar: ") + e.Message);
         }
         finally
         {
             cancelar = null;
             pedido.Dispose();
-            salvar.Content = "Salvar cópia";
+            salvar.Content = T("Salvar cópia");
             Liberar(true);
             andamento.Visibility = Visibility.Collapsed;
             Atualizar();

@@ -10,6 +10,7 @@ using FreeNorth.Nucleo;
 using SharpGen.Runtime;
 using Vortice;
 using Vortice.Direct3D11;
+using static FreeNorth.Nucleo.Idioma;
 
 namespace FreeNorth.Gravacao;
 
@@ -69,9 +70,9 @@ internal sealed class Sessao : IDisposable
         if (guardarReserva)
         {
             var preciso = (long)((bitrate + OpcoesGravador.SomBitsPorSegundo) / 8.0 * opcoes.MinutosDoClipe * 60);
-            ExigirEspaco(preciso + (2L << 30), $"Para guardar {opcoes.MinutosDoClipe} min de clipe");
+            ExigirEspaco(preciso + (2L << 30), F($"Para guardar {opcoes.MinutosDoClipe} min de clipe"));
         }
-        else ExigirEspaco(1L << 30, "Para gravar");
+        else ExigirEspaco(1L << 30, T("Para gravar"));
 
         var tela = opcoes.Fonte == FonteVideo.Jogo && janela != 0 ? MonitorDe((IntPtr)janela) : opcoes.Tela;
         captura = new Captura(tela, largura, altura, fps);
@@ -200,7 +201,7 @@ internal sealed class Sessao : IDisposable
                 }
 
                 captura.Soltar();
-                if (video.Falha is { } falha) throw new InvalidOperationException("O codificador de vídeo parou.", falha);
+                if (video.Falha is { } falha) throw new InvalidOperationException(T("O codificador de vídeo parou."), falha);
 
                 if (proximo - marca >= Relogio.Segundo)
                 {
@@ -213,7 +214,7 @@ internal sealed class Sessao : IDisposable
                     if (segundosAbaixo == 6)
                     {
                         segundosAbaixo = 7;
-                        Avisar($"Seu PC não está dando conta de {captura.AlturaSaida}p a {fps} fps: o vídeo sai com menos quadros. Escolha menos fps ou uma resolução menor.");
+                        Avisar(F($"Seu PC não está dando conta de {captura.AlturaSaida}p a {fps} fps: o vídeo sai com menos quadros. Escolha menos fps ou uma resolução menor."));
                     }
                 }
                 proximo += periodo;
@@ -224,7 +225,7 @@ internal sealed class Sessao : IDisposable
             if (!parar.IsSet)
             {
                 Registro.Anotar("Filmar: " + e);
-                responder(new Resposta { Tipo = "falha", Texto = "A gravação parou: " + e.Message });
+                responder(new Resposta { Tipo = "falha", Texto = T("A gravação parou: ") + e.Message });
             }
         }
         finally
@@ -247,7 +248,7 @@ internal sealed class Sessao : IDisposable
             }
             catch (Exception e) when (e is SharpGenException or COMException or InvalidOperationException or ArgumentException or ExternalException)
             {
-                Avisar("Não consegui desenhar o keypad neste PC.", e);
+                Avisar(T("Não consegui desenhar o keypad neste PC."), e);
             }
         }
 
@@ -304,7 +305,7 @@ internal sealed class Sessao : IDisposable
         }
         catch (Exception e) when (e is SharpGenException or COMException)
         {
-            if (!parar.IsSet) Avisar("O som parou de gravar.", e);
+            if (!parar.IsSet) Avisar(T("O som parou de gravar."), e);
         }
     }
 
@@ -314,7 +315,7 @@ internal sealed class Sessao : IDisposable
     {
         if (gravacao is not null || querGravar) return;
         querGravar = true;
-        nomeDaGravacao = NovoNome(nomeJogo.Length > 0 ? nomeJogo : "Tela");
+        nomeDaGravacao = NovoNome(nomeJogo.Length > 0 ? nomeJogo : T("Tela"));
         video.PedirQuadroChave();
     }));
 
@@ -330,11 +331,11 @@ internal sealed class Sessao : IDisposable
     {
         if (reserva is null)
         {
-            Avisar("Os clipes estão desligados.");
+            Avisar(T("Os clipes estão desligados."));
             return;
         }
         var agora = Relogio.Agora();
-        clipes.Add((agora - inicio, agora + Relogio.Segundo * 6 / 10, minutos, NovoNome("Clipe " + (nomeJogo.Length > 0 ? nomeJogo : "Tela"))));
+        clipes.Add((agora - inicio, agora + Relogio.Segundo * 6 / 10, minutos, NovoNome(T("Clipe ") + (nomeJogo.Length > 0 ? nomeJogo : T("Tela")))));
     }));
 
     private string NovoNome(string titulo)
@@ -385,7 +386,7 @@ internal sealed class Sessao : IDisposable
                     proximoEspaco = agora + 5 * Relogio.Segundo;
                     if (Livre() < 1L << 30)
                     {
-                        Avisar("O disco está quase cheio. Gravação encerrada.");
+                        Avisar(T("O disco está quase cheio. Gravação encerrada."));
                         Concluir();
                     }
                 }
@@ -402,7 +403,7 @@ internal sealed class Sessao : IDisposable
             if (!parar.IsSet)
             {
                 Registro.Anotar("Gravar: " + e);
-                responder(new Resposta { Tipo = "falha", Texto = "Não consegui escrever o vídeo: " + e.Message });
+                responder(new Resposta { Tipo = "falha", Texto = T("Não consegui escrever o vídeo: ") + e.Message });
             }
         }
     }
@@ -440,7 +441,7 @@ internal sealed class Sessao : IDisposable
         var recorte = reserva!.Recortar(ate - minutos * 60 * Relogio.Segundo, ate);
         if (recorte is null || video.Sps is null || video.Pps is null)
         {
-            Avisar("Ainda não há nada guardado para salvar.");
+            Avisar(T("Ainda não há nada guardado para salvar."));
             return;
         }
         var formato = Formato();
@@ -455,7 +456,7 @@ internal sealed class Sessao : IDisposable
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException)
             {
-                Avisar("Não consegui salvar o clipe: " + e.Message, e);
+                Avisar(T("Não consegui salvar o clipe: ") + e.Message, e);
             }
             finally
             {
@@ -490,7 +491,7 @@ internal sealed class Sessao : IDisposable
     {
         var livre = Livre();
         if (livre < preciso)
-            throw new InvalidOperationException($"{para} faltam {(preciso - livre) / 1073741824.0:0.0} GB no disco. Escolha outra pasta ou um tempo menor.");
+            throw new InvalidOperationException(F($"{para} faltam {(preciso - livre) / 1073741824.0:0.0} GB no disco. Escolha outra pasta ou um tempo menor."));
     }
 
     private static string MonitorDe(IntPtr janela)

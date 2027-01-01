@@ -10,6 +10,7 @@ using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using FreeNorth.Gravacao;
 using FreeNorth.Interface;
+using static FreeNorth.Nucleo.Idioma;
 
 namespace FreeNorth.Paginas;
 
@@ -37,18 +38,18 @@ public sealed partial class PaginaGravador
     private UIElement Teclas()
     {
         var pilha = Ui.Pilha(
-            Ui.Titulo("Keypad (teclas e mouse)"),
-            Ui.Suave("Mostra o mouse e as teclas acendendo enquanto você joga. Só as teclas escolhidas são lidas, e nada do que você digita é guardado.", 12));
-        var modo = Ui.Segmentos(new[] { "Desligado", "Só no vídeo", "Na tela e no vídeo" }, (int)Keypad.Modo, i => Mudar(() => Keypad.Modo = (ModoTeclas)i));
+            Ui.Titulo(T("Keypad (teclas e mouse)")),
+            Ui.Suave(T("Mostra o mouse e as teclas acendendo enquanto você joga. Só as teclas escolhidas são lidas, e nada do que você digita é guardado."), 12));
+        var modo = Ui.Segmentos(new[] { T("Desligado"), T("Só no vídeo"), T("Na tela e no vídeo") }, (int)Keypad.Modo, i => Mudar(() => Keypad.Modo = (ModoTeclas)i));
         modo.Margin = new Thickness(0, 10, 0, 0);
         for (var i = 0; i < modo.Children.Count; i++) AutomationProperties.SetAutomationId(modo.Children[i], "Teclado_modo_" + i);
         pilha.Children.Add(modo);
         if (Keypad.Modo == ModoTeclas.Desligado) return Ui.Cartao(pilha);
         pilha.Children.Add(Ui.Suave(Keypad.Modo == ModoTeclas.SoNoVideo
-            ? "Nada aparece enquanto você joga: o keypad só está no vídeo gravado."
-            : "Aparece por cima do jogo (o clique atravessa) e também no vídeo. Em tela cheia exclusiva o Windows não deixa desenhar por cima: use \"tela cheia sem borda\".", 12));
+            ? T("Nada aparece enquanto você joga: o keypad só está no vídeo gravado.")
+            : T("Aparece por cima do jogo (o clique atravessa) e também no vídeo. Em tela cheia exclusiva o Windows não deixa desenhar por cima: use \"tela cheia sem borda\"."), 12));
 
-        pilha.Children.Add(Ui.Linha("Modelos prontos", "Um clique troca o visual inteiro. Depois dá para mudar cada detalhe abaixo.", separar: false));
+        pilha.Children.Add(Ui.Linha(T("Modelos prontos"), T("Um clique troca o visual inteiro. Depois dá para mudar cada detalhe abaixo."), separar: false));
         var modelos = new WrapPanel();
         for (var i = 0; i < ModeloDeKeypad.Todos.Length; i++)
         {
@@ -73,26 +74,26 @@ public sealed partial class PaginaGravador
             Background = new LinearGradientBrush(Color.FromRgb(0x2E, 0x45, 0x5C), Color.FromRgb(0x1B, 0x24, 0x30), 90),
         };
         palco.Margin = new Thickness(0, 6, 0, 0);
-        var rotulo = Ui.Suave("Como fica (aperte as teclas para ver):", 12);
+        var rotulo = Ui.Suave(T("Como fica (aperte as teclas para ver):"), 12);
         rotulo.Margin = new Thickness(0, 14, 0, 0);
         pilha.Children.Add(rotulo);
         pilha.Children.Add(palco);
 
-        pilha.Children.Add(Ui.Linha("Onde fica", "Arraste o desenho na tela ao lado, ou escolha um canto.", Miniatura(), separar: false));
-        var cantos = new[] { ("Embaixo à esquerda", 0.0, 1.0), ("Embaixo no meio", 0.5, 1.0), ("Embaixo à direita", 1.0, 1.0), ("Em cima à esquerda", 0.0, 0.0), ("Em cima à direita", 1.0, 0.0) };
+        pilha.Children.Add(Ui.Linha(T("Onde fica"), T("Arraste o desenho na tela ao lado, ou escolha um canto."), Miniatura(), separar: false));
+        var cantos = new[] { (T("Embaixo à esquerda"), 0.0, 1.0), (T("Embaixo no meio"), 0.5, 1.0), (T("Embaixo à direita"), 1.0, 1.0), (T("Em cima à esquerda"), 0.0, 0.0), (T("Em cima à direita"), 1.0, 0.0) };
         var canto = Ui.Segmentos(cantos.Select(c => c.Item1).ToArray(), Array.FindIndex(cantos, c => Math.Abs(c.Item2 - Keypad.X) < 0.01 && Math.Abs(c.Item3 - Keypad.Y) < 0.01),
             i => Mudar(() => (Keypad.X, Keypad.Y) = (cantos[i].Item2, cantos[i].Item3)));
         for (var i = 0; i < canto.Children.Count; i++) AutomationProperties.SetAutomationId(canto.Children[i], "Teclado_canto_" + i);
         canto.Margin = new Thickness(0, 4, 0, 6);
         pilha.Children.Add(canto);
 
-        var estilo = Ui.Segmentos(new[] { "Moderno", "Contorno", "Riscado", "Tático", "Retrô", "Veloz" }, (int)Keypad.Estilo, i => Mudar(() => Keypad.Estilo = (EstiloTeclas)i));
+        var estilo = Ui.Segmentos(new[] { T("Moderno"), T("Contorno"), T("Riscado"), T("Tático"), T("Retrô"), T("Veloz") }, (int)Keypad.Estilo, i => Mudar(() => Keypad.Estilo = (EstiloTeclas)i));
         for (var i = 0; i < estilo.Children.Count; i++) AutomationProperties.SetAutomationId(estilo.Children[i], "Teclado_estilo_" + i);
-        pilha.Children.Add(Ui.Linha("Estilo das teclas", "Cada estilo tem a sua letra.", estilo));
+        pilha.Children.Add(Ui.Linha(T("Estilo das teclas"), T("Cada estilo tem a sua letra."), estilo));
 
-        pilha.Children.Add(Ui.Linha("Formato do mouse", null, separar: false));
+        pilha.Children.Add(Ui.Linha(T("Formato do mouse"), null, separar: false));
         var mouses = new WrapPanel();
-        var formatos = new[] { "Clássico", "Gamer", "Ergonômico", "Só botões" };
+        var formatos = new[] { T("Clássico"), T("Gamer"), T("Ergonômico"), T("Só botões") };
         for (var i = 0; i < formatos.Length; i++)
         {
             var formato = (FormaDoMouse)i;
@@ -105,19 +106,19 @@ public sealed partial class PaginaGravador
         }
         pilha.Children.Add(mouses);
 
-        var lado = Ui.Segmentos(new[] { "À direita", "Em cima", "À esquerda" }, (int)Keypad.Lado, i => Mudar(() => Keypad.Lado = (LadoDoMouse)i));
+        var lado = Ui.Segmentos(new[] { T("À direita"), T("Em cima"), T("À esquerda") }, (int)Keypad.Lado, i => Mudar(() => Keypad.Lado = (LadoDoMouse)i));
         for (var i = 0; i < lado.Children.Count; i++) AutomationProperties.SetAutomationId(lado.Children[i], "Teclado_lado_" + i);
-        pilha.Children.Add(Ui.Linha("Onde o mouse fica, junto das teclas", null, lado));
-        var giro = Ui.Segmentos(new[] { "Reto", "Itálico", "Girado" }, Math.Clamp(Keypad.Inclinacao, 0, 2), i => Mudar(() => Keypad.Inclinacao = i));
+        pilha.Children.Add(Ui.Linha(T("Onde o mouse fica, junto das teclas"), null, lado));
+        var giro = Ui.Segmentos(new[] { T("Reto"), T("Itálico"), T("Girado") }, Math.Clamp(Keypad.Inclinacao, 0, 2), i => Mudar(() => Keypad.Inclinacao = i));
         for (var i = 0; i < giro.Children.Count; i++) AutomationProperties.SetAutomationId(giro.Children[i], "Teclado_giro_" + i);
-        pilha.Children.Add(Ui.Linha("Inclinação das teclas", null, giro));
-        var grade = Ui.Segmentos(new[] { "Como no teclado", "Juntinhas" }, Keypad.Juntas ? 1 : 0, i => Mudar(() => Keypad.Juntas = i == 1));
+        pilha.Children.Add(Ui.Linha(T("Inclinação das teclas"), null, giro));
+        var grade = Ui.Segmentos(new[] { T("Como no teclado"), T("Juntinhas") }, Keypad.Juntas ? 1 : 0, i => Mudar(() => Keypad.Juntas = i == 1));
         for (var i = 0; i < grade.Children.Count; i++) AutomationProperties.SetAutomationId(grade.Children[i], "Teclado_juntas_" + i);
-        pilha.Children.Add(Ui.Linha("Arrumação das teclas", "Juntinhas: sem o desencontro das fileiras.", grade));
+        pilha.Children.Add(Ui.Linha(T("Arrumação das teclas"), T("Juntinhas: sem o desencontro das fileiras."), grade));
 
-        pilha.Children.Add(Ui.Linha("Tamanho", null, Ui.Segmentos(new[] { "Pequeno", "Médio", "Grande", "Enorme" },
+        pilha.Children.Add(Ui.Linha(T("Tamanho"), null, Ui.Segmentos(new[] { T("Pequeno"), T("Médio"), T("Grande"), T("Enorme") },
             Math.Max(0, Array.IndexOf(Tamanhos, Keypad.Tamanho)), i => Mudar(() => Keypad.Tamanho = Tamanhos[i]))));
-        pilha.Children.Add(Ui.Linha("Transparência", null, Ui.Segmentos(new[] { "Bem leve", "Média", "Sólido" },
+        pilha.Children.Add(Ui.Linha(T("Transparência"), null, Ui.Segmentos(new[] { T("Bem leve"), T("Média"), T("Sólido") },
             Math.Max(0, Array.IndexOf(Opacidades, Keypad.Opacidade)), i => Mudar(() => Keypad.Opacidade = Opacidades[i]))));
         var cores = new StackPanel { Orientation = Orientation.Horizontal };
         for (var i = 0; i < Cores.Length; i++)
@@ -125,21 +126,21 @@ public sealed partial class PaginaGravador
             var (nome, cor) = Cores[i];
             var bolinha = new RadioButton
             {
-                GroupName = "corDoKeypad", ToolTip = nome, IsChecked = cor == Keypad.Cor,
+                GroupName = "corDoKeypad", ToolTip = T(nome), IsChecked = cor == Keypad.Cor,
                 Background = new SolidColorBrush((Color)ColorConverter.ConvertFromString(cor)),
             };
             bolinha.SetResourceReference(StyleProperty, "Amostra");
             bolinha.Checked += (_, _) => Mudar(() => Keypad.Cor = cor);
             AutomationProperties.SetAutomationId(bolinha, "Teclado_cor_" + i);
-            AutomationProperties.SetName(bolinha, nome);
+            AutomationProperties.SetName(bolinha, T(nome));
             cores.Children.Add(bolinha);
         }
-        pilha.Children.Add(Ui.Linha("Cor da tecla apertada", null, cores));
+        pilha.Children.Add(Ui.Linha(T("Cor da tecla apertada"), null, cores));
 
-        pilha.Children.Add(Ui.Linha("Teclas que aparecem", "Clique para pôr ou tirar.", separar: false));
+        pilha.Children.Add(Ui.Linha(T("Teclas que aparecem"), T("Clique para pôr ou tirar."), separar: false));
         pilha.Children.Add(Chips());
 
-        var testar = Ui.Botao("Ver na tela por 8 segundos", () => Aplicativo.TecladoNaTela.Previa(8), principal: false);
+        var testar = Ui.Botao(T("Ver na tela por 8 segundos"), () => Aplicativo.TecladoNaTela.Previa(8), principal: false);
         AutomationProperties.SetAutomationId(testar, "Teclado_testar");
         testar.HorizontalAlignment = HorizontalAlignment.Left;
         testar.Margin = new Thickness(0, 12, 0, 0);
@@ -268,14 +269,14 @@ public sealed partial class PaginaGravador
             chips.Children.Add(chip);
         }
 
-        var outra = Ui.Botao("+ Outra tecla", () => { }, principal: false);
-        var padrao = Ui.Botao("Voltar ao padrão", () => Mudar(() => Keypad.Teclas = new List<int>(OpcoesTeclas.Padrao)), principal: false);
+        var outra = Ui.Botao(T("+ Outra tecla"), () => { }, principal: false);
+        var padrao = Ui.Botao(T("Voltar ao padrão"), () => Mudar(() => Keypad.Teclas = new List<int>(OpcoesTeclas.Padrao)), principal: false);
         AutomationProperties.SetAutomationId(outra, "Teclado_outra");
         AutomationProperties.SetAutomationId(padrao, "Teclado_padrao");
         outra.Click += (_, _) =>
         {
             capturandoTecla = true;
-            outra.Content = "Aperte a tecla... (Esc cancela)";
+            outra.Content = T("Aperte a tecla... (Esc cancela)");
             outra.Focus();
         };
         outra.PreviewKeyDown += (_, e) =>
