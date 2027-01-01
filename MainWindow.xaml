@@ -74,7 +74,7 @@
     </Grid>
 
     <!-- Vídeo gravado tocando por cima da aba -->
-    <Grid x:Name="VeuTocador" Visibility="Collapsed" Background="#F2040710" />
+    <Grid x:Name="VeuTocador" Visibility="Collapsed" Background="#FF080C17" />
 
     <!-- Aviso rápido no canto -->
     <Border x:Name="Balao" Visibility="Collapsed" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,24,20"

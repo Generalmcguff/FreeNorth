@@ -3,6 +3,13 @@
 <!-- Antes de publicar uma versao, escreva aqui o que mudou: "## 1.3.0 - data" e uma linha com "- " para cada item.
      O programa mostra este texto depois de atualizar, e o GitHub usa como descricao da versao. -->
 
+## 1.7.0 - 01/01/2027
+- Editor de vídeo refeito, com visual limpo de editor profissional: linha do tempo com miniaturas e uma faixa de som para cada programa, com as ondas do áudio (em vídeos de até 20 minutos).
+- Bem mais leve: arraste na barra do vídeo e a imagem acompanha o mouse sem travar.
+- Clique no vídeo da linha do tempo para ver as opções: cortar, apagar um pedaço, começar ou terminar ali, mutar um programa.
+- Agora dá para cortar em vários pedaços, tirar o meio do vídeo, puxar as pontas, aproximar com a roda do mouse e desfazer.
+- Botão "Exportar" com as opções de qualidade e o tamanho estimado de cada uma. O vídeo original continua intacto.
+
 ## 1.6.0 - 01/01/2027
 - Novo: modo Focus, no botão ao lado de minimizar. Com o jogo em tela cheia, ele mede o FPS, para quase tudo (inclusive partes do Windows) e mostra na aba Análises quanto você ganhou. Desliga sozinho se você sair do jogo ou da tela cheia.
 - Novo: o gravador pode separar o som por programa (Discord, Spotify, navegador...) e você escolhe quais ficam mudos.

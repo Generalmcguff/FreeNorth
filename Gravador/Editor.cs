@@ -14,12 +14,14 @@ namespace FreeNorth.Gravacao;
 
 public enum Compactacao { Nao, Leve, Media, Forte }
 
-// Início e fim em segundos. Mudas: índices das trilhas de som que não entram na cópia.
-public sealed record PedidoDeEdicao(double Inicio, double Fim, IReadOnlyCollection<int> Mudas, Compactacao Compactar);
+// Trechos: o que fica, em segundos e em ordem. Mudas: índices das trilhas de som que não entram na cópia.
+public sealed record PedidoDeEdicao(IReadOnlyList<Trecho> Trechos, IReadOnlyCollection<int> Mudas, Compactacao Compactar);
 
-public sealed record DadosDoVideo(double Segundos, long Bytes, int Altura, IReadOnlyList<(int Indice, string Nome)> Trilhas, bool Separado);
+// Chaves: os segundos em que dá para cortar (quadros-chave).
+public sealed record DadosDoVideo(double Segundos, long Bytes, int Largura, int Altura, IReadOnlyList<(int Indice, string Nome)> Trilhas, bool Separado,
+    IReadOnlyList<double> Chaves);
 
-// Faz uma cópia editada de um vídeo: corta, tira o som de programas e/ou compacta.
+// Faz uma cópia editada de um vídeo: corta e apaga trechos, tira o som de programas e/ou compacta.
 // O original nunca é mexido. O que não muda é copiado byte a byte, sem perder qualidade.
 public static class Editor
 {
@@ -33,13 +35,14 @@ public static class Editor
         var trilhas = separado
             ? sons.Select((s, i) => (i, s.Nome)).Skip(1).ToList()
             : sons.Select((s, i) => (i, "Som do vídeo")).ToList();
-        return new DadosDoVideo(video.Duracao / (double)Relogio.Segundo, new FileInfo(caminho).Length, video.Video.Altura, trilhas, separado);
+        var chaves = video.Video.Amostras.Where(a => a.Chave).Select(a => a.Tempo / (double)Relogio.Segundo).ToList();
+        return new DadosDoVideo(video.Duracao / (double)Relogio.Segundo, new FileInfo(caminho).Length, video.Video.Largura, video.Video.Altura, trilhas, separado, chaves);
     }
 
     // Quanto a cópia deve ocupar, para a pessoa escolher antes de salvar.
     public static long Estimar(DadosDoVideo dados, PedidoDeEdicao edicao)
     {
-        var parte = Math.Clamp((edicao.Fim - edicao.Inicio) / Math.Max(0.1, dados.Segundos), 0, 1);
+        var parte = Math.Clamp(edicao.Trechos.Sum(t => t.Duracao) / Math.Max(0.1, dados.Segundos), 0, 1);
         var fator = edicao.Compactar switch { Compactacao.Leve => 0.55, Compactacao.Media => 0.33, Compactacao.Forte => 0.18, _ => 1.0 };
         return (long)(dados.Bytes * parte * fator);
     }
@@ -79,26 +82,83 @@ public static class Editor
         }
     }
 
+    // Um trecho que fica, em 100 ns: de onde vem e onde vai parar na cópia.
+    private readonly record struct Parte(long De, long Ate, long Saida)
+    {
+        public long Duracao => Ate - De;
+    }
+
     private sealed class Item
     {
         public AmostraMp4 Amostra;
+        public long Saida;                      // quando toca na cópia
+        public Parte Parte;
         public bool Video;
         public int Faixa = -1;                  // trilha copiada para a saída
         public DecodificadorDeSom? Misturar;    // ou decodificada para a mistura
+    }
+
+    private const long Fino = Relogio.Segundo / 1000;
+
+    // Sem recomprimir, o vídeo só pode começar num quadro-chave: cada trecho recua até um.
+    private static List<Parte> Partes(IReadOnlyList<AmostraMp4> quadros, IReadOnlyList<Trecho> trechos)
+    {
+        var intervalos = new List<(long De, long Ate)>();
+        foreach (var trecho in trechos.OrderBy(t => t.Inicio))
+        {
+            var pedido = (long)(trecho.Inicio * Relogio.Segundo) + 10 * Fino;
+            var de = quadros.Where(q => q.Chave && q.Tempo <= pedido).Select(q => q.Tempo).DefaultIfEmpty(0).Max();
+            var ate = (long)Math.Round(trecho.Fim * Relogio.Segundo);
+            if (intervalos.Count > 0 && de <= intervalos[^1].Ate) intervalos[^1] = (intervalos[^1].De, Math.Max(intervalos[^1].Ate, ate));
+            else intervalos.Add((de, ate));
+        }
+
+        var partes = new List<Parte>();
+        var saida = 0L;
+        foreach (var (de, ate) in intervalos)
+        {
+            var ultimo = quadros.LastOrDefault(q => q.Tempo >= de && q.Tempo < ate - Fino);
+            if (ultimo.Tamanho == 0) continue;
+            var parte = new Parte(de, Math.Min(ate, ultimo.Tempo + ultimo.Duracao), saida);
+            partes.Add(parte);
+            saida += parte.Duracao;
+        }
+        return partes;
+    }
+
+    // Os quadros de som que entram em cada trecho. No arquivo eles tocam um atrás do outro (1024 amostras
+    // cada), então a escolha é pela posição na cópia: o som nunca se afasta mais de meio quadro da imagem.
+    private static IEnumerable<(AmostraMp4 Amostra, long Saida)> SomCopiado(TrilhaMp4 trilha, List<Parte> partes)
+    {
+        static long Duram(long quadros) => quadros * 1024 * Relogio.Segundo / Misturador.Taxa;
+        var meio = Duram(1) / 2;
+        var amostras = trilha.Amostras;
+        long? primeiro = null;
+        long feitos = 0;
+        foreach (var parte in partes)
+        {
+            var alvo = primeiro is null ? parte.De : parte.De + (primeiro.Value + Duram(feitos) - parte.Saida);
+            var i = 0;
+            while (i < amostras.Count && amostras[i].Tempo < alvo - meio) i++;
+            for (; i < amostras.Count && amostras[i].Tempo < parte.Ate + meio; i++)
+            {
+                var quando = primeiro is { } p ? p + Duram(feitos) : parte.Saida + Math.Max(0, amostras[i].Tempo - parte.De);
+                if (quando >= parte.Saida + parte.Duracao - meio) break;
+                primeiro ??= quando;
+                feitos++;
+                yield return (amostras[i], quando);
+            }
+        }
     }
 
     private static string Processar(string origem, PedidoDeEdicao edicao, Action<double> progresso, CancellationToken cancelar)
     {
         MediaFactory.MFStartup(false).CheckError();
         var lido = LeitorMp4.Abrir(origem);
-        var inicioPedido = (long)(edicao.Inicio * Relogio.Segundo);
-        var fim = Math.Min(lido.Duracao, (long)(edicao.Fim * Relogio.Segundo));
-
-        // sem recomprimir, o vídeo só pode começar num quadro-chave (há um por segundo)
         var quadros = lido.Video.Amostras;
-        var comeco = quadros.Where(q => q.Chave && q.Tempo <= inicioPedido + Relogio.Segundo / 100).Select(q => q.Tempo).DefaultIfEmpty(0).Max();
-        bool Dentro(AmostraMp4 a) => a.Tempo >= comeco && a.Tempo < fim;
-        if (!quadros.Any(Dentro)) throw new InvalidDataException("O trecho escolhido está vazio.");
+        var partes = Partes(quadros, edicao.Trechos);
+        if (partes.Count == 0) throw new InvalidDataException("O trecho escolhido está vazio.");
+        var duracao = partes.Sum(p => p.Duracao);
 
         // qual som vai para a saída
         var sons = lido.Sons;
@@ -145,16 +205,22 @@ public static class Editor
             var itens = new List<Item>();
             var primeiraCopia = misturar.Count > 0 ? 1 : 0;
             for (var i = 0; i < copiar.Count; i++)
-                itens.AddRange(copiar[i].Amostras.Where(Dentro).Select(a => new Item { Amostra = a, Faixa = primeiraCopia + i }));
+                itens.AddRange(SomCopiado(copiar[i], partes).Select(a => new Item { Amostra = a.Amostra, Saida = a.Saida, Faixa = primeiraCopia + i }));
             foreach (var trilha in misturar)
             {
                 var decodificador = new DecodificadorDeSom();
                 decodificadores.Add(decodificador);
-                itens.AddRange(trilha.Amostras.Where(Dentro).Select(a => new Item { Amostra = a, Misturar = decodificador }));
+                var antes = 2 * 1024 * Relogio.Segundo / Misturador.Taxa;      // o decodificador precisa de um pouco antes do corte
+                foreach (var parte in partes)
+                    itens.AddRange(trilha.Amostras.Where(a => a.Tempo >= parte.De - antes && a.Tempo < parte.Ate)
+                        .Select(a => new Item { Amostra = a, Saida = parte.Saida + a.Tempo - parte.De, Parte = parte, Misturar = decodificador }));
             }
 
-            if (edicao.Compactar == Compactacao.Nao) itens.AddRange(quadros.Where(Dentro).Select(a => new Item { Amostra = a, Video = true }));
-            else compactador = new Compactador(origem, lido, edicao.Compactar, comeco, fim, formato, p => Escrever(true, p.Tempo, p.Chave, p.Dados, 0));
+            if (edicao.Compactar == Compactacao.Nao)
+                foreach (var parte in partes)
+                    itens.AddRange(quadros.Where(a => a.Tempo >= parte.De && a.Tempo < parte.Ate)
+                        .Select(a => new Item { Amostra = a, Saida = parte.Saida + a.Tempo - parte.De, Video = true }));
+            else compactador = new Compactador(origem, lido, edicao.Compactar, partes, formato, p => Escrever(true, p.Tempo, p.Chave, p.Dados, 0));
 
             using var arquivo = new FileStream(origem, FileMode.Open, FileAccess.Read, FileShare.Read, 1 << 20);
             byte[] Ler(AmostraMp4 a)
@@ -165,7 +231,7 @@ public static class Editor
                 return dados;
             }
 
-            var total = (double)Math.Max(1, fim - comeco);
+            var total = (double)Math.Max(1, duracao);
             var ultimoAviso = 0.0;
             void Avancar(long ate)
             {
@@ -175,33 +241,41 @@ public static class Editor
                 progresso(ultimoAviso = feito);
             }
 
-            long Posicao(long tempo) => tempo * Misturador.Taxa / Relogio.Segundo;
-            foreach (var item in itens.OrderBy(i => i.Amostra.Tempo))
+            static long Posicao(long tempo) => tempo * Misturador.Taxa / Relogio.Segundo;
+            foreach (var item in itens.OrderBy(i => i.Saida))
             {
-                var tempo = item.Amostra.Tempo - comeco;
-                compactador?.Avancar(tempo, cancelar);
-                if (item.Video) Escrever(true, tempo, item.Amostra.Chave, Ler(item.Amostra), 0);
-                else if (item.Misturar is null) Escrever(false, tempo, true, Ler(item.Amostra), item.Faixa);
+                compactador?.Avancar(item.Saida, cancelar);
+                if (item.Video) Escrever(true, item.Saida, item.Amostra.Chave, Ler(item.Amostra), 0);
+                else if (item.Misturar is null) Escrever(false, item.Saida, true, Ler(item.Amostra), item.Faixa);
                 else
                 {
-                    item.Misturar.Decodificar(Ler(item.Amostra), tempo, (quando, amostras) =>
-                        mistura.Somar(Posicao(quando) - AtrasoDoAac, amostras, amostras.Length / 2));
-                    codificador!.Codificar(mistura.Retirar(Posicao(tempo) - Misturador.Taxa / 2));
+                    var parte = item.Parte;
+                    item.Misturar.Decodificar(Ler(item.Amostra), item.Amostra.Tempo, (quando, amostras) =>
+                    {
+                        // só o que está dentro do trecho
+                        var pulo = (int)Math.Max(0, Posicao(parte.De - quando));
+                        var ate = (int)Math.Min(amostras.Length / 2, Posicao(parte.Ate - quando));
+                        if (ate <= pulo) return;
+                        var pedaco = amostras.AsSpan(pulo * 2, (ate - pulo) * 2).ToArray();
+                        mistura.Somar(Posicao(parte.Saida + quando - parte.De) + pulo - AtrasoDoAac, pedaco, ate - pulo);
+                    });
+                    codificador!.Codificar(mistura.Retirar(Posicao(item.Saida) - Misturador.Taxa / 2));
                 }
-                Avancar(tempo);
+                Avancar(item.Saida);
             }
             if (compactador is not null)
             {
-                for (var t = 0L; t < fim - comeco; t += Relogio.Segundo / 2)     // o que faltar do vídeo
+                for (var t = 0L; t < duracao; t += Relogio.Segundo / 2)     // o que faltar do vídeo
                 {
                     compactador.Avancar(t, cancelar);
                     Avancar(t);
                 }
+                compactador.Avancar(duracao, cancelar);
                 compactador.Terminar(cancelar);
             }
             if (codificador is not null)
-                for (var ate = mistura.Entregue + Misturador.Taxa; mistura.Entregue < Posicao(fim - comeco); ate += Misturador.Taxa)
-                    codificador.Codificar(mistura.Retirar(Math.Min(ate, Posicao(fim - comeco))));
+                for (var ate = mistura.Entregue + Misturador.Taxa; mistura.Entregue < Posicao(duracao); ate += Misturador.Taxa)
+                    codificador.Codificar(mistura.Retirar(Math.Min(ate, Posicao(duracao))));
 
             lock (trava)
             {
@@ -229,13 +303,15 @@ public static class Editor
         private readonly CodificadorDeVideo codificador;
         private readonly ID3D11Texture2D[] texturas = new ID3D11Texture2D[12];
         private readonly FormatoDoVideo formato;
-        private readonly long comeco, fim, periodo;
+        private readonly List<Parte> partes;
+        private readonly long periodo;
         private long ultimo = -1;
+        private int atual;
         private bool acabou;
 
-        public Compactador(string origem, LeitorMp4 lido, Compactacao nivel, long comeco, long fim, FormatoDoVideo formato, Action<Pacote> entregar)
+        public Compactador(string origem, LeitorMp4 lido, Compactacao nivel, List<Parte> partes, FormatoDoVideo formato, Action<Pacote> entregar)
         {
-            (this.comeco, this.fim, this.formato) = (comeco, fim, formato);
+            (this.partes, this.formato) = (partes, formato);
             var video = lido.Video;
             var altura = nivel switch
             {
@@ -273,7 +349,7 @@ public static class Editor
                 tipo.Set(MediaTypeAttributeKeys.FrameSize, ((ulong)largura << 32) | (uint)altura);
                 leitor.SetCurrentMediaType(SourceReaderIndex.FirstVideoStream, tipo);
             }
-            if (comeco > 0) leitor.SetCurrentPosition(comeco);
+            if (partes[0].De > 0) leitor.SetCurrentPosition(partes[0].De);
 
             codificador = new CodificadorDeVideo(aparelho, largura, altura, formato.Fps, bitrate, entregar);
             var descricao = new Texture2DDescription
@@ -284,21 +360,24 @@ public static class Editor
             for (var i = 0; i < texturas.Length; i++) texturas[i] = aparelho.CreateTexture2D(descricao);
         }
 
-        // Comprime os quadros até este ponto (tempo contado a partir do corte).
+        // Comprime os quadros até este ponto (tempo da cópia).
         public void Avancar(long ate, CancellationToken cancelar)
         {
             while (!acabou && ultimo < ate)
             {
                 cancelar.ThrowIfCancellationRequested();
                 using var amostra = leitor.ReadSample(SourceReaderIndex.FirstVideoStream, SourceReaderControlFlag.None, out _, out var avisos, out var tempo);
-                if ((avisos & SourceReaderFlag.EndOfStream) != 0 || tempo >= fim)
+                var parte = partes[atual];
+                if ((avisos & SourceReaderFlag.EndOfStream) != 0 || tempo >= parte.Ate - Fino)
                 {
-                    acabou = true;
-                    return;
+                    if (++atual >= partes.Count) acabou = true;
+                    else leitor.SetCurrentPosition(partes[atual].De);
+                    continue;
                 }
-                if (amostra is null || tempo < comeco) continue;
-                Comprimir(amostra, tempo - comeco, cancelar);
-                ultimo = tempo - comeco;
+                if (amostra is null || tempo < parte.De - Fino) continue;
+                var saida = parte.Saida + Math.Max(0, tempo - parte.De);
+                Comprimir(amostra, saida, cancelar);
+                ultimo = saida;
             }
         }
 

@@ -22,7 +22,7 @@ public sealed class TelaDeVideo : HwndHost
     private IMFMediaEngine? motor;
     private MediaEngineNotifyDelegate? ouvinte;    // guardado: o Windows chama de volta por ele
 
-    public event Action? Clicou, ClicouDuas, Terminou, Falhou;
+    public event Action? Clicou, ClicouDuas, Terminou, Falhou, Buscou;
 
     // De onde começar, em segundos (usado ao passar para a tela cheia e voltar).
     public double ComecarEm { get; set; }
@@ -96,6 +96,9 @@ public sealed class TelaDeVideo : HwndHost
                 break;
             case MediaEngineEvent.FirstFrameReady:
                 Ajustar();
+                break;
+            case MediaEngineEvent.Seeked:
+                Buscou?.Invoke();
                 break;
             case MediaEngineEvent.Ended:
                 Terminou?.Invoke();

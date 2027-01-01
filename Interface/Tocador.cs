@@ -1,154 +1,585 @@
 using System;
 using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Media.Effects;
+using System.Windows.Shapes;
 using System.Windows.Threading;
 using FreeNorth.Gravacao;
+using FreeNorth.Nucleo;
 
 namespace FreeNorth.Interface;
 
-// Toca um vídeo gravado dentro do próprio programa.
+// Toca e edita um vídeo gravado, dentro do próprio programa, no formato dos editores de vídeo:
+// nome e "Exportar" no topo, o vídeo, os controles de tocar e a linha do tempo com as ferramentas.
 public sealed class Tocador : DockPanel
 {
+    private readonly Video video;
+    private readonly Action fechar;
     private readonly TelaDeVideo tela;
-    private readonly DispatcherTimer relogio = new() { Interval = TimeSpan.FromMilliseconds(200) };
-    private readonly Button botao;
-    private readonly TextBlock tempo = Ui.Suave("0:00", 12);
-    private readonly Border cheio = new() { CornerRadius = new CornerRadius(3), HorizontalAlignment = HorizontalAlignment.Left, Width = 0 };
-    private readonly Grid trilho = new() { Height = 18, Background = Brushes.Transparent, Cursor = Cursors.Hand };
-    private readonly Border selecao = new()     // o trecho que o corte vai manter
-    {
-        Height = 14, HorizontalAlignment = HorizontalAlignment.Left, BorderThickness = new Thickness(3, 0, 3, 0),
-        Visibility = Visibility.Collapsed, IsHitTestVisible = false,
-    };
-    private readonly PainelDeEdicao painel;
+    private readonly DispatcherTimer relogio = new(DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(25) };
+    private readonly LinhaDoTempo linha = new() { Margin = new Thickness(0, 4, 0, 0) };
+    private readonly PainelDeEdicao exportar;
+    private readonly Popup menu = new() { StaysOpen = true, AllowsTransparency = true, Placement = PlacementMode.MousePoint };
+    private bool voltarDoMenu;                     // estava tocando quando o menu abriu
+    private Window? janelaDona;
+    private readonly Run agora = new("00:00,0"), duracao = new("");
+    private readonly TextBlock iconeTocar = Icone("\uE769", 15);
+    private readonly TextBlock sobre = Ui.Suave("Lendo o vídeo...", 11.5);
+    private readonly Button botaoExportar;
+    private readonly Button[] edicao;
+    private readonly Button desfazer, refazer;
+    private DadosDoVideo? dados;
+    private Cortes? cortes;
 
-    public bool Salvou => painel.Salvou;
+    // procurar: só um pulo por vez; enquanto ele não chega, guarda apenas o destino mais novo
+    private bool buscando, temAlvo;
+    private double alvo;
+    private long buscandoDesde;
+    private bool arrastando, voltarATocar;
+    // enquanto se arrasta, o vídeo dá lugar a esta imagem (o player leva 160 ms por pulo; ela, uns 10)
+    private readonly Image previa = new() { Visibility = Visibility.Collapsed };
+    private Miniaturas? quadros;
+    private double chavePrevia;
+
+    public bool Salvou => exportar.Salvou;
+    internal Cortes? Cortes => cortes;
+    internal LinhaDoTempo Linha => linha;
+    internal bool Menu => menu.IsOpen;
+    internal UIElement? MenuAberto => menu.IsOpen ? menu.Child : null;
+    internal bool Tocando => tela.Tocando;
+    internal ImageSource? Previa => previa.Visibility == Visibility.Visible ? previa.Source : null;
+    internal bool PreviaCerta => Previa is not null && quadros!.Tem(chavePrevia) && ReferenceEquals(previa.Source, quadros.Perto(chavePrevia));
 
     public Tocador(Video video, Action fechar, Action<Video> abrir)
     {
-        Margin = new Thickness(40, 30, 40, 30);
+        (this.video, this.fechar) = (video, fechar);
+        Margin = new Thickness(18, 14, 18, 16);
         Focusable = true;
         tela = new TelaDeVideo(video.Caminho);
+        menu.PlacementTarget = this;
+        SetDock(menu, Dock.Top);
+        Children.Add(menu);
 
-        var cima = new DockPanel { Margin = new Thickness(0, 0, 0, 12) };
-        var sair = Ui.Botao("Fechar", fechar, principal: false);
-        System.Windows.Automation.AutomationProperties.SetAutomationId(sair, "Tocador_fechar");
-        SetDock(sair, Dock.Right);
-        cima.Children.Add(sair);
-        var titulo = Ui.Texto(video.Nome, 15, negrito: true);
-        titulo.VerticalAlignment = VerticalAlignment.Center;
-        cima.Children.Add(titulo);
-        painel = new PainelDeEdicao(video, () => tela.Posicao, caminho => abrir(Videos.Um(caminho)));
-        painel.Mudou += () =>
-        {
-            sair.Content = painel.Salvando ? "Cancelar e fechar" : "Fechar";
-            Marcar();
-        };
+        // ---- topo ----
+        var voltar = Barra(Icone("\uE72B"), "Voltar", "Voltar para o gravador (Esc)", "Tocador_fechar", fechar);
+        botaoExportar = Ui.Botao("", AlternarExportar);
+        botaoExportar.Content = Conteudo(Icone("\uE74E"), "Exportar");
+        botaoExportar.Padding = new Thickness(18, 8, 18, 8);
+        botaoExportar.IsEnabled = false;
+        botaoExportar.Focusable = false;
+        botaoExportar.ToolTip = "Salvar um vídeo novo com os cortes, ou um menor";
+        AutomationProperties.SetAutomationId(botaoExportar, "Tocador_exportar");
+        var titulo = new TextBlock { Text = video.Nome, FontSize = 14.5, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis };
+        titulo.SetResourceReference(TextBlock.ForegroundProperty, "Texto");
+        sobre.TextWrapping = TextWrapping.NoWrap;
+        var nomes = Ui.Pilha(titulo, sobre);
+        nomes.VerticalAlignment = VerticalAlignment.Center;
+        nomes.Margin = new Thickness(14, 0, 14, 0);
+        var cima = new DockPanel { Margin = new Thickness(0, 0, 0, 10) };
+        SetDock(voltar, Dock.Left);
+        SetDock(botaoExportar, Dock.Right);
+        cima.Children.Add(voltar);
+        cima.Children.Add(botaoExportar);
+        cima.Children.Add(nomes);
         SetDock(cima, Dock.Top);
         Children.Add(cima);
 
-        botao = Ui.Botao("Pausar", Alternar);
-        botao.MinWidth = 96;
-        var grande = Ui.Botao("Tela cheia", () => TelaCheia(video.Caminho), principal: false);
-        System.Windows.Automation.AutomationProperties.SetAutomationId(grande, "Tocador_telaCheia");
-        grande.ToolTip = "Ver no tamanho real (Esc volta)";
-        var pasta = Ui.Botao("Mostrar na pasta", () => Mostrar(video.Caminho), principal: false);
-        var fora = Ui.Botao("Abrir no Windows", () =>
+        exportar = new PainelDeEdicao(video, caminho => abrir(Videos.Um(caminho)));
+        exportar.PedirFechar += AlternarExportar;
+        exportar.Mudou += () =>
         {
-            Pausar();
-            Process.Start("explorer.exe", $"\"{video.Caminho}\"");   // abre como usuário comum, não como administrador
-        }, principal: false);
-        var editar = Ui.Botao("Editar", () =>
+            voltar.Content = Conteudo(Icone("\uE72B"), exportar.Salvando ? "Cancelar e voltar" : "Voltar");
+            linha.IsEnabled = !exportar.Salvando;
+            botaoExportar.IsEnabled = !exportar.Salvando;
+            AtualizarBotoes();
+        };
+        SetDock(exportar, Dock.Right);
+        Children.Add(exportar);
+
+        // ---- linha do tempo e ferramentas ----
+        var cortar = Barra(Icone("\uE8C6"), "Cortar", "Dividir o vídeo na agulha (C)", "Edicao_cortar", () => Editar(c => c.Dividir(linha.Em)));
+        var apagar = Barra(Icone("\uE74D"), "Apagar", "Tirar o pedaço onde a agulha está (Delete)", "Edicao_apagar", ApagarOuTrazer);
+        var comecar = Barra(Chaveta("{"), "Começar aqui", "O vídeo novo começa na agulha (I)", "Edicao_inicio", () => Editar(c => c.ComecarEm(linha.Em)));
+        var terminar = Barra(Chaveta("}"), "Terminar aqui", "O vídeo novo termina na agulha (O)", "Edicao_fim", () => Editar(c => c.TerminarEm(linha.Em)));
+        desfazer = Barra(Icone("\uE7A7"), null, "Desfazer (Ctrl+Z)", "Edicao_desfazer", () => cortes?.Desfazer());
+        refazer = Barra(Icone("\uE7A6"), null, "Refazer (Ctrl+Y)", "Edicao_refazer", () => cortes?.Refazer());
+        edicao = new[] { cortar, apagar, comecar, terminar };
+
+        var ferramentas = new StackPanel { Orientation = Orientation.Horizontal };
+        foreach (var peca in new UIElement[] { cortar, apagar, Divisor(), comecar, terminar, Divisor(), desfazer, refazer }) ferramentas.Children.Add(peca);
+        var zoom = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
+        zoom.Children.Add(Barra(Icone("\uE71F"), null, "Afastar (roda do mouse)", "Zoom_menos", () => linha.Aproximar(1.6, linha.Em)));
+        zoom.Children.Add(Barra(Icone("\uE8A3"), null, "Aproximar (roda do mouse)", "Zoom_mais", () => linha.Aproximar(0.625, linha.Em)));
+        zoom.Children.Add(Barra(Icone("\uE9A6"), null, "Ver o vídeo inteiro", "Zoom_tudo", linha.Ajustar));
+        var barra = new DockPanel();
+        SetDock(zoom, Dock.Right);
+        barra.Children.Add(zoom);
+        barra.Children.Add(ferramentas);
+        var painel = new Border
         {
-            painel.Visibility = painel.Visibility == Visibility.Visible ? Visibility.Collapsed : Visibility.Visible;
-            if (painel.Visibility == Visibility.Visible) painel.Preparar();
-            Marcar();
-        });
-        System.Windows.Automation.AutomationProperties.SetAutomationId(editar, "Tocador_editar");
-        editar.ToolTip = "Cortar, mutar programas e compactar";
-        editar.Margin = grande.Margin = pasta.Margin = fora.Margin = new Thickness(8, 0, 0, 0);
-
-        var trilha = new Border { Height = 6, CornerRadius = new CornerRadius(3), VerticalAlignment = VerticalAlignment.Center };
-        trilha.SetResourceReference(Border.BackgroundProperty, "Trilho");
-        cheio.Height = 6;
-        cheio.SetResourceReference(Border.BackgroundProperty, "Destaque");
-        trilho.Children.Add(trilha);
-        trilho.Children.Add(cheio);
-        selecao.SetResourceReference(Border.BackgroundProperty, "DestaqueSuave");
-        selecao.SetResourceReference(Border.BorderBrushProperty, "Texto");
-        trilho.Children.Add(selecao);
-        trilho.SizeChanged += (_, _) => Marcar();
-        trilho.MouseLeftButtonDown += (_, e) => { trilho.CaptureMouse(); Ir(e.GetPosition(trilho).X); };
-        trilho.MouseMove += (_, e) => { if (trilho.IsMouseCaptured) Ir(e.GetPosition(trilho).X); };
-        trilho.MouseLeftButtonUp += (_, _) => trilho.ReleaseMouseCapture();
-
-        var baixo = new DockPanel { Margin = new Thickness(0, 12, 0, 0) };
-        SetDock(botao, Dock.Left);
-        SetDock(fora, Dock.Right);
-        SetDock(pasta, Dock.Right);
-        SetDock(grande, Dock.Right);
-        SetDock(editar, Dock.Right);
-        SetDock(tempo, Dock.Right);
-        tempo.VerticalAlignment = VerticalAlignment.Center;
-        tempo.Margin = new Thickness(12, 0, 8, 0);
-        baixo.Children.Add(botao);
-        baixo.Children.Add(fora);
-        baixo.Children.Add(pasta);
-        baixo.Children.Add(grande);
-        baixo.Children.Add(editar);
-        baixo.Children.Add(tempo);
-        trilho.Margin = new Thickness(14, 0, 0, 0);
-        baixo.Children.Add(trilho);
-        SetDock(baixo, Dock.Bottom);
-        Children.Add(baixo);
+            CornerRadius = new CornerRadius(12), Padding = new Thickness(8, 6, 10, 6), BorderThickness = new Thickness(1),
+            Margin = new Thickness(0, 8, 0, 0), Child = Ui.Pilha(barra, linha),
+        };
+        painel.SetResourceReference(Border.BackgroundProperty, "Caixa");
+        painel.SetResourceReference(Border.BorderBrushProperty, "Borda");
         SetDock(painel, Dock.Bottom);
         Children.Add(painel);
 
-        Children.Add(new Border { Background = Brushes.Black, Child = tela });
+        // ---- controles de tocar ----
+        agora.SetResourceReference(TextElement.ForegroundProperty, "Texto");
+        duracao.SetResourceReference(TextElement.ForegroundProperty, "TextoSuave");
+        var tempo = new TextBlock { FontSize = 13.5, VerticalAlignment = VerticalAlignment.Center };
+        tempo.Inlines.Add(agora);
+        tempo.Inlines.Add(duracao);
 
-        tela.Clicou += Alternar;
-        tela.ClicouDuas += () => TelaCheia(video.Caminho);
-        tela.Terminou += () => { Pausar(); tela.Posicao = 0; };
-        tela.Falhou += () => titulo.Text = "Não consegui tocar aqui. Use \"Abrir no Windows\".";
-        relogio.Tick += (_, _) => Atualizar();
-        PreviewKeyDown += (_, e) =>
+        var tocar = new Button { Content = iconeTocar, ToolTip = "Tocar ou pausar (Espaço)", Margin = new Thickness(10, 0, 10, 0) };
+        tocar.SetResourceReference(StyleProperty, "BotaoTocar");
+        tocar.Click += (_, _) => Alternar();
+        AutomationProperties.SetAutomationId(tocar, "Tocador_tocar");
+        var meio = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center };
+        meio.Children.Add(Barra(Icone("\uE892"), null, "Voltar 1 segundo (seta para a esquerda)", "Tocador_voltar", () => Buscar(linha.Em - 1, false)));
+        meio.Children.Add(tocar);
+        meio.Children.Add(Barra(Icone("\uE893"), null, "Avançar 1 segundo (seta para a direita)", "Tocador_avancar", () => Buscar(linha.Em + 1, false)));
+
+        var vista = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center };
+        vista.Children.Add(Barra(Icone("\uE740"), null, "Tela cheia (Esc volta)", "Tocador_telaCheia", TelaCheia));
+        vista.Children.Add(Barra(Icone("\uED25"), null, "Mostrar na pasta", "Tocador_pasta", () => Mostrar(video.Caminho)));
+        vista.Children.Add(Barra(Icone("\uE8A7"), null, "Abrir no player do Windows", "Tocador_fora", () =>
         {
-            if (e.Key == Key.Escape) { if (!painel.Salvando) fechar(); }     // não joga fora o que está salvando
-            else if (e.Key == Key.Space) Alternar();
-            else return;
-            e.Handled = true;
+            tela.Pausar();
+            Process.Start("explorer.exe", $"\"{video.Caminho}\"");   // abre como usuário comum, não como administrador
+        }));
+
+        var controles = new Grid { Margin = new Thickness(0, 8, 0, 0) };
+        controles.ColumnDefinitions.Add(new ColumnDefinition());
+        controles.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        controles.ColumnDefinitions.Add(new ColumnDefinition());
+        Grid.SetColumn(meio, 1);
+        Grid.SetColumn(vista, 2);
+        controles.Children.Add(tempo);
+        controles.Children.Add(meio);
+        controles.Children.Add(vista);
+        SetDock(controles, Dock.Bottom);
+        Children.Add(controles);
+
+        var imagem = new Grid();
+        imagem.Children.Add(tela);
+        imagem.Children.Add(previa);
+        Children.Add(new Border { Background = Brushes.Black, Child = imagem });
+
+        linha.Buscar += Buscar;
+        linha.PedirMenu += AbrirMenu;
+        linha.ComecouArrasto += () =>
+        {
+            arrastando = true;
+            voltarATocar = tela.Tocando || voltarDoMenu;
+            voltarDoMenu = false;
+            menu.IsOpen = false;
+            tela.Pausar();
         };
-        Loaded += (_, _) => { Focus(); relogio.Start(); };
-        Unloaded += (_, _) => { relogio.Stop(); painel.Cancelar(); tela.Dispose(); };
-        IsVisibleChanged += (_, _) => { if (!IsVisible) Pausar(); };
+        linha.SoltouArrasto += () =>
+        {
+            arrastando = false;
+            if (voltarATocar) tela.Tocar();
+        };
+        tela.Buscou += Chegou;
+        tela.Clicou += () =>
+        {
+            if (menu.IsOpen) menu.IsOpen = false;
+            else Alternar();
+        };
+        tela.ClicouDuas += TelaCheia;
+        tela.Terminou += () => { tela.Pausar(); Buscar(cortes?.Trechos()[0].Inicio ?? 0, false); };
+        tela.Falhou += () => titulo.Text = "Não consegui tocar aqui. Use o botão \"Abrir no player do Windows\".";
+        relogio.Tick += (_, _) => Atualizar();
+        PreviewKeyDown += AoApertar;
+        PreviewMouseDown += (_, _) => { if (menu.Child?.IsMouseOver != true) menu.IsOpen = false; };
+        menu.Closed += (_, _) =>
+        {
+            if (voltarDoMenu && !arrastando) tela.Tocar();      // fechou sem escolher nada
+            voltarDoMenu = false;
+        };
+        void Sair(object? remetente, EventArgs e) => menu.IsOpen = false;
+        Loaded += (_, _) =>
+        {
+            Focus();
+            relogio.Start();
+            Preparar();
+            // o menu é uma janelinha própria: some quando se troca de programa ou se move a janela
+            janelaDona = Window.GetWindow(this);
+            if (janelaDona is null) return;
+            janelaDona.Deactivated += Sair;
+            janelaDona.LocationChanged += Sair;
+        };
+        Unloaded += (_, _) =>
+        {
+            relogio.Stop();
+            voltarDoMenu = false;
+            menu.IsOpen = false;
+            if (janelaDona is not null)
+            {
+                janelaDona.Deactivated -= Sair;
+                janelaDona.LocationChanged -= Sair;
+            }
+            exportar.Cancelar();
+            linha.Dispose();
+            quadros?.Dispose();
+            tela.Dispose();
+        };
+        IsVisibleChanged += (_, _) => { if (!IsVisible) tela.Pausar(); };
+        AtualizarBotoes();
     }
 
-    private void Marcar()
+    private async void Preparar()
     {
-        var mostrar = painel.Visibility == Visibility.Visible && painel.Total > 0;
-        selecao.Visibility = mostrar ? Visibility.Visible : Visibility.Collapsed;
-        if (!mostrar) return;
-        selecao.Margin = new Thickness(trilho.ActualWidth * painel.Inicio / painel.Total, 0, 0, 0);
-        selecao.Width = Math.Max(6, trilho.ActualWidth * (painel.Fim - painel.Inicio) / painel.Total);
+        if (dados is not null) return;
+        try
+        {
+            // o índice de um vídeo longo é grande e o disco pode ser lento
+            dados = await Task.Run(() => Editor.Examinar(video.Caminho));
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException)
+        {
+            Registro.Anotar("Abrir para editar: " + e.Message);
+            sobre.Text = "Este vídeo só dá para assistir: não consigo editar este arquivo.";
+            return;
+        }
+        cortes = new Cortes(dados.Segundos, dados.Chaves);
+        linha.Preparar(dados, cortes, video.Caminho);
+        var altura = Math.Min(540, dados.Altura);
+        quadros = new Miniaturas(video.Caminho, LinhaDoTempo.Par((double)altura * dados.Largura / dados.Altura), altura, naPlaca: true, guardar: 40);
+        quadros.Chegou += () => { if (arrastando || previa.Visibility == Visibility.Visible) MostrarPrevia(); };
+        quadros.Pedir(new[] { 0.0 });      // já deixa o decodificador aberto para o primeiro arrasto
+        exportar.Preparar(dados, cortes);
+        cortes.Mudou += () =>
+        {
+            linha.MontarNomes();
+            linha.Redesenhar();
+            exportar.Atualizar();
+            AtualizarBotoes();
+        };
+        sobre.Text = $"{dados.Altura}p  ·  {Hora(dados.Segundos)}  ·  {PainelDeEdicao.Peso(dados.Bytes)}";
+        botaoExportar.IsEnabled = true;
+        AtualizarBotoes();
+    }
+
+    private void AlternarExportar()
+    {
+        if (exportar.Salvando) return;     // o andamento fica à vista até acabar
+        exportar.Visibility = exportar.Visibility == Visibility.Visible ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    private void AtualizarBotoes()
+    {
+        var pode = cortes is not null && !exportar.Salvando;
+        foreach (var b in edicao) b.IsEnabled = pode;
+        desfazer.IsEnabled = pode && cortes!.PodeDesfazer;
+        refazer.IsEnabled = pode && cortes!.PodeRefazer;
+    }
+
+    // Um corte na agulha: depois dele a agulha pula para onde o corte caiu de verdade.
+    private void Editar(Func<Cortes, bool> corte)
+    {
+        if (cortes is null || exportar.Salvando) return;
+        var onde = cortes.Encaixar(linha.Em);
+        if (corte(cortes)) Buscar(onde, false);
+    }
+
+    private void ApagarOuTrazer()
+    {
+        if (cortes is null || exportar.Salvando) return;
+        if (!cortes.Apagar(linha.Em)) cortes.Trazer(linha.Em);
+    }
+
+    // ---- procurar e tocar ----
+
+    private void Buscar(double segundos, bool aproximado)
+    {
+        var total = linha.Total;
+        if (total <= 0) return;
+        alvo = Math.Clamp(segundos, 0, total);
+        linha.Em = alvo;          // a agulha acompanha o mouse na hora; a imagem vem em seguida
+        MostrarTempo();
+        if (aproximado && quadros is not null)      // arrastando: o player fica quieto, quem mostra é a prévia
+        {
+            temAlvo = false;
+            chavePrevia = linha.ChaveAte(alvo);
+            quadros.Pedir(new[] { chavePrevia });
+            MostrarPrevia();
+            return;
+        }
+        temAlvo = true;
+        if (!buscando) Disparar();
+    }
+
+    private void MostrarPrevia()
+    {
+        if (quadros?.Perto(chavePrevia) is not { } quadro) return;
+        previa.Source = quadro;
+        previa.Visibility = Visibility.Visible;
+        tela.Visibility = Visibility.Hidden;
+    }
+
+    // O player chegou no ponto: se a prévia estava na frente, sai.
+    private void Chegou()
+    {
+        buscando = false;
+        if (temAlvo) Disparar();
+        else if (!arrastando && previa.Visibility == Visibility.Visible)
+        {
+            previa.Visibility = Visibility.Collapsed;
+            tela.Visibility = Visibility.Visible;
+        }
+    }
+
+    private void Disparar()
+    {
+        temAlvo = false;
+        buscando = true;
+        buscandoDesde = Environment.TickCount64;
+        tela.Posicao = alvo;
+    }
+
+    internal void IrPara(double segundos) => Buscar(segundos, false);
+    internal void FecharMenu() => menu.IsOpen = false;
+    internal void EsquecerPrevia() => quadros?.Esquecer();
+
+    private void Alternar()
+    {
+        voltarDoMenu = false;
+        menu.IsOpen = false;
+        if (tela.Tocando) tela.Pausar();
+        else
+        {
+            // parado no fim ou num pedaço apagado: começa do próximo que fica
+            if (cortes is not null)
+            {
+                var trechos = cortes.Trechos();
+                var em = linha.Em;
+                if (!trechos.Any(t => em >= t.Inicio - 0.05 && em < t.Fim - 0.1))
+                    Buscar(trechos.FirstOrDefault(t => t.Inicio >= em - 0.05) is { Fim: > 0 } proximo ? proximo.Inicio : trechos[0].Inicio, false);
+            }
+            tela.Tocar();
+        }
+        Atualizar();
+    }
+
+    private void Atualizar()
+    {
+        var tocando = tela.Tocando;
+        iconeTocar.Text = tocando || arrastando && voltarATocar ? "\uE769" : "\uE768";
+        if (linha.Total <= 0) linha.Total = tela.Duracao;
+        if (buscando && Environment.TickCount64 - buscandoDesde > 700) Chegou();     // o aviso não veio
+        if (!arrastando && !buscando && linha.Total > 0) linha.Em = tela.Posicao;
+        if (tocando && !arrastando && !buscando)
+        {
+            linha.Acompanhar();
+            PularApagados();
+        }
+        MostrarTempo();
+    }
+
+    // Enquanto toca, mostra como o vídeo novo vai ficar.
+    private void PularApagados()
+    {
+        if (cortes is not { Cortado: true }) return;
+        var em = tela.Posicao;
+        var trechos = cortes.Trechos();
+        if (trechos.Any(t => em >= t.Inicio - 0.05 && em < t.Fim)) return;
+        var proximo = trechos.FirstOrDefault(t => t.Inicio > em);
+        if (proximo.Fim > 0) Buscar(proximo.Inicio, false);
+        else
+        {
+            tela.Pausar();
+            Buscar(trechos[^1].Fim, false);
+        }
+    }
+
+    private void MostrarTempo()
+    {
+        var total = linha.Total;
+        if (total <= 0) return;
+        agora.Text = Cronometro(linha.Em);
+        duracao.Text = "   /   " + Cronometro(total);
+    }
+
+    // ---- menu e teclado ----
+
+    private void AbrirMenu(double t)
+    {
+        if (cortes is null || dados is null || exportar.Salvando) return;
+        var estavaTocando = tela.Tocando || voltarDoMenu;
+        voltarDoMenu = false;
+        menu.IsOpen = false;
+        tela.Pausar();                       // a imagem para no ponto das opções
+        voltarDoMenu = estavaTocando;
+        var itens = new StackPanel { Width = 250 };
+        var topo = Ui.Suave(Cronometro(cortes.Encaixar(t)), 11);
+        topo.Margin = new Thickness(10, 3, 10, 5);
+        itens.Children.Add(topo);
+
+        void Item(TextBlock icone, string texto, string atalho, string id, Action acao, bool ligado = true)
+        {
+            var nome = new TextBlock { Text = texto, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
+            var tecla = Ui.Suave(atalho, 11);
+            tecla.VerticalAlignment = VerticalAlignment.Center;
+            var grade = new Grid();
+            grade.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(28) });
+            grade.ColumnDefinitions.Add(new ColumnDefinition());
+            grade.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            Grid.SetColumn(nome, 1);
+            Grid.SetColumn(tecla, 2);
+            grade.Children.Add(icone);
+            grade.Children.Add(nome);
+            grade.Children.Add(tecla);
+            var botao = Barra(grade, null, null, id, () =>
+            {
+                voltarDoMenu = false;     // escolheu: fica parado para ver o resultado
+                menu.IsOpen = false;
+                acao();
+            });
+            botao.Content = grade;
+            botao.HorizontalContentAlignment = HorizontalAlignment.Stretch;
+            botao.IsEnabled = ligado;
+            itens.Children.Add(botao);
+        }
+        void Separar()
+        {
+            var risco = new Rectangle { Height = 1, Margin = new Thickness(8, 4, 8, 4) };
+            risco.SetResourceReference(Shape.FillProperty, "Borda");
+            itens.Children.Add(risco);
+        }
+
+        var fica = cortes.Em(t).Fica;
+        Item(Icone("\uE8C6"), "Cortar aqui", "C", "Menu_cortar", () => cortes.Dividir(t), fica);
+        if (fica) Item(Icone("\uE74D"), "Apagar este pedaço", "Del", "Menu_apagar", () => cortes.Apagar(t), cortes.Pedacos.Count(p => p.Fica) > 1);
+        else Item(Icone("\uE72C"), "Trazer este pedaço de volta", "Del", "Menu_trazer", () => cortes.Trazer(t));
+        Separar();
+        Item(Chaveta("{"), "Começar o vídeo aqui", "I", "Menu_inicio", () => cortes.ComecarEm(t));
+        Item(Chaveta("}"), "Terminar o vídeo aqui", "O", "Menu_fim", () => cortes.TerminarEm(t));
+        if (dados.Trilhas.Count > 0) Separar();
+        foreach (var (indice, nome) in dados.Trilhas)
+        {
+            var mudo = cortes.Mudas.Contains(indice);
+            Item(Icone(mudo ? "\uE767" : "\uE74F"), mudo ? "Voltar o som: " + nome : "Mutar " + nome, "", "Menu_som_" + indice, () => cortes.Mutar(indice));
+        }
+        if (cortes.Cortado || cortes.PodeDesfazer) Separar();
+        if (cortes.Cortado) Item(Icone("\uE72C"), "Voltar ao vídeo inteiro", "", "Menu_inteiro", () => cortes.Restaurar());
+        if (cortes.PodeDesfazer) Item(Icone("\uE7A7"), "Desfazer", "Ctrl+Z", "Menu_desfazer", cortes.Desfazer);
+
+        var caixa = new Border
+        {
+            CornerRadius = new CornerRadius(12), Padding = new Thickness(5), BorderThickness = new Thickness(1), Child = itens,
+            Margin = new Thickness(10), Background = new SolidColorBrush(Color.FromRgb(0x14, 0x1A, 0x2C)),
+            Effect = new DropShadowEffect { BlurRadius = 20, ShadowDepth = 4, Direction = 270, Opacity = 0.55, Color = Colors.Black },
+        };
+        caixa.SetResourceReference(Border.BorderBrushProperty, "Borda");
+        menu.Child = caixa;
+        menu.IsOpen = true;
+    }
+
+    private void AoApertar(object remetente, KeyEventArgs e)
+    {
+        var ctrl = (Keyboard.Modifiers & ModifierKeys.Control) != 0;
+        var shift = (Keyboard.Modifiers & ModifierKeys.Shift) != 0;
+        var editar = cortes is not null && !exportar.Salvando;
+        switch (e.Key)
+        {
+            case Key.Escape:
+                if (menu.IsOpen) menu.IsOpen = false;
+                else if (exportar.Salvando) break;     // não joga fora o que está salvando
+                else if (exportar.Visibility == Visibility.Visible) AlternarExportar();
+                else fechar();
+                break;
+            case Key.Space: Alternar(); break;
+            case Key.Left: Buscar(linha.Em - (shift ? 5 : 1), false); break;
+            case Key.Right: Buscar(linha.Em + (shift ? 5 : 1), false); break;
+            case Key.Home: Buscar(0, false); break;
+            case Key.End: Buscar(linha.Total, false); break;
+            case Key.C or Key.S when editar && !ctrl: Editar(c => c.Dividir(linha.Em)); break;
+            case Key.Delete when editar: ApagarOuTrazer(); break;
+            case Key.I when editar: Editar(c => c.ComecarEm(linha.Em)); break;
+            case Key.O when editar: Editar(c => c.TerminarEm(linha.Em)); break;
+            case Key.Z when editar && ctrl && !shift: cortes!.Desfazer(); break;
+            case Key.Y when editar && ctrl: cortes!.Refazer(); break;
+            case Key.Z when editar && ctrl && shift: cortes!.Refazer(); break;
+            default: return;
+        }
+        e.Handled = true;
+    }
+
+    // ---- peças ----
+
+    private static TextBlock Icone(string letra, double tamanho = 13.5)
+    {
+        var icone = new TextBlock { Text = letra, FontSize = tamanho, VerticalAlignment = VerticalAlignment.Center };
+        icone.SetResourceReference(TextBlock.FontFamilyProperty, "Icones");
+        return icone;
+    }
+
+    // As chaves { } marcam começo e fim, como nos editores de vídeo.
+    private static TextBlock Chaveta(string letra) => new()
+    {
+        Text = letra, FontSize = 14, FontWeight = FontWeights.Bold, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(2, -2, 2, 0),
+    };
+
+    private static StackPanel Conteudo(FrameworkElement icone, string? texto)
+    {
+        var conteudo = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center };
+        conteudo.Children.Add(icone);
+        if (texto is not null)
+            conteudo.Children.Add(new TextBlock { Text = texto, Margin = new Thickness(7, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center });
+        return conteudo;
+    }
+
+    private static Button Barra(FrameworkElement icone, string? texto, string? dica, string id, Action acao)
+    {
+        var botao = new Button();
+        botao.SetResourceReference(StyleProperty, "BotaoBarra");
+        if (icone is not Grid) botao.Content = Conteudo(icone, texto);
+        botao.Click += (_, _) => acao();
+        if (dica is not null) botao.ToolTip = dica;
+        AutomationProperties.SetAutomationId(botao, id);
+        return botao;
+    }
+
+    private static Rectangle Divisor()
+    {
+        var risco = new Rectangle { Width = 1, Height = 18, Margin = new Thickness(6, 0, 6, 0) };
+        risco.SetResourceReference(Shape.FillProperty, "Borda");
+        return risco;
     }
 
     internal static string Hora(double segundos)
     {
-        var t = TimeSpan.FromSeconds(segundos);
+        var t = TimeSpan.FromSeconds(segundos + 0.05);     // 29,99 s é 0:30, não 0:29
         return t.TotalHours >= 1 ? t.ToString(@"h\:mm\:ss") : t.ToString(@"m\:ss");
+    }
+
+    // Com décimos, para os controles e a linha do tempo.
+    internal static string Cronometro(double segundos)
+    {
+        var t = TimeSpan.FromSeconds(Math.Max(0, segundos) + 0.005);
+        return t.ToString(t.TotalHours >= 1 ? @"h\:mm\:ss" : @"mm\:ss") + "," + t.Milliseconds / 100;
     }
 
     public static void Mostrar(string caminho) => Process.Start("explorer.exe", $"/select,\"{caminho}\"");
 
     // O vídeo no monitor inteiro, sem reduzir. Volta para cá no mesmo ponto.
-    private void TelaCheia(string caminho)
+    private void TelaCheia()
     {
-        var aqui = tela.Posicao;
-        Pausar();
-        var grande = new TelaDeVideo(caminho) { ComecarEm = aqui };
+        var aqui = linha.Em;
+        tela.Pausar();
+        var grande = new TelaDeVideo(video.Caminho) { ComecarEm = aqui };
         var janela = new Window
         {
             Title = "Free North - vídeo", WindowStyle = WindowStyle.None, ResizeMode = ResizeMode.NoResize,
@@ -173,39 +604,10 @@ public sealed class Tocador : DockPanel
         };
         janela.Closing += (_, _) =>
         {
-            tela.Posicao = grande.Posicao;
+            var onde = grande.Posicao;
             grande.Dispose();
-            Atualizar();
+            Buscar(onde, false);
         };
         janela.Show();
-    }
-
-    private void Pausar()
-    {
-        tela.Pausar();
-        botao.Content = "Tocar";
-    }
-
-    private void Alternar()
-    {
-        if (tela.Tocando) Pausar();
-        else tela.Tocar();
-        Atualizar();
-    }
-
-    private void Ir(double x)
-    {
-        if (tela.Duracao <= 0 || trilho.ActualWidth <= 0) return;
-        tela.Posicao = tela.Duracao * Math.Clamp(x / trilho.ActualWidth, 0, 1);
-        Atualizar();
-    }
-
-    private void Atualizar()
-    {
-        botao.Content = tela.Tocando ? "Pausar" : "Tocar";
-        var total = tela.Duracao;
-        if (total <= 0) return;
-        tempo.Text = $"{Hora(tela.Posicao)} / {Hora(total)}";
-        cheio.Width = trilho.ActualWidth * Math.Clamp(tela.Posicao / total, 0, 1);
     }
 }

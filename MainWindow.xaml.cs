@@ -193,8 +193,9 @@ public partial class MainWindow : Window
     {
         var visivel = IsVisible && WindowState != WindowState.Minimized;
         app.Motor.JanelaVisivel = visivel;
-        cenario.Pausado = !visivel || Foto.Jogo is not null || telaFocus;
-        if (nebulosa is not null) nebulosa.Parada = !visivel || !IsActive;
+        // com o editor aberto o fundo animado fica quase todo coberto: parado, sobra máquina para o vídeo
+        cenario.Pausado = !visivel || Foto.Jogo is not null || telaFocus || tocador is not null;
+        if (nebulosa is not null) nebulosa.Parada = !visivel || !IsActive || tocador is not null;
     }
 
     public void Receber(Instantaneo foto)
@@ -284,6 +285,7 @@ public partial class MainWindow : Window
         VeuTocador.Children.Clear();
         VeuTocador.Children.Add(tocador = new Tocador(video, FecharTocador, Tocar));
         VeuTocador.Visibility = Visibility.Visible;
+        AtualizarVisibilidade();
     }
 
     private void FecharTocador()
@@ -292,6 +294,7 @@ public partial class MainWindow : Window
         tocador = null;
         VeuTocador.Children.Clear();
         VeuTocador.Visibility = Visibility.Collapsed;
+        AtualizarVisibilidade();
         if (!videosNovos) return;
         videosNovos = false;
         atual?.AoMostrar();

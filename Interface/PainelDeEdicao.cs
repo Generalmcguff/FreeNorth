@@ -1,10 +1,8 @@
 using System;
-using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Threading;
-using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
@@ -15,169 +13,133 @@ using SharpGen.Runtime;
 
 namespace FreeNorth.Interface;
 
-// Cortar, tirar o som de programas e compactar, embaixo do vídeo que está tocando. Sempre salva uma cópia.
+// A coluna "Exportar" do editor: a qualidade do vídeo novo e o botão de salvar. Sempre salva uma cópia.
 internal sealed class PainelDeEdicao : Border
 {
+    private static readonly (string Nome, string Detalhe)[] Niveis =
+    {
+        ("Qualidade original", "Sem perder nada"), ("Leve", "Um pouco menor"), ("Média", "Até 1080p"), ("Forte", "Até 720p, o menor"),
+    };
+
     private readonly Video video;
-    private readonly Func<double> posicao;
     private readonly Action<string> abrir;
-    private readonly HashSet<int> mudas = new();
-    private readonly TextBlock trecho = Ui.Suave("", 12.5);
-    private readonly TextBlock tamanho = Ui.Suave("", 12.5);
-    private readonly TextBlock situacao = Ui.Suave("Lendo o vídeo...", 12.5);
-    private readonly WrapPanel sons = new();
-    private readonly StackPanel opcoes = new() { Visibility = Visibility.Collapsed };
-    private readonly StackPanel depois = new() { Orientation = Orientation.Horizontal };
+    private readonly RadioButton[] opcoes = new RadioButton[Niveis.Length];
+    private readonly TextBlock[] pesos = new TextBlock[Niveis.Length];
+    private readonly TextBlock resumo = Ui.Suave("", 12);
+    private readonly TextBlock situacao = Ui.Suave("", 12);
+    private readonly StackPanel depois = new();
     private readonly Button salvar;
-    private readonly Grid andamento = new() { Height = 6, Margin = new Thickness(0, 8, 0, 0), Visibility = Visibility.Collapsed };
+    private readonly Grid andamento = new() { Height = 4, Margin = new Thickness(0, 10, 0, 0), Visibility = Visibility.Collapsed };
     private readonly ScaleTransform feito = new(0, 1);
     private DadosDoVideo? dados;
+    private Cortes? cortes;
     private Compactacao compactar;
     private CancellationTokenSource? cancelar;
-    private bool preparado;
 
-    public double Inicio { get; private set; }
-    public double Fim { get; private set; }
-    public double Total => dados?.Segundos ?? 0;
     public bool Salvando => cancelar is not null;
     public bool Salvou { get; private set; }
-    public event Action? Mudou;
+    public event Action? Mudou;          // começou ou terminou de salvar
+    public event Action? PedirFechar;
 
-    public PainelDeEdicao(Video video, Func<double> posicao, Action<string> abrir)
+    public PainelDeEdicao(Video video, Action<string> abrir)
     {
-        (this.video, this.posicao, this.abrir) = (video, posicao, abrir);
+        (this.video, this.abrir) = (video, abrir);
+        Width = 280;
         CornerRadius = new CornerRadius(12);
-        Padding = new Thickness(18, 12, 18, 12);
-        Margin = new Thickness(0, 12, 0, 0);
-        SetResourceReference(BackgroundProperty, "Caixa");
+        Padding = new Thickness(16, 12, 16, 16);
+        Margin = new Thickness(12, 0, 0, 0);
+        BorderThickness = new Thickness(1);
         Visibility = Visibility.Collapsed;
+        SetResourceReference(BackgroundProperty, "Caixa");
+        SetResourceReference(BorderBrushProperty, "Borda");
 
-        var comecar = Botao("Começar aqui", "Edicao_inicio", () =>
-        {
-            Inicio = Math.Clamp(Math.Floor(posicao()), 0, Math.Max(0, Total - 1));
-            if (Fim < Inicio + 1) Fim = Total;
-            Atualizar();
-        });
-        var terminar = Botao("Terminar aqui", "Edicao_fim", () =>
-        {
-            Fim = Math.Clamp(posicao(), Math.Min(1, Total), Total);
-            if (Inicio > Fim - 1) Inicio = 0;
-            Atualizar();
-        });
-        var inteiro = Botao("Vídeo inteiro", "Edicao_inteiro", () =>
-        {
-            (Inicio, Fim) = (0, Total);
-            Atualizar();
-        });
-        trecho.VerticalAlignment = VerticalAlignment.Center;
-        trecho.Margin = new Thickness(4, 0, 0, 6);
-        var corte = new WrapPanel();
-        foreach (var peca in new UIElement[] { comecar, terminar, inteiro, trecho }) corte.Children.Add(peca);
+        var fechar = new Button { Content = "\uE8BB", FontSize = 10 };
+        fechar.SetResourceReference(StyleProperty, "BotaoBarra");
+        fechar.SetResourceReference(System.Windows.Controls.Control.FontFamilyProperty, "Icones");
+        fechar.Click += (_, _) => PedirFechar?.Invoke();
+        AutomationProperties.SetAutomationId(fechar, "Edicao_fechar");
+        var cabeca = new DockPanel();
+        DockPanel.SetDock(fechar, Dock.Right);
+        cabeca.Children.Add(fechar);
+        var titulo = Ui.Texto("Exportar", 15, negrito: true);
+        titulo.VerticalAlignment = VerticalAlignment.Center;
+        cabeca.Children.Add(titulo);
+        var explica = Ui.Suave("Sai um vídeo novo na mesma pasta. O original não muda.", 12);
+        explica.Margin = new Thickness(0, 2, 0, 10);
 
-        var niveis = Ui.Segmentos(new[] { "Não compactar", "Leve", "Média (até 1080p)", "Forte (até 720p)" }, 0, i =>
+        var lista = new StackPanel();
+        for (var i = 0; i < Niveis.Length; i++)
         {
-            compactar = (Compactacao)i;
-            Atualizar();
-        });
-        tamanho.VerticalAlignment = VerticalAlignment.Center;
-        tamanho.Margin = new Thickness(12, 0, 0, 2);
-        var peso = new WrapPanel();
-        peso.Children.Add(niveis);
-        peso.Children.Add(tamanho);
+            var nivel = (Compactacao)i;
+            pesos[i] = Ui.Suave("", 12);
+            pesos[i].VerticalAlignment = VerticalAlignment.Center;
+            var nomes = Ui.Pilha(Ui.Texto(Niveis[i].Nome, 13), Ui.Suave(Niveis[i].Detalhe, 11));
+            var linha = new DockPanel();
+            DockPanel.SetDock(pesos[i], Dock.Right);
+            linha.Children.Add(pesos[i]);
+            linha.Children.Add(nomes);
+            opcoes[i] = new RadioButton { Content = linha, GroupName = "Edicao_nivel", IsChecked = i == 0, IsEnabled = false };
+            opcoes[i].SetResourceReference(StyleProperty, "OpcaoExportar");
+            opcoes[i].Checked += (_, _) =>
+            {
+                compactar = nivel;
+                Atualizar();
+            };
+            AutomationProperties.SetAutomationId(opcoes[i], "Edicao_nivel_" + i);
+            lista.Children.Add(opcoes[i]);
+        }
 
-        opcoes.Children.Add(Fileira("Cortar", corte));
-        opcoes.Children.Add(Fileira("Som", sons));
-        opcoes.Children.Add(Fileira("Tamanho", peso));
-
+        resumo.Margin = new Thickness(0, 6, 0, 10);
         salvar = Ui.Botao("Salvar cópia", Salvar);
-        AutomationProperties.SetAutomationId(salvar, "Edicao_salvar");
         salvar.IsEnabled = false;
-        situacao.VerticalAlignment = VerticalAlignment.Center;
-        situacao.Margin = new Thickness(12, 0, 12, 0);
-        var rodape = new DockPanel { Margin = new Thickness(0, 6, 0, 0) };
-        DockPanel.SetDock(salvar, Dock.Left);
-        DockPanel.SetDock(depois, Dock.Right);
-        rodape.Children.Add(salvar);
-        rodape.Children.Add(depois);
-        rodape.Children.Add(situacao);
+        salvar.Focusable = false;
+        salvar.HorizontalAlignment = HorizontalAlignment.Stretch;
+        AutomationProperties.SetAutomationId(salvar, "Edicao_salvar");
 
-        var fundo = new Border { CornerRadius = new CornerRadius(3) };
+        var fundo = new Border { CornerRadius = new CornerRadius(2) };
         fundo.SetResourceReference(BackgroundProperty, "Trilho");
-        var cheio = new Border { CornerRadius = new CornerRadius(3), RenderTransform = feito };
+        var cheio = new Border { CornerRadius = new CornerRadius(2), RenderTransform = feito };
         cheio.SetResourceReference(BackgroundProperty, "Destaque");
         andamento.Children.Add(fundo);
         andamento.Children.Add(cheio);
+        situacao.Margin = new Thickness(0, 10, 0, 0);
+        situacao.Visibility = Visibility.Collapsed;
 
-        Child = Ui.Pilha(opcoes, rodape, andamento);
+        Child = new ScrollViewer
+        {
+            VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Focusable = false,
+            Content = Ui.Pilha(cabeca, explica, lista, resumo, salvar, andamento, situacao, depois),
+        };
     }
 
-    public async void Preparar()
+    public void Preparar(DadosDoVideo dados, Cortes cortes)
     {
-        if (preparado) return;
-        preparado = true;
-        try
-        {
-            // o índice de um vídeo longo é grande e o disco pode ser lento
-            dados = await Task.Run(() => Editor.Examinar(video.Caminho));
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException)
-        {
-            Registro.Anotar("Abrir para editar: " + e.Message);
-            situacao.Text = "Este vídeo não dá para editar aqui.";
-            return;
-        }
-        (Inicio, Fim) = (0, dados.Segundos);
-        MontarSons();
-        opcoes.Visibility = Visibility.Visible;
-        situacao.Text = "O original não muda: sai um vídeo novo na mesma pasta.";
+        (this.dados, this.cortes) = (dados, cortes);
+        foreach (var opcao in opcoes) opcao.IsEnabled = true;
         Atualizar();
     }
 
     public void Cancelar() => cancelar?.Cancel();
 
-    // Um botão por programa gravado em separado; senão, um só para o som inteiro.
-    private void MontarSons()
+    private void Dizer(string texto)
     {
-        sons.Children.Clear();
-        if (dados!.Trilhas.Count == 0)
-            sons.Children.Add(Ui.Suave(dados.Separado ? "Nenhum programa em separado." : "Este vídeo não tem som.", 12));
-        foreach (var (indice, nome) in dados.Trilhas)
-        {
-            var fora = mudas.Contains(indice);
-            var botao = Botao((fora ? "\U0001F507 " : "\U0001F50A ") + nome, "Edicao_som_" + indice, () =>
-            {
-                if (!mudas.Remove(indice)) mudas.Add(indice);
-                MontarSons();
-                Atualizar();
-            }, principal: !fora);
-            botao.ToolTip = fora ? "Fora do vídeo novo. Clique para voltar." : "No vídeo novo. Clique para mutar.";
-            sons.Children.Add(botao);
-        }
-        var dica = dados.Separado
-            ? mudas.Count > 0 ? "O som é remontado só com os que ficaram." : ""
-            : dados.Trilhas.Count > 0 ? "Para mutar um programa só, ligue \"Separar o som por programa\" (vale para as próximas gravações)." : "";
-        if (dica.Length == 0) return;
-        var texto = Ui.Suave(dica, 12);
-        texto.VerticalAlignment = VerticalAlignment.Center;
-        texto.Margin = new Thickness(4, 0, 0, 6);
-        sons.Children.Add(texto);
+        situacao.Text = texto;
+        situacao.Visibility = Visibility.Visible;
     }
 
-    private PedidoDeEdicao Pedido() => new(Inicio, Fim, mudas.ToList(), compactar);
+    private PedidoDeEdicao Pedido(Compactacao nivel) => new(cortes!.Trechos(), cortes.Mudas.ToList(), nivel);
 
-    private void Atualizar()
+    public void Atualizar()
     {
-        if (dados is not null)
-        {
-            var inteiro = Inicio <= 0.05 && Fim >= Total - 0.05;
-            var mudou = !inteiro || mudas.Count > 0 || compactar != Compactacao.Nao;
-            trecho.Text = inteiro ? "Vídeo inteiro" : $"De {Tocador.Hora(Inicio)} até {Tocador.Hora(Fim)} ({Tocador.Hora(Fim - Inicio)})";
-            tamanho.Text = mudou
-                ? $"cerca de {Peso(Editor.Estimar(dados, Pedido()))} (o original tem {Peso(dados.Bytes)})"
-                : Peso(dados.Bytes);
-            salvar.IsEnabled = Salvando || mudou;
-        }
-        Mudou?.Invoke();
+        if (dados is null || cortes is null) return;
+        var mudou = cortes.Cortado || cortes.Mudas.Count > 0 || compactar != Compactacao.Nao;
+        salvar.IsEnabled = Salvando || mudou;
+        for (var i = 0; i < pesos.Length; i++) pesos[i].Text = "~ " + Peso(Editor.Estimar(dados, Pedido((Compactacao)i)));
+
+        var sem = dados.Trilhas.Where(t => cortes.Mudas.Contains(t.Indice)).Select(t => t.Nome).ToList();
+        resumo.Text = !mudou ? "Para salvar, faça um corte, mute um programa ou escolha uma qualidade menor."
+            : $"Duração: {Tocador.Hora(cortes.Duracao)} (o original tem {Tocador.Hora(dados.Segundos)})"
+              + (sem.Count > 0 ? "\nSem o som de: " + string.Join(", ", sem) : "");
     }
 
     private async void Salvar()
@@ -187,13 +149,13 @@ internal sealed class PainelDeEdicao : Border
             cancelar.Cancel();
             return;
         }
-        var edicao = Pedido();
+        var edicao = Pedido(compactar);
         var preciso = Editor.Estimar(dados!, edicao) * 13 / 10 + (200L << 20);
         try
         {
             if (new DriveInfo(Path.GetPathRoot(Path.GetFullPath(video.Caminho))!).AvailableFreeSpace < preciso)
             {
-                situacao.Text = $"Falta espaço no disco: preciso de uns {Ui.Memoria(preciso / 1048576.0)} livres.";
+                Dizer($"Falta espaço no disco: preciso de uns {Ui.Memoria(preciso / 1048576.0)} livres.");
                 return;
             }
         }
@@ -201,65 +163,55 @@ internal sealed class PainelDeEdicao : Border
 
         var pedido = cancelar = new CancellationTokenSource();
         salvar.Content = "Cancelar";
-        opcoes.IsEnabled = false;
+        foreach (var opcao in opcoes) opcao.IsEnabled = false;
         depois.Children.Clear();
-        situacao.Text = "Salvando...";
+        Dizer("Salvando...");
         feito.ScaleX = 0;
         andamento.Visibility = Visibility.Visible;
         Atualizar();
+        Mudou?.Invoke();
         try
         {
             var destino = await Editor.Salvar(video.Caminho, edicao, p => Dispatcher.BeginInvoke(() =>
             {
                 feito.ScaleX = p;
-                if (cancelar == pedido) situacao.Text = $"Salvando... {p:P0}";
+                if (cancelar == pedido) Dizer($"Salvando... {p:P0}");
             }), pedido.Token);
             Salvou = true;
             cancelar = null;
-            situacao.Text = $"Salvo: {Path.GetFileNameWithoutExtension(destino)} ({Peso(new FileInfo(destino).Length)})";
-            depois.Children.Add(Botao("Ver o novo", "Edicao_verNovo", () => abrir(destino), principal: false));
-            depois.Children.Add(Botao("Mostrar na pasta", "Edicao_pasta", () => Tocador.Mostrar(destino), principal: false));
+            Dizer($"Salvo: {Path.GetFileNameWithoutExtension(destino)} ({Peso(new FileInfo(destino).Length)})");
+            depois.Children.Add(Botao("Ver o vídeo novo", "Edicao_verNovo", () => abrir(destino)));
+            depois.Children.Add(Botao("Mostrar na pasta", "Edicao_pasta", () => Tocador.Mostrar(destino)));
         }
         catch (OperationCanceledException)
         {
-            situacao.Text = "Cancelado. Nada foi salvo.";
+            Dizer("Cancelado. Nada foi salvo.");
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException or InvalidOperationException or SharpGenException or COMException)
         {
             Registro.Anotar("Editar vídeo: " + e);
-            situacao.Text = "Não deu para salvar: " + e.Message;
+            Dizer("Não deu para salvar: " + e.Message);
         }
         finally
         {
             cancelar = null;
             pedido.Dispose();
             salvar.Content = "Salvar cópia";
-            opcoes.IsEnabled = true;
+            foreach (var opcao in opcoes) opcao.IsEnabled = true;
             andamento.Visibility = Visibility.Collapsed;
             Atualizar();
+            Mudou?.Invoke();
         }
     }
 
-    private static string Peso(long bytes) => bytes < 10 << 20 ? $"{bytes / 1048576.0:0.0} MB" : Ui.Memoria(bytes / 1048576.0);
+    internal static string Peso(long bytes) => bytes < 10 << 20 ? $"{bytes / 1048576.0:0.0} MB" : Ui.Memoria(bytes / 1048576.0);
 
-    private static Button Botao(string texto, string id, Action acao, bool principal = false)
+    private static Button Botao(string texto, string id, Action acao)
     {
-        var botao = Ui.Botao(texto, acao, principal);
-        botao.Margin = new Thickness(0, 0, 8, 6);
+        var botao = Ui.Botao(texto, acao, principal: false);
+        botao.Margin = new Thickness(0, 8, 0, 0);
+        botao.Focusable = false;
         AutomationProperties.SetAutomationId(botao, id);
         return botao;
-    }
-
-    private static FrameworkElement Fileira(string titulo, FrameworkElement conteudo)
-    {
-        var linha = new DockPanel { Margin = new Thickness(0, 0, 0, 6) };
-        var nome = Ui.Texto(titulo, 13, negrito: true);
-        nome.Width = 82;
-        nome.VerticalAlignment = VerticalAlignment.Top;
-        nome.Margin = new Thickness(0, 7, 0, 0);
-        DockPanel.SetDock(nome, Dock.Left);
-        linha.Children.Add(nome);
-        linha.Children.Add(conteudo);
-        return linha;
     }
 }

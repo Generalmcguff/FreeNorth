@@ -24,6 +24,9 @@ internal static class Autoteste
         if (args[0] == "--teste-tela") return TesteTela(args[1]);
         if (args[0] == "--teste-tom") return Gravacao.TesteDeTrilhas.Tom(int.Parse(args[1]), int.Parse(args[2]));
         if (args[0] == "--teste-trilhas") return Gravacao.TesteDeTrilhas.Rodar(args[1]);
+        if (args[0] == "--teste-cortes") return Gravacao.TesteDeCortes.Rodar(args[1]);
+        if (args[0] == "--teste-gerar") return Gravacao.TesteDeTrilhas.Gerar(args[1], int.Parse(args[2]), int.Parse(args[3]));
+        if (args[0] == "--teste-busca") return Interface.TesteDaTela.Busca(args[1], args[2]);
         if (args[0] == "--teste-editor") return Interface.TesteDaTela.Editor(args[1], args[2]);
         if (args[0] == "--teste-janela") return Interface.TesteDaTela.JanelaFalsa(args[1], int.Parse(args[2]));
         if (args[0] == "--teste-focus") return Interface.TesteDaTela.Focus(args[1], int.Parse(args[2]), int.Parse(args[3]), args[4] == "matar");

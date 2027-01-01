@@ -79,6 +79,117 @@ internal static class TesteDaTela
         return 0;
     }
 
+    // Foto só desta janela, inclusive o vídeo (que o desenho do WPF não enxerga).
+    private static void FotoComVideo(Window janela, string png)
+    {
+        var alca = new System.Windows.Interop.WindowInteropHelper(janela).Handle;
+        GetWindowRect(alca, out var r);
+        using var imagem = new System.Drawing.Bitmap(r.Direita - r.Esquerda, r.Baixo - r.Topo);
+        using (var desenho = System.Drawing.Graphics.FromImage(imagem))
+        {
+            var dc = desenho.GetHdc();
+            PrintWindow(alca, dc, 2 /* o que está composto, com o vídeo */);
+            desenho.ReleaseHdc(dc);
+        }
+        imagem.Save(png);
+    }
+
+    [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
+    private struct Borda4 { public int Esquerda, Topo, Direita, Baixo; }
+    [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern bool GetWindowRect(IntPtr janela, out Borda4 area);
+    [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern bool PrintWindow(IntPtr janela, IntPtr dc, uint opcoes);
+
+    // --teste-busca <video> <pasta>: arrasta a agulha num vídeo pesado e mede o que a pessoa sente
+    public static int Busca(string video, string pasta)
+    {
+        var relato = new StringBuilder();
+        var app = Aplicacao();
+        var tocador = new Tocador(Gravacao.Videos.Um(video), () => { }, _ => { });
+        var janela = Janela(tocador, 1064, 680);
+        janela.Loaded += async (_, _) =>
+        {
+            try
+            {
+                var linha = tocador.Linha;
+                for (var i = 0; i < 100 && (tocador.Cortes is null || linha.Total <= 0); i++) await Task.Delay(100);
+                await Task.Delay(2500);
+                var total = linha.Total;
+                var y = linha.MeioDoVideo;
+                var relogio = new System.Diagnostics.Stopwatch();
+                relato.AppendLine($"duracao {total:0.0}s, miniaturas {linha.MiniaturasProntas}");
+                FotoComVideo(janela, Path.Combine(pasta, "video_antes.png"));
+
+                // pulos soltos: quanto demora para a imagem do ponto novo aparecer
+                linha.Apertar(new Point(linha.X(0.2), 5));
+                await Task.Delay(500);
+                var tempos = new List<double>();
+                for (var i = 1; i <= 12; i++)
+                {
+                    relogio.Restart();
+                    linha.Mover(new Point(linha.X((i * 7 % 29) + 0.5), 5));
+                    while (!tocador.PreviaCerta && relogio.ElapsedMilliseconds < 2000) await Task.Delay(1);
+                    tempos.Add(relogio.Elapsed.TotalMilliseconds);
+                    await Task.Delay(60);
+                }
+                tempos.Sort();
+                relato.AppendLine($"arrastando, o quadro certo de um ponto nunca visto aparece em: meio {tempos[6]:0} ms, pior {tempos[^1]:0} ms");
+                linha.Soltar(new Point(linha.X(3.5), 5));
+                await Task.Delay(800);
+
+                // varrer o vídeo inteiro em 1,5 s, sem nada pronto de antes
+                tocador.EsquecerPrevia();
+                linha.Apertar(new Point(linha.X(0.1), 5));
+                await Task.Delay(200);
+                var vistas = new HashSet<object>();
+                object? anterior = null;
+                double ultima = 0, parada = 0;
+                var trocas = 0;
+                relogio.Restart();
+                while (relogio.ElapsedMilliseconds < 1500)
+                {
+                    linha.Mover(new Point(linha.X(total * relogio.Elapsed.TotalSeconds / 1.5), 5));
+                    await Task.Delay(8);
+                    var agora = relogio.Elapsed.TotalMilliseconds;
+                    if (tocador.PreviaCerta && tocador.Previa is { } imagem && !ReferenceEquals(imagem, anterior))
+                    {
+                        trocas++;
+                        vistas.Add(anterior = imagem);
+                        ultima = agora;
+                    }
+                    parada = Math.Max(parada, agora - ultima);
+                }
+                relato.AppendLine($"varrendo o video em 1,5 s (nada pronto antes): {trocas} quadros certos mostrados (sao {(int)total} quadros-chave), maior tempo parada {parada:0} ms");
+
+                if (tocador.Previa is BitmapSource previa)
+                {
+                    var png = new PngBitmapEncoder();
+                    png.Frames.Add(BitmapFrame.Create(previa));
+                    using var arquivo = File.Create(Path.Combine(pasta, "previa.png"));
+                    png.Save(arquivo);
+                }
+                Foto(janela, Path.Combine(pasta, "linha.png"));
+
+                relogio.Restart();
+                linha.Soltar(new Point(linha.X(12.3), 5));
+                while (tocador.Previa is not null && relogio.ElapsedMilliseconds < 3000) await Task.Delay(2);
+                relato.AppendLine($"soltou: o video volta em {relogio.Elapsed.TotalMilliseconds:0} ms, agulha {linha.Em:0.0}s");
+                await Task.Delay(700);
+                if (tocador.Tocando) Clicar(janela, "Tocador_tocar");
+                linha.Apertar(new Point(linha.X(6), 5));
+                await Task.Delay(300);
+                linha.Soltar(new Point(linha.X(12.3), 5));
+                await Task.Delay(1500);
+                FotoComVideo(janela, Path.Combine(pasta, "video_depois.png"));
+                relato.AppendLine($"depois de arrastar parado: previa na frente {tocador.Previa is not null}, agulha {linha.Em:0.0}s, tocando {tocador.Tocando}");
+            }
+            catch (Exception e) { relato.AppendLine("ERRO " + e); }
+            app.Shutdown();
+        };
+        app.Run(janela);
+        File.WriteAllText(Path.Combine(pasta, "busca.txt"), relato.ToString());
+        return 0;
+    }
+
     // --teste-focus <pasta> <pid do jogo falso> <pid da vitima> <inteiro|matar>
     public static int Focus(string pasta, int pidJogo, int pidVitima, bool matar)
     {
@@ -232,33 +343,114 @@ internal static class TesteDaTela
         return 0;
     }
 
-    // --teste-editor <video.mp4> <pasta>
+    // --teste-editor <video> <pasta>: usa o editor como uma pessoa (arrasta, corta, apaga, muta e salva)
     public static int Editor(string caminho, string pasta)
     {
         var relato = new StringBuilder();
         var app = Aplicacao();
-        var tocador = new Tocador(Gravacao.Videos.Um(caminho), () => { }, _ => { });
-        var janela = Janela(tocador, 1180, 720);
+        var fechou = false;
+        var tocador = new Tocador(Gravacao.Videos.Um(caminho), () => fechou = true, _ => { });
+        var janela = Janela(tocador, 1064, 680);      // o menor tamanho da janela do programa
         janela.Loaded += async (_, _) =>
         {
             try
             {
+                var linha = tocador.Linha;
+                for (var i = 0; i < 100 && (tocador.Cortes is null || linha.Total <= 0); i++) await Task.Delay(100);
+                for (var i = 0; i < 60 && !linha.OndasProntas; i++) await Task.Delay(100);
                 await Task.Delay(1500);
-                relato.AppendLine("editar: " + Clicar(janela, "Tocador_editar"));
-                await Task.Delay(1500);
+                relato.AppendLine($"ondas do som prontas: {linha.OndasProntas}");
+                var cortes = tocador.Cortes!;
+                string Ficam() => string.Join(" ", cortes.Trechos().Select(t => $"{t.Inicio:0.0}-{t.Fim:0.0}"));
+                relato.AppendLine($"duracao {linha.Total:0.00}s, miniaturas {linha.MiniaturasProntas}, faixas {string.Join(", ", Tudo<Button>(janela).Select(System.Windows.Automation.AutomationProperties.GetAutomationId).Where(id => id.StartsWith("Edicao_som_")))}");
                 Foto(janela, Path.Combine(pasta, "editor1.png"));
-                relato.AppendLine("inicio: " + Clicar(janela, "Edicao_inicio"));
-                await Task.Delay(2500);
-                relato.AppendLine("fim: " + Clicar(janela, "Edicao_fim"));
-                relato.AppendLine("mutar: " + Clicar(janela, "Edicao_som_1"));
-                Tudo<RadioButton>(janela).First(r => "Forte (até 720p)".Equals(r.Content)).IsChecked = true;
-                await Task.Delay(300);
+
+                // arrastar pela linha do tempo, na faixa do vídeo
+                var y = linha.MeioDoVideo;
+                linha.Apertar(new Point(linha.X(linha.Total * 0.2), y));
+                for (var p = 0.2; p <= 0.7; p += 0.02)
+                {
+                    linha.Mover(new Point(linha.X(linha.Total * p), y));
+                    await Task.Delay(10);
+                }
+                relato.AppendLine($"arrastando: agulha em {linha.Em:0.00}s (esperado perto de {linha.Total * 0.7:0.00})");
+                linha.Soltar(new Point(linha.X(linha.Total * 0.7), y));
+                await Task.Delay(600);
+                relato.AppendLine($"soltou: agulha {linha.Em:0.00}s, menu aberto {tocador.Menu}");
+
+                // um clique sem arrastar abre as opções
+                linha.Apertar(new Point(linha.X(3), y));
+                linha.Soltar(new Point(linha.X(3), y));
+                await Task.Delay(400);
+                relato.AppendLine($"clique: agulha {linha.Em:0.00}s, menu aberto {tocador.Menu}, tocando {tocador.Tocando}");
+                if (tocador.MenuAberto is FrameworkElement aberto)
+                {
+                    var foto = new RenderTargetBitmap((int)aberto.ActualWidth + 20, (int)aberto.ActualHeight + 20, 96, 96, PixelFormats.Pbgra32);
+                    foto.Render(aberto);
+                    var png = new PngBitmapEncoder();
+                    png.Frames.Add(BitmapFrame.Create(foto));
+                    using var arquivo = File.Create(Path.Combine(pasta, "menu.png"));
+                    png.Save(arquivo);
+                }
+                tocador.FecharMenu();
+                await Task.Delay(500);
+                relato.AppendLine($"fechou o menu sem escolher: tocando {tocador.Tocando}");
+                Clicar(janela, "Tocador_tocar");
+
+                tocador.IrPara(2); relato.AppendLine("cortar: " + Clicar(janela, "Edicao_cortar"));
+                tocador.IrPara(4); Clicar(janela, "Edicao_cortar");
+                tocador.IrPara(3); relato.AppendLine($"apagar: {Clicar(janela, "Edicao_apagar")} -> {Ficam()}");
+                relato.AppendLine($"desfazer: {Clicar(janela, "Edicao_desfazer")} -> {Ficam()}");
+                relato.AppendLine($"refazer: {Clicar(janela, "Edicao_refazer")} -> {Ficam()}");
+
+                // puxar a ponta do fim para dentro
+                var fim = linha.X(linha.Total) - 4;
+                linha.Apertar(new Point(fim, y));
+                linha.Mover(new Point(linha.X(7), y));
+                linha.Soltar(new Point(linha.X(7), y));
+                relato.AppendLine($"puxar o fim para 7s -> {Ficam()}");
+                relato.AppendLine("mutar: " + Clicar(janela, "Edicao_som_1") + $" -> mudas {cortes.Mudas.Count}");
+
+                // tocando, o que foi apagado é pulado
+                tocador.IrPara(1.5);
+                await Task.Delay(600);
+                relato.AppendLine($"parado em {linha.Em:0.00}s, tocando {tocador.Tocando}");
+                Clicar(janela, "Tocador_tocar");
+                var caminhada = new List<string>();
+                for (var i = 0; i < 12; i++)
+                {
+                    await Task.Delay(150);
+                    caminhada.Add($"{linha.Em:0.0}");
+                }
+                relato.AppendLine($"tocando desde 1,5 (pula de 2 para 4): {string.Join(" ", caminhada)}");
+                Clicar(janela, "Tocador_tocar");
+
+                linha.Aproximar(0.5, 4);
+                await Task.Delay(1500);
+                Foto(janela, Path.Combine(pasta, "editor_zoom.png"));
+                linha.Aproximar(10, 4);
+
+                relato.AppendLine("abrir exportar: " + Clicar(janela, "Tocador_exportar"));
+                await Task.Delay(500);
+                Tudo<RadioButton>(janela).First(r => System.Windows.Automation.AutomationProperties.GetAutomationId(r) == "Edicao_nivel_3").IsChecked = true;
+                await Task.Delay(1000);
                 Foto(janela, Path.Combine(pasta, "editor2.png"));
+                FotoComVideo(janela, Path.Combine(pasta, "video2.png"));
                 relato.AppendLine("salvar: " + Clicar(janela, "Edicao_salvar"));
-                for (var i = 0; i < 100 && !tocador.Salvou; i++) await Task.Delay(100);
+                for (var i = 0; i < 200 && !tocador.Salvou; i++) await Task.Delay(100);
                 await Task.Delay(500);
                 Foto(janela, Path.Combine(pasta, "editor3.png"));
                 relato.AppendLine("salvou: " + tocador.Salvou);
+
+                // na menor janela que o programa aceita, nada pode ficar cortado
+                (janela.Width, janela.Height) = (980, 600);
+                await Task.Delay(1500);
+                Foto(janela, Path.Combine(pasta, "editor_menor.png"));
+                Clicar(janela, "Edicao_fechar");
+                await Task.Delay(1500);
+                Foto(janela, Path.Combine(pasta, "editor_menor2.png"));
+                FotoComVideo(janela, Path.Combine(pasta, "com_video.png"));
+                relato.AppendLine($"fechar: {Clicar(janela, "Tocador_fechar")} -> {fechou}");
             }
             catch (Exception e) { relato.AppendLine("ERRO " + e); }
             app.Shutdown();

@@ -172,6 +172,94 @@
     <Setter Property="Foreground" Value="{DynamicResource Texto}" />
   </Style>
 
+  <!-- Editor de vídeo: botões sem moldura, como numa barra de ferramentas -->
+  <Style x:Key="BotaoBarra" TargetType="Button">
+    <Setter Property="Foreground" Value="{DynamicResource Texto}" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="FontSize" Value="12.5" />
+    <Setter Property="Height" Value="32" />
+    <Setter Property="MinWidth" Value="32" />
+    <Setter Property="Padding" Value="9,0" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="Focusable" Value="False" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="Button">
+          <Grid x:Name="Raiz">
+            <Border CornerRadius="8" Background="{TemplateBinding Background}" />
+            <Border x:Name="Passando" CornerRadius="8" Background="{DynamicResource Realce}" Opacity="0" />
+            <ContentPresenter Margin="{TemplateBinding Padding}" VerticalAlignment="Center"
+                              HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" />
+          </Grid>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+              <Setter TargetName="Passando" Property="Opacity" Value="1" />
+            </Trigger>
+            <Trigger Property="IsPressed" Value="True">
+              <Setter TargetName="Raiz" Property="Opacity" Value="0.7" />
+            </Trigger>
+            <Trigger Property="IsEnabled" Value="False">
+              <Setter TargetName="Raiz" Property="Opacity" Value="0.35" />
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
+  <!-- O botão redondo de tocar -->
+  <Style x:Key="BotaoTocar" TargetType="Button">
+    <Setter Property="Width" Value="40" />
+    <Setter Property="Height" Value="40" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="Focusable" Value="False" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="Button">
+          <Grid x:Name="Raiz">
+            <Ellipse Fill="{DynamicResource Texto}" />
+            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" TextElement.Foreground="#0B1020" />
+          </Grid>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+              <Setter TargetName="Raiz" Property="Opacity" Value="0.85" />
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
+  <!-- Uma opção de qualidade na hora de exportar -->
+  <Style x:Key="OpcaoExportar" TargetType="RadioButton">
+    <Setter Property="Foreground" Value="{DynamicResource Texto}" />
+    <Setter Property="Margin" Value="0,0,0,6" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="Focusable" Value="False" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="RadioButton">
+          <Border x:Name="Raiz" CornerRadius="10" Padding="12,6" Background="Transparent"
+                  BorderThickness="1" BorderBrush="{DynamicResource Borda}">
+            <ContentPresenter />
+          </Border>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+              <Setter TargetName="Raiz" Property="Background" Value="{DynamicResource Realce}" />
+            </Trigger>
+            <Trigger Property="IsChecked" Value="True">
+              <Setter TargetName="Raiz" Property="Background" Value="{DynamicResource DestaqueSuave}" />
+              <Setter TargetName="Raiz" Property="BorderBrush" Value="{DynamicResource Destaque}" />
+            </Trigger>
+            <Trigger Property="IsEnabled" Value="False">
+              <Setter TargetName="Raiz" Property="Opacity" Value="0.45" />
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
   <!-- Painel de "vidro": preenchimento translúcido, borda com reflexo e brilho no alto -->
   <Style x:Key="Cartao" TargetType="ContentControl">
     <Setter Property="Padding" Value="22,18" />

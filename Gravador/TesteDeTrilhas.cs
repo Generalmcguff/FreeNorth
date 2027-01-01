@@ -39,6 +39,61 @@ internal static class TesteDeTrilhas
         return 0;
     }
 
+    // --teste-gerar <saida.mp4> <segundos> <mbps>: video 1080p144 pesado e sem som, desenhado aqui, para medir o player
+    public static int Gerar(string caminho, int segundos, int mbps)
+    {
+        var linha = new Thread(() =>
+        {
+            MediaFactory.MFStartup(false).CheckError();
+            const int largura = 1920, altura = 1080, fps = 144;
+            using var captura = new Captura("", largura, altura, fps);
+            var prontos = new byte[24][];
+            for (var q = 0; q < prontos.Length; q++)
+            {
+                prontos[q] = new byte[largura * altura * 4];
+                var pixels = MemoryMarshal.Cast<byte, uint>(prontos[q].AsSpan());
+                for (var y = 0; y < altura; y++)
+                    for (var x = 0; x < largura; x++)
+                        pixels[y * largura + x] = ((uint)((x / 6 + q * 3) * 7919 ^ (y / 6) * 104729 ^ q * 31) * 2654435761u >> 9) & 0x7F7F7F;
+            }
+            var quadro = new byte[largura * altura * 4];
+            var formato = new FormatoDoVideo { Largura = largura, Altura = altura, Fps = fps };
+            var trava = new object();
+            using var escritor = new EscritorMp4(caminho, formato, false);
+            using var video = new CodificadorDeVideo(captura.Aparelho, largura, altura, fps, mbps * 1_000_000, p =>
+            {
+                lock (trava) escritor.Escrever(true, p.Tempo, p.Chave, p.Dados);
+            });
+            var texturas = new ID3D11Texture2D[12];
+            for (var i = 0; i < texturas.Length; i++) texturas[i] = captura.CriarDestino();
+            var periodo = Relogio.Segundo / fps;
+            var total = fps * segundos;
+            for (var n = 0; n < total; n++)
+            {
+                prontos[n % prontos.Length].CopyTo(quadro, 0);
+                var pintura = MemoryMarshal.Cast<byte, uint>(quadro.AsSpan());
+                var barra = (int)((long)n * (largura - 40) / total);      // barra branca = em que ponto do video esta
+                for (var y = 0; y < altura; y++) pintura.Slice(y * largura + barra, 40).Fill(0xFFFFFFu);
+                for (var y = 0; y < 300; y++) pintura.Slice(y * largura, 600).Fill(0x00FF00u);       // verde em cima, à esquerda
+                while (video.Enviados - video.Produzidos >= texturas.Length - 2) Thread.Sleep(1);
+                while (!video.Esperar(50)) { }
+                captura.CarregarTeste(quadro);
+                captura.Converter(texturas[n % texturas.Length], new Vortice.RawRect(0, 0, captura.LarguraMonitor, captura.AlturaMonitor));
+                video.Enviar(texturas[n % texturas.Length], n * periodo, periodo);
+            }
+            while (video.Produzidos < video.Enviados) Thread.Sleep(5);
+            lock (trava)
+            {
+                (formato.Sps, formato.Pps) = (video.Sps!, video.Pps!);
+                escritor.Fechar();
+            }
+        });
+        linha.SetApartmentState(ApartmentState.MTA);
+        linha.Start();
+        linha.Join();
+        return 0;
+    }
+
     public static int Rodar(string pasta)
     {
         var texto = new StringBuilder();
@@ -86,7 +141,8 @@ internal static class TesteDeTrilhas
         var dados = Editor.Examinar(original);
         texto.AppendLine("trilhas para mutar: " + string.Join(", ", dados.Trilhas.Select(t => $"{t.Indice}={t.Nome}")));
         var nenhuma = Array.Empty<int>();
-        void Editar(string nome, PedidoDeEdicao edicao)
+        static Trecho[] Ficam(params double[] de) => Enumerable.Range(0, de.Length / 2).Select(i => new Trecho(de[i * 2], de[i * 2 + 1])).ToArray();
+        void Editar(string nome, PedidoDeEdicao edicao, params int[] olhar)     // olhar: quadros da cópia a conferir
         {
             var relogio = Stopwatch.StartNew();
             var avisos = 0;
@@ -94,13 +150,28 @@ internal static class TesteDeTrilhas
             texto.AppendLine($"-- {nome}: {Path.GetFileName(saida)} em {relogio.Elapsed.TotalSeconds:0.0}s, {avisos} avisos de progresso, estimado {Editor.Estimar(dados, edicao)} bytes");
             Descrever(nome, saida, texto);
             Quadro(saida, Path.Combine(pasta, nome + ".png"), texto);
+            if (olhar.Length == 0) return;
+            // a barra do desenho anda 7 pontos por quadro: a posição dela diz de que quadro do original ele veio
+            var partes = edicao.Trechos.SelectMany(t => Enumerable.Range((int)Math.Round(t.Inicio * 30), (int)Math.Round(t.Duracao * 30))).ToList();
+            var barras = Barras(saida, olhar);
+            for (var i = 0; i < olhar.Length; i++)
+            {
+                var veio = (barras[i] + 3.5) / 7;
+                var esperado = partes[Math.Min(olhar[i], partes.Count - 1)];
+                texto.AppendLine($"   quadro {olhar[i]} da copia = quadro {veio:0} do original (esperado {esperado}) {(Math.Abs(veio - esperado) <= 1.5 ? "ok" : "ERRADO")}");
+            }
         }
         Quadro(original, Path.Combine(pasta, "original.png"), texto);
         Descrever("clipe", Path.Combine(pasta, "clipe.mp4"), texto);
-        Editar("cortar 2 a 6s", new PedidoDeEdicao(2, 6, nenhuma, Compactacao.Nao));
-        Editar("mutar o primeiro programa", new PedidoDeEdicao(0, dados.Segundos, new[] { dados.Trilhas[0].Indice }, Compactacao.Nao));
-        Editar("compactar forte", new PedidoDeEdicao(0, dados.Segundos, nenhuma, Compactacao.Forte));
-        Editar("tudo junto", new PedidoDeEdicao(3, 7, new[] { dados.Trilhas[^1].Indice }, Compactacao.Media));
+        texto.AppendLine("cortes possiveis: " + string.Join(" ", dados.Chaves.Select(c => c.ToString("0.00", CultureInfo.InvariantCulture))));
+        var inteiro = Ficam(0, dados.Segundos);
+        Editar("cortar 2 a 6s", new PedidoDeEdicao(Ficam(2, 6), nenhuma, Compactacao.Nao), 0, 60);
+        Editar("apagar o meio", new PedidoDeEdicao(Ficam(0, 2, 4, 6), nenhuma, Compactacao.Nao), 30, 60, 75, 110);
+        Editar("tres pedacos sem um programa", new PedidoDeEdicao(Ficam(1, 2, 4, 5, 6, 8), new[] { dados.Trilhas[0].Indice }, Compactacao.Nao), 15, 45, 100);
+        Editar("apagar o meio compactando", new PedidoDeEdicao(Ficam(0, 2, 4, 6), nenhuma, Compactacao.Forte), 30, 75, 110);
+        Editar("mutar o primeiro programa", new PedidoDeEdicao(inteiro, new[] { dados.Trilhas[0].Indice }, Compactacao.Nao));
+        Editar("compactar forte", new PedidoDeEdicao(inteiro, nenhuma, Compactacao.Forte));
+        Editar("tudo junto", new PedidoDeEdicao(Ficam(3, 7), new[] { dados.Trilhas[^1].Indice }, Compactacao.Media));
         texto.AppendLine("original intacto: " + (impressao == Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(original)))));
 
         // cancelar no meio não pode deixar arquivo para trás
@@ -108,7 +179,7 @@ internal static class TesteDeTrilhas
         using var cancela = new CancellationTokenSource();
         try
         {
-            Editor.Salvar(original, new PedidoDeEdicao(0, dados.Segundos, nenhuma, Compactacao.Forte), _ => cancela.Cancel(), cancela.Token).GetAwaiter().GetResult();
+            Editor.Salvar(original, new PedidoDeEdicao(inteiro, nenhuma, Compactacao.Forte), _ => cancela.Cancel(), cancela.Token).GetAwaiter().GetResult();
             texto.AppendLine("cancelar: NAO cancelou");
         }
         catch (OperationCanceledException) { texto.AppendLine($"cancelar: ok, sobrou {Directory.GetFiles(pasta).Length - antes} arquivo"); }
@@ -220,6 +291,41 @@ internal static class TesteDeTrilhas
             im += amostras[desde + i] * Math.Sin(angulo);
         }
         return 2 * Math.Sqrt(re * re + im * im) / quantas;
+    }
+
+    // Onde está a barra vermelha (o centro dela) em cada quadro pedido.
+    private static int[] Barras(string caminho, int[] quais)
+    {
+        using var atributos = MediaFactory.MFCreateAttributes(1);
+        atributos.Set(SourceReaderAttributeKeys.EnableVideoProcessing, 1u);
+        using var leitor = MediaFactory.MFCreateSourceReaderFromURL(caminho, atributos);
+        using (var tipo = MediaFactory.MFCreateMediaType())
+        {
+            tipo.Set(MediaTypeAttributeKeys.MajorType, MediaTypeGuids.Video);
+            tipo.Set(MediaTypeAttributeKeys.Subtype, VideoFormatGuids.Rgb32);
+            leitor.SetCurrentMediaType(SourceReaderIndex.FirstVideoStream, tipo);
+        }
+        using var atual = leitor.GetCurrentMediaType(SourceReaderIndex.FirstVideoStream);
+        var tamanho = atual.GetUInt64(MediaTypeAttributeKeys.FrameSize);
+        var (largura, altura) = ((int)(tamanho >> 32), (int)tamanho);
+        var barras = Enumerable.Repeat(-1, quais.Length).ToArray();
+        var quadros = 0;
+        while (quadros <= quais.Max())
+        {
+            using var amostra = leitor.ReadSample(SourceReaderIndex.FirstVideoStream, SourceReaderControlFlag.None, out _, out var avisos, out _);
+            if ((avisos & SourceReaderFlag.EndOfStream) != 0) break;
+            if (amostra is null) continue;
+            var qual = Array.IndexOf(quais, quadros++);
+            if (qual < 0) continue;
+            using var junto = amostra.ConvertToContiguousBuffer();
+            junto.Lock(out var ponteiro, out _, out _);
+            var linha = new byte[largura * 4];
+            Marshal.Copy(ponteiro + altura / 2 * largura * 4, linha, 0, linha.Length);
+            junto.Unlock();
+            var vermelhos = Enumerable.Range(0, largura).Where(x => linha[x * 4 + 2] > 170 && linha[x * 4 + 1] < 130).ToList();
+            if (vermelhos.Count > 0) barras[qual] = (int)(vermelhos.Average() * 1920 / largura);     // o desenho original tem 1920
+        }
+        return barras;
     }
 
     // Decodifica o quadro de 1 s pelo leitor do Windows e salva, para olhar.
