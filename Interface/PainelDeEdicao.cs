@@ -36,6 +36,9 @@ internal sealed class PainelDeEdicao : Border
     private DadosDoVideo? dados;
     private Cortes? cortes;
     private Compactacao compactar;
+    private Desfoque desfoque;
+    private readonly System.Windows.Controls.Primitives.UniformGrid forcas = new() { Rows = 1 };
+    private readonly TextBlock sobreDesfoque = Ui.Suave("", 11);
     private CancellationTokenSource? cancelar;
 
     public bool Salvando => cancelar is not null;
@@ -92,6 +95,33 @@ internal sealed class PainelDeEdicao : Border
             lista.Children.Add(opcoes[i]);
         }
 
+        var nomesDasForcas = new[] { "Não", "Leve", "Médio", "Forte" };       // na ordem de Desfoque
+        for (var i = 0; i < nomesDasForcas.Length; i++)
+        {
+            var forca = (Desfoque)i;
+            var botao = new RadioButton
+            {
+                Content = nomesDasForcas[i], GroupName = "Edicao_blur", IsChecked = i == 0, IsEnabled = false, Focusable = false,
+            };
+            botao.SetResourceReference(StyleProperty, "Segmento");
+            botao.Margin = new Thickness(0, 0, i < 3 ? 4 : 0, 4);
+            botao.Padding = new Thickness(2, 6, 2, 6);
+            botao.HorizontalContentAlignment = HorizontalAlignment.Center;
+            botao.Checked += (_, _) =>
+            {
+                desfoque = forca;
+                Atualizar();
+            };
+            AutomationProperties.SetAutomationId(botao, "Edicao_blur_" + i);
+            forcas.Children.Add(botao);
+        }
+        var tituloDesfoque = Ui.Texto("Motion blur", 13);
+        tituloDesfoque.Margin = new Thickness(0, 10, 0, 6);
+        sobreDesfoque.Margin = new Thickness(0, 0, 0, 2);
+        lista.Children.Add(tituloDesfoque);
+        lista.Children.Add(forcas);
+        lista.Children.Add(sobreDesfoque);
+
         resumo.Margin = new Thickness(0, 6, 0, 10);
         salvar = Ui.Botao("Salvar cópia", Salvar);
         salvar.IsEnabled = false;
@@ -118,8 +148,15 @@ internal sealed class PainelDeEdicao : Border
     public void Preparar(DadosDoVideo dados, Cortes cortes)
     {
         (this.dados, this.cortes) = (dados, cortes);
-        foreach (var opcao in opcoes) opcao.IsEnabled = true;
+        Liberar(true);
         Atualizar();
+    }
+
+    private void Liberar(bool sim)
+    {
+        foreach (var opcao in opcoes) opcao.IsEnabled = sim;
+        forcas.IsEnabled = sim;
+        foreach (RadioButton botao in forcas.Children) botao.IsEnabled = sim;
     }
 
     public void Cancelar() => cancelar?.Cancel();
@@ -130,12 +167,16 @@ internal sealed class PainelDeEdicao : Border
         situacao.Visibility = Visibility.Visible;
     }
 
-    private PedidoDeEdicao Pedido(Compactacao nivel) => new(cortes!.Trechos(), cortes.Mudas.ToList(), nivel);
+    private PedidoDeEdicao Pedido(Compactacao nivel) => new(cortes!.Trechos(), cortes.Mudas.ToList(), nivel, desfoque);
 
     public void Atualizar()
     {
         if (dados is null || cortes is null) return;
-        var mudou = cortes.Cortado || cortes.Mudas.Count > 0 || compactar != Compactacao.Nao;
+        var mudou = cortes.Cortado || cortes.Mudas.Count > 0 || compactar != Compactacao.Nao || desfoque != Desfoque.Nenhum;
+        sobreDesfoque.Text = desfoque == Desfoque.Nenhum
+            ? "Deixa os movimentos mais fluidos. Feito pela placa de vídeo."
+            : dados.Fps > 72 ? $"Junta os quadros de {dados.Fps} fps e sai em {Borrao.FpsDeSaida(dados.Fps)} fps."
+            : $"Deixa um rastro nos movimentos. Fica melhor gravando a 120 ou 144 fps (este é de {dados.Fps}).";
         var discord = Editor.Planejar(dados, Pedido(Compactacao.Discord));
         var longo = compactar == Compactacao.Discord && discord is null;
         salvar.IsEnabled = Salvando || mudou && !longo;
@@ -150,7 +191,7 @@ internal sealed class PainelDeEdicao : Border
 
         var sem = dados.Trilhas.Where(t => cortes.Mudas.Contains(t.Indice)).Select(t => t.Nome).ToList();
         resumo.Text = longo ? $"Para o Discord o vídeo precisa ter até 8 minutos (agora tem {Tocador.Hora(cortes.Duracao)}): corte um pedaço."
-            : !mudou ? "Para salvar, faça um corte, mute um programa ou escolha uma qualidade menor."
+            : !mudou ? "Para salvar, faça um corte, mute um programa, ligue o motion blur ou escolha uma qualidade menor."
             : $"Duração: {Tocador.Hora(cortes.Duracao)} (o original tem {Tocador.Hora(dados.Segundos)})"
               + (sem.Count > 0 ? "\nSem o som de: " + string.Join(", ", sem) : "");
     }
@@ -176,7 +217,7 @@ internal sealed class PainelDeEdicao : Border
 
         var pedido = cancelar = new CancellationTokenSource();
         salvar.Content = "Cancelar";
-        foreach (var opcao in opcoes) opcao.IsEnabled = false;
+        Liberar(false);
         depois.Children.Clear();
         Dizer("Salvando...");
         feito.ScaleX = 0;
@@ -210,7 +251,7 @@ internal sealed class PainelDeEdicao : Border
             cancelar = null;
             pedido.Dispose();
             salvar.Content = "Salvar cópia";
-            foreach (var opcao in opcoes) opcao.IsEnabled = true;
+            Liberar(true);
             andamento.Visibility = Visibility.Collapsed;
             Atualizar();
             Mudou?.Invoke();

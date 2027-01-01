@@ -11,7 +11,9 @@ using System.Threading.Tasks;
 
 namespace FreeNorth.Nucleo;
 
-public sealed record ResultadoDeInternet(double Ping, double Oscilacao, double Perda, double Download, double Upload);
+// PingDescendo e PingSubindo: o ping enquanto a internet está ocupada (NaN = não deu para medir).
+public sealed record ResultadoDeInternet(double Ping, double Oscilacao, double Perda, double Download, double Upload,
+    double PingDescendo = double.NaN, double PingSubindo = double.NaN);
 
 public sealed record Andamento(string Etapa, double Fracao, double? Ping = null, double? Download = null, double? Upload = null);
 
@@ -32,26 +34,61 @@ public static class TesteDeInternet
 
         avanco.Report(new Andamento("Medindo o download…", 0.12, Ping: ping));
         var pedaco = Math.Min(10_000_000, tetoDownload);
-        var download = await Medir(4, 6, tetoDownload, async (contar, parar) =>
+        var (download, pingDescendo) = await ComPing(() => Medir(4, 6, tetoDownload, async (contar, parar) =>
         {
             using var resposta = await http.GetAsync($"{Servidor}__down?bytes={pedaco}", HttpCompletionOption.ResponseHeadersRead, parar);
             Conferir(resposta);
             await using var corpo = await resposta.Content.ReadAsStreamAsync(parar);
             var balde = new byte[64 * 1024];
             for (int lidos; (lidos = await corpo.ReadAsync(balde, parar)) > 0;) contar(lidos);
-        }, (fracao, mbps) => avanco.Report(new Andamento("Medindo o download…", 0.12 + 0.48 * fracao, Download: mbps)), cancelar);
+        }, (fracao, mbps) => avanco.Report(new Andamento("Medindo o download…", 0.12 + 0.48 * fracao, Download: mbps)), cancelar), cancelar);
 
         avanco.Report(new Andamento("Medindo o upload…", 0.6, Download: download));
         var lote = new byte[(int)Math.Min(2_000_000, tetoUpload)];
         Random.Shared.NextBytes(lote);
-        var upload = await Medir(3, 5, tetoUpload, async (contar, parar) =>
+        var (upload, pingSubindo) = await ComPing(() => Medir(3, 5, tetoUpload, async (contar, parar) =>
         {
             using var envio = new Contado(lote, contar);
             using var resposta = await http.PostAsync($"{Servidor}__up", envio, parar);
             Conferir(resposta);
-        }, (fracao, mbps) => avanco.Report(new Andamento("Medindo o upload…", 0.6 + 0.4 * fracao, Upload: mbps)), cancelar);
+        }, (fracao, mbps) => avanco.Report(new Andamento("Medindo o upload…", 0.6 + 0.4 * fracao, Upload: mbps)), cancelar), cancelar);
 
-        return new ResultadoDeInternet(ping, oscilacao, perda, download, upload);
+        return new ResultadoDeInternet(ping, oscilacao, perda, download, upload, pingDescendo, pingSubindo);
+    }
+
+    // mede o ping junto com a transferência: é o que o jogo sente quando alguém baixa algo na casa
+    private static async Task<(double Mbps, double Ping)> ComPing(Func<Task<double>> medir, CancellationToken cancelar)
+    {
+        using var parar = CancellationTokenSource.CreateLinkedTokenSource(cancelar);
+        var pings = Task.Run(async () =>
+        {
+            var tempos = new List<double>();
+            try
+            {
+                using var ping = new Ping();
+                await Task.Delay(1000, parar.Token);
+                while (!parar.IsCancellationRequested)
+                {
+                    try
+                    {
+                        var r = await ping.SendPingAsync("1.1.1.1", 1500);
+                        if (r.Status == IPStatus.Success) tempos.Add(r.RoundtripTime);
+                    }
+                    catch (PingException) { }
+                    await Task.Delay(200, parar.Token);
+                }
+            }
+            catch (OperationCanceledException) { }
+            tempos.Sort();
+            return tempos.Count >= 3 ? tempos[tempos.Count / 2] : double.NaN;
+        });
+        try
+        {
+            var velocidade = await medir();
+            parar.Cancel();
+            return (velocidade, await pings);
+        }
+        finally { parar.Cancel(); }
     }
 
     private static void Conferir(HttpResponseMessage resposta)

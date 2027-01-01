@@ -110,6 +110,9 @@ internal sealed class Captura : IDisposable
                 _ => VideoProcessorRotation.Rotation270,
             });
 
+#if AUTOTESTE
+        if (TelaDeTeste is not null) return;
+#endif
         Duplicar();
     }
 
@@ -163,6 +166,14 @@ internal sealed class Captura : IDisposable
     // Traz a imagem mais nova e a segura até Soltar(). Devolve true se há algo novo para o vídeo.
     public bool Pegar(bool mostrarCursor)
     {
+#if AUTOTESTE
+        if (TelaDeTeste is { } inventada)
+        {
+            if (TemImagem) return false;                  // tela parada: só a primeira imagem é nova
+            CarregarTeste(inventada(larguraImagem, alturaImagem));
+            return true;
+        }
+#endif
         if (duplicacao is null && !Duplicar()) return false;
 
         var nova = false;
@@ -261,6 +272,9 @@ internal sealed class Captura : IDisposable
         return visivel ? (info.Cursor, info.X - Esquerda, info.Y - Topo) : default;
     }
 #if AUTOTESTE
+    // Com isto o gravador inteiro roda sem olhar para a tela de ninguém (recebe largura e altura).
+    internal static Func<int, int, byte[]>? TelaDeTeste;
+
     // O teste de qualidade põe uma imagem desenhada no lugar da captura.
     public void CarregarTeste(byte[] bgra)
     {
@@ -288,6 +302,15 @@ internal sealed class Captura : IDisposable
         return dados;
     }
 #endif
+    // ---- keypad: desenhado por cima de uma cópia do quadro limpo ----
+
+    public void Enviar(byte[] bgra, ID3D11Texture2D textura, int passo) => contexto.UpdateSubresource(bgra, textura, 0, (uint)passo);
+
+    public void CopiarQuadro(ID3D11Texture2D origem, ID3D11Texture2D destino) => contexto.CopyResource(destino, origem);
+
+    public void Carimbar(ID3D11Texture2D destino, ID3D11ShaderResourceView imagem, int x, int y, int largura, int altura) =>
+        ponteiro.Carimbar(destino, imagem, x, y, largura, altura, new RawRect(0, 0, LarguraSaida, AlturaSaida));
+
     // Quadro vazio no formato do codificador.
     public ID3D11Texture2D CriarDestino()
     {

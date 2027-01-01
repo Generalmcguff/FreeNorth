@@ -17,7 +17,7 @@ using FreeNorth.Nucleo;
 
 namespace FreeNorth.Paginas;
 
-public sealed class PaginaRede : Pagina
+public sealed partial class PaginaRede : Pagina
 {
     // roteador
     private readonly DesenhoRoteador desenho = new() { Height = 300 };
@@ -114,6 +114,7 @@ public sealed class PaginaRede : Pagina
         situacao.Margin = new Thickness(0, 10, 0, 0);
         situacao.HorizontalAlignment = HorizontalAlignment.Center;
         Conteudo.Children.Add(Ui.Cartao(Ui.Pilha(cabecaTeste, numeros, andamento, situacao)));
+        Conteudo.Children.Add(CartaoDeOtimizacao());
 
         relogio.Tick += async (_, _) => await Amostrar();
         Loaded += (_, _) => relogio.Start();
@@ -121,7 +122,65 @@ public sealed class PaginaRede : Pagina
         Redesenhar();
     }
 
-    public override void AoMostrar() => _ = Analisar();
+    public override void AoMostrar() => _ = Abrir();
+
+    // Roteador já visto: o desenho aparece na hora, sem apresentação. Roteador novo: análise completa.
+    private async Task Abrir()
+    {
+        if (Salvo(Config.RoteadorUltimo) is not { } salvo)
+        {
+            await Analisar();
+            return;
+        }
+        analise?.Cancel();
+        var esta = analise = new CancellationTokenSource();
+        MostrarSalvo(salvo);
+
+        var achada = await Task.Run(Rede.Atual);
+        if (analise != esta) return;
+        if (achada?.Mac != conexao?.Mac) quando = 0;
+        conexao = achada;
+        if (achada is null || achada.Mac != Config.RoteadorUltimo)
+        {
+            if (achada is not null && Salvo(achada.Mac) is { } outro) Guardar(achada.Mac, outro);
+            else
+            {
+                await Analisar();
+                return;
+            }
+            MostrarSalvo(outro);
+        }
+        ligacao.Text = $"{achada.Resumo} · roteador em {achada.Roteador}";
+
+        // se da outra vez o modelo não foi reconhecido, pergunta de novo em silêncio
+        if (Salvo(achada.Mac) is { Reconhecido: false })
+        {
+            var respostas = await Rede.Perguntar(achada, esta.Token);
+            if (analise != esta) return;
+            pistas = respostas;
+            if (Detectado().Modelo is not null) Mostrar(apresentar: false);
+        }
+    }
+
+    private RoteadorSalvo? Salvo(string mac) =>
+        mac.Length > 0 && Config.RoteadoresSalvos.TryGetValue(mac, out var salvo) ? salvo : null;
+
+    private void Guardar(string mac, RoteadorSalvo salvo)
+    {
+        Config.RoteadoresSalvos[mac] = salvo;
+        Config.RoteadorUltimo = mac;
+        Config.Salvar();
+    }
+
+    private void MostrarSalvo(RoteadorSalvo salvo)
+    {
+        marca = Roteadores.Um(salvo.Desenho).Marca;
+        nome.Text = salvo.Titulo;
+        origem.Text = salvo.Explicacao;
+        escolher.IsEnabled = deNovo.IsEnabled = true;
+        desenho.Animar = Config.Animacoes;
+        desenho.Abrir(Roteadores.Um(salvo.Desenho).Forma);
+    }
 
     // ---- o roteador ----
 
@@ -173,14 +232,15 @@ public sealed class PaginaRede : Pagina
         conexao is not null && Config.RoteadorEscolhido.Length > 0 && Config.RoteadorEscolhidoEm == conexao.Mac
             ? Roteadores.Um(Config.RoteadorEscolhido) : null;
 
-    private void Mostrar()
+    // monta o título e o desenho do que foi descoberto (ou escolhido) e guarda para a próxima vez
+    private void Mostrar(bool apresentar = true)
     {
         var (modelo, exato, pista) = Detectado();
         if (Escolhido() is { } meu)
         {
             nome.Text = $"{meu.Marca} {meu.Nome}";
             origem.Text = "Escolhido por você";
-            desenho.Mostrar(meu.Forma);
+            Terminar(meu, true, apresentar);
             return;
         }
 
@@ -204,7 +264,16 @@ public sealed class PaginaRede : Pagina
             nome.Text = pista is { Nome.Length: > 0 } ? pista.Nome : "Modelo não identificado";
             origem.Text = "Este roteador não diz o modelo. Clique em “Não é o seu?” e escolha o desenho.";
         }
-        desenho.Mostrar((modelo ?? Roteadores.Um("generico-4")).Forma);
+        Terminar(modelo ?? Roteadores.Um("generico-4"), modelo is not null, apresentar);
+    }
+
+    private void Terminar(ModeloDeRoteador modelo, bool reconhecido, bool apresentar)
+    {
+        marca = reconhecido ? modelo.Marca : "";
+        if (apresentar) desenho.Mostrar(modelo.Forma);
+        else desenho.Abrir(modelo.Forma);
+        if (conexao is { Mac.Length: > 0 })
+            Guardar(conexao.Mac, new RoteadorSalvo { Desenho = modelo.Id, Titulo = nome.Text, Explicacao = origem.Text, Reconhecido = reconhecido });
     }
 
     private void AbrirModelos()
@@ -242,8 +311,10 @@ public sealed class PaginaRede : Pagina
         Config.Salvar();
         cartaoModelos.Visibility = Visibility.Collapsed;
         desenho.Animar = Config.Animacoes;
-        Mostrar();
         desenho.BringIntoView();
+        // aberto pelo que estava salvo, ainda não há respostas do roteador: analisa para voltar ao detectado
+        if (modelo is null && pistas.Count == 0) _ = Analisar();
+        else Mostrar();
     }
 
     // ---- gráficos ----
@@ -352,9 +423,9 @@ public sealed class PaginaRede : Pagina
         else _ = RodarTeste();
     }
 
-    private async Task RodarTeste()
+    private async Task<ResultadoDeInternet?> RodarTeste()
     {
-        if (teste is not null) return;
+        if (teste is not null) return null;
         var este = teste = new CancellationTokenSource();
         testar.Content = "Cancelar";
         testePing.Text = testeDesce.Text = testeSobe.Text = "—";
@@ -372,14 +443,17 @@ public sealed class PaginaRede : Pagina
         });
 
         string fim;
+        ResultadoDeInternet? resultado = null;
         try
         {
             var (tetoDesce, tetoSobe) = (TetoDownload, TetoUpload);
-            var r = await Task.Run(() => TesteDeInternet.Rodar(avanco, este.Token, tetoDesce, tetoSobe));
+            var r = resultado = await Task.Run(() => TesteDeInternet.Rodar(avanco, este.Token, tetoDesce, tetoSobe));
+            var ocupado = Math.Max(double.IsNaN(r.PingDescendo) ? 0 : r.PingDescendo, double.IsNaN(r.PingSubindo) ? 0 : r.PingSubindo);
             testePing.Text = $"{r.Ping:0}";
             testeDesce.Text = Valor(r.Download);
             testeSobe.Text = Valor(r.Upload);
             fim = $"{Opiniao(r)} Oscilação do ping: {r.Oscilacao:0} ms. Perda: {r.Perda:0}%."
+                + (ocupado > 0 ? $" Com a internet ocupada o ping vai a {ocupado:0} ms." : "")
                 + (conexao?.SemFio == true ? " No Wi-Fi: um cabo costuma baixar a latência nos jogos." : "");
         }
         catch (OperationCanceledException) { fim = este.IsCancellationRequested ? "Teste cancelado." : "O teste demorou demais e parou."; }
@@ -391,6 +465,7 @@ public sealed class PaginaRede : Pagina
         testar.Content = "Testar agora";
         andamento.Visibility = Visibility.Collapsed;
         situacao.Text = fim;
+        return resultado;
     }
 
     private static string Opiniao(ResultadoDeInternet r) =>

@@ -301,6 +301,8 @@ internal static class TesteDeTrilhas
         Editar("mutar o primeiro programa", new PedidoDeEdicao(inteiro, new[] { dados.Trilhas[0].Indice }, Compactacao.Nao));
         Editar("compactar forte", new PedidoDeEdicao(inteiro, nenhuma, Compactacao.Forte));
         Editar("tudo junto", new PedidoDeEdicao(Ficam(3, 7), new[] { dados.Trilhas[^1].Indice }, Compactacao.Media));
+        Editar("motion blur leve", new PedidoDeEdicao(inteiro, nenhuma, Compactacao.Nao, Desfoque.Leve));
+        Editar("motion blur forte com corte", new PedidoDeEdicao(Ficam(0, 2, 4, 6), nenhuma, Compactacao.Nao, Desfoque.Forte));
         texto.AppendLine("original intacto: " + (impressao == Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(original)))));
 
         // cancelar no meio não pode deixar arquivo para trás

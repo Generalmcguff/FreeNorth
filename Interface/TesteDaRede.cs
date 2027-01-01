@@ -73,9 +73,13 @@ internal static class TesteDaRede
         config.Gravador.Clipes = Gravacao.ModoClipes.Desligados;      // o teste não grava a tela de ninguém
         config.Notificar = false;
         config.Animacoes = true;
-        config.RoteadorEscolhido = config.RoteadorEscolhidoEm = "";
+        config.RoteadorEscolhido = config.RoteadorEscolhidoEm = config.RoteadorUltimo = "";
+        config.RoteadoresSalvos.Clear();
         config.VersaoVista = Atualizador.Atual.ToString();
         config.Salvar();
+
+        var comandos = new System.Collections.Generic.List<string>();
+        Otimizador.Simular = (programa, argumentos) => comandos.Add(programa + " " + argumentos);   // o teste não muda o DNS de ninguém
 
         var app = new App
         {
@@ -99,6 +103,15 @@ internal static class TesteDaRede
                     string[] Textos(DependencyObject raiz) => Tudo<TextBlock>(raiz).Select(t => t.Text).ToArray();
                     ScrollViewer Rolagem() => Tudo<ScrollViewer>(Tudo<PaginaRede>(janela).First()).First();
 
+                    // entrar e sair do modo Focus antes: sair apagava as cores "Borda" e "Caixa" e os gráficos quebravam
+                    var registro = Path.Combine(Config.Pasta, "registro.txt");
+                    long antesDoErro = File.Exists(registro) ? new FileInfo(registro).Length : 0;
+                    Clicar(janela, "Botao_focus");
+                    await Task.Delay(700);
+                    Clicar(janela, "Botao_focus");
+                    await Task.Delay(700);
+                    Conferir("cores do tema continuam depois do Focus", Application.Current.TryFindResource("Borda") is Brush
+                        && Application.Current.TryFindResource("Caixa") is Brush);
                     Tudo<RadioButton>(janela).First(r => AutomationProperties.GetAutomationId(r) == "Menu_rede").IsChecked = true;
                     await Task.Delay(900);
                     Tirar("1-analisando");
@@ -135,6 +148,38 @@ internal static class TesteDaRede
                     Conferir("teste de internet: " + resultado, resultado.Contains("Oscilação"));
                     Anotar("números: " + string.Join(" / ", Textos(pagina).SkipWhile(t => t != "Teste de internet").Skip(1)));
 
+                    // procurar a melhor configuração
+                    var procurar = Tudo<Button>(janela).First(b => AutomationProperties.GetAutomationId(b) == "Rede_otimizar");
+                    Conferir("clicar em procurar", Clicar(janela, "Rede_otimizar"));
+                    await Task.Delay(500);
+                    for (var i = 0; i < 200 && !procurar.IsEnabled; i++) await Task.Delay(200);
+                    await Task.Delay(300);
+                    var achados = Textos(pagina).SkipWhile(x => x != "Melhor configuração para jogos").ToArray();
+                    Anotar("conselhos: " + string.Join(" | ", achados.Skip(2)));
+                    Conferir("conselhos na tela", achados.Any(x => x.Contains("cabo")) && achados.Any(x => x.StartsWith("DNS")));
+                    procurar.BringIntoView();
+                    Rolagem().ScrollToVerticalOffset(Rolagem().VerticalOffset + procurar.TranslatePoint(new Point(0, 0), Rolagem()).Y - 20);
+                    await Task.Delay(400);
+                    Tirar("6b-conselhos");
+                    Rolagem().ScrollToEnd();
+                    await Task.Delay(400);
+                    Tirar("6c-dns");
+                    // o DNS: os comandos só são anotados
+                    var usar = Tudo<Button>(janela).FirstOrDefault(b => AutomationProperties.GetAutomationId(b) == "Rede_dns");
+                    if (usar is null)
+                    {
+                        Anotar("DNS: não ofereceu troca (o atual já está rápido)");
+                        Conferir("troca simulada", Otimizador.UsarDns(conexao!, "1.1.1.1", "1.0.0.1", app.Config));
+                    }
+                    else
+                    {
+                        Clicar(janela, "Rede_dns");
+                        await Task.Delay(800);
+                    }
+                    Conferir("DNS guardado para desfazer", app.Config.DnsAntes is not null);
+                    Conferir("voltar o DNS", Otimizador.VoltarDns(app.Config) && app.Config.DnsAntes is null);
+                    Anotar("comandos que rodariam: " + string.Join(" ;; ", comandos));
+
                     Rolagem().ScrollToTop();
                     Conferir("abrir a lista de desenhos", Clicar(janela, "Rede_escolher"));
                     await Task.Delay(900);
@@ -153,7 +198,11 @@ internal static class TesteDaRede
                     janela.Ir("painel");
                     await Task.Delay(600);
                     janela.Ir("rede");
-                    await Task.Delay(3500);
+                    await Task.Delay(250);
+                    Conferir("reabre direto, sem analisar de novo", !Textos(pagina).Any(x => x.StartsWith("Analisando"))
+                        && Textos(pagina).Any(x => x == "Escolhido por você"));
+                    Tirar("9b-reaberto");
+                    await Task.Delay(1200);
                     Conferir("escolha mantida ao voltar", Textos(pagina).Any(t => t == "Escolhido por você"));
                     Clicar(janela, "Rede_escolher");
                     await Task.Delay(300);
@@ -166,6 +215,7 @@ internal static class TesteDaRede
                     Rolagem().ScrollToEnd();
                     await Task.Delay(1500);
                     Tirar("11-menor-fim");
+                    Conferir("nenhum erro no registro", (File.Exists(registro) ? new FileInfo(registro).Length : 0) == antesDoErro);
                 }
                 catch (Exception e) { Conferir("ERRO " + e, false); }
                 Anotar($"falhas: {falhas}");

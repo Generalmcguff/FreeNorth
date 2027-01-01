@@ -19,7 +19,8 @@ public enum Compactacao { Nao, Leve, Media, Forte, Discord }
 public sealed record PlanoDiscord(int Largura, int Altura, int Fps, int Salto, int BitsVideo, int BitsSom, bool SemRecomprimir);
 
 // Trechos: o que fica, em segundos e em ordem. Mudas: índices das trilhas de som que não entram na cópia.
-public sealed record PedidoDeEdicao(IReadOnlyList<Trecho> Trechos, IReadOnlyCollection<int> Mudas, Compactacao Compactar);
+public sealed record PedidoDeEdicao(IReadOnlyList<Trecho> Trechos, IReadOnlyCollection<int> Mudas, Compactacao Compactar,
+    Desfoque Desfoque = Desfoque.Nenhum);
 
 // Chaves: os segundos dos quadros-chave (o que dá para mostrar na hora). Quadros: os de todos os quadros (onde dá
 // para cortar).
@@ -72,7 +73,7 @@ public static class Editor
         var indice = 8192 + segundos * (Math.Min(dados.Fps, 72) * 16 + (temSom ? 47 * 12 : 0));
         var sobra = ((AlvoDiscord - indice) * 8 / segundos - bitsSom) * aperto;
 
-        if (aperto >= 1 && abaixo == 0 && dados.Altura <= 1080 && original * 1.03 <= sobra)
+        if (aperto >= 1 && abaixo == 0 && edicao.Desfoque == Desfoque.Nenhum && dados.Altura <= 1080 && original * 1.03 <= sobra)
             return new PlanoDiscord(dados.Largura, dados.Altura, dados.Fps, 1, (int)original, bitsSom, true);
 
         var imagem = Math.Max(150_000, Math.Min(sobra, original * 1.1));
@@ -101,6 +102,8 @@ public static class Editor
         }
         var parte = Math.Clamp(edicao.Trechos.Sum(t => t.Duracao) / Math.Max(0.1, dados.Segundos), 0, 1);
         var fator = edicao.Compactar switch { Compactacao.Leve => 0.55, Compactacao.Media => 0.33, Compactacao.Forte => 0.18, _ => 1.0 };
+        // com motion blur a imagem é refeita, e com menos quadros por segundo ela pesa menos
+        if (edicao.Desfoque != Desfoque.Nenhum) fator *= Math.Sqrt(Borrao.FpsDeSaida(dados.Fps) / (double)dados.Fps);
         return (long)(dados.Bytes * parte * fator);
     }
 
@@ -154,11 +157,15 @@ public static class Editor
         }
     }
 
-    private static string NomeLivre(string origem, Compactacao compactar)
+    private static string NomeLivre(string origem, PedidoDeEdicao edicao)
     {
         var pasta = Path.GetDirectoryName(origem)!;
-        var base_ = Path.GetFileNameWithoutExtension(origem)
-            + compactar switch { Compactacao.Nao => " (editado)", Compactacao.Discord => " (discord)", _ => " (compactado)" };
+        var base_ = Path.GetFileNameWithoutExtension(origem) + edicao.Compactar switch
+        {
+            Compactacao.Nao => edicao.Desfoque == Desfoque.Nenhum ? " (editado)" : " (motion blur)",
+            Compactacao.Discord => " (discord)",
+            _ => " (compactado)",
+        };
         var caminho = Path.Combine(pasta, base_ + ".mp4");
         for (var i = 2; File.Exists(caminho) || File.Exists(caminho + ".parcial"); i++) caminho = Path.Combine(pasta, $"{base_} {i}.mp4");
         return caminho;
@@ -170,7 +177,7 @@ public static class Editor
         foreach (var sobra in Directory.GetFiles(pasta, "*.parcial"))
         {
             var nome = Path.GetFileName(sobra);
-            if (!nome.Contains(" (editado)") && !nome.Contains(" (compactado)") && !nome.Contains(" (discord)") || File.Exists(sobra[..^".parcial".Length] + ".indice")) continue;
+            if (!nome.Contains(" (editado)") && !nome.Contains(" (compactado)") && !nome.Contains(" (discord)") && !nome.Contains(" (motion blur)") || File.Exists(sobra[..^".parcial".Length] + ".indice")) continue;
             try { File.Delete(sobra); }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
         }
@@ -339,7 +346,7 @@ public static class Editor
         }
 
         LimparSobras(Path.GetDirectoryName(origem)!);
-        var destino = NomeLivre(origem, edicao.Compactar);
+        var destino = NomeLivre(origem, edicao);
         var nomes = new List<string>();
         if (misturar.Count > 0) nomes.Add(Sons.Principal);
         nomes.AddRange(copiar.Select(t => t.Nome));
@@ -387,7 +394,7 @@ public static class Editor
                 }
             }
 
-            var semPerda = edicao.Compactar == Compactacao.Nao || discord is { SemRecomprimir: true };
+            var semPerda = edicao.Desfoque == Desfoque.Nenhum && (edicao.Compactar == Compactacao.Nao || discord is { SemRecomprimir: true });
             var emendas = semPerda ? RefazerEmendas(origem, lido, partes, formato, cancelar) : null;
             if (emendas is not null)
             {
@@ -406,7 +413,8 @@ public static class Editor
 #if AUTOTESTE
                 UltimoCorte = "recomprimido inteiro";
 #endif
-                compactador = new Compactador(origem, lido, edicao.Compactar, partes, formato, p => Escrever(true, p.Tempo, p.Chave, p.Dados, 0), discord);
+                compactador = new Compactador(origem, lido, edicao.Compactar, partes, formato, p => Escrever(true, p.Tempo, p.Chave, p.Dados, 0),
+                    discord, edicao.Desfoque);
             }
 
             using var arquivo = new FileStream(origem, FileMode.Open, FileAccess.Read, FileShare.Read, 1 << 20);
@@ -495,11 +503,14 @@ public static class Editor
         private readonly long periodo;
         private readonly long proximoDepois;     // só para quando pula quadros: quanto esperar pelo próximo
         private long ultimo = -1, proximo;
+        private readonly Borrao? borrao;
+        private readonly long meioDaFonte;       // meio quadro do original
+        private long grade = -1;                 // com motion blur: o instante do próximo quadro que sai
         private int atual;
         private bool acabou;
 
         public Compactador(string origem, LeitorMp4 lido, Compactacao nivel, List<Parte> partes, FormatoDoVideo formato, Action<Pacote> entregar,
-            PlanoDiscord? discord = null)
+            PlanoDiscord? discord = null, Desfoque desfoque = Desfoque.Nenhum)
         {
             (this.partes, this.formato) = (partes, formato);
             var video = lido.Video;
@@ -524,6 +535,19 @@ public static class Editor
                 if (discord.Salto > 1) proximoDepois = periodo - daFonte / 2;
             }
             (formato.Largura, formato.Altura) = (largura, altura);
+
+            var fpsDaFonte = FpsDe(video.Amostras);
+            if (desfoque != Desfoque.Nenhum)
+            {
+                var saida = discord?.Fps ?? Borrao.FpsDeSaida(fpsDaFonte);
+                // a imagem borrada comprime melhor: "qualidade original" mira a mesma taxa do original, sem folga
+                if (discord is null) bitrate = (int)Math.Max(1_200_000,
+                    bitrate * (nivel == Compactacao.Nao ? 0.8 : 1) * Math.Sqrt(Math.Min(1, saida / (double)fpsDaFonte)));
+                formato.Fps = saida;
+                periodo = Relogio.Segundo / saida;
+                meioDaFonte = Relogio.Segundo / fpsDaFonte / 2;
+                proximoDepois = 0;
+            }
 
             D3D11.D3D11CreateDevice(null, DriverType.Hardware, DeviceCreationFlags.BgraSupport | DeviceCreationFlags.VideoSupport,
                 new[] { FeatureLevel.Level_11_1, FeatureLevel.Level_11_0 }, out ID3D11Device? criado).CheckError();
@@ -559,6 +583,13 @@ public static class Editor
                 SampleDescription = new Vortice.DXGI.SampleDescription(1, 0), Usage = ResourceUsage.Default, BindFlags = BindFlags.RenderTarget,
             };
             for (var i = 0; i < texturas.Length; i++) texturas[i] = aparelho.CreateTexture2D(descricao);
+            if (desfoque != Desfoque.Nenhum)
+            {
+                borrao = new Borrao(aparelho, largura, altura, fpsDaFonte, formato.Fps, desfoque);
+                // se um jogo estiver usando a placa de vídeo, ele passa na frente
+                using var dxgi = aparelho.QueryInterface<Vortice.DXGI.IDXGIDevice>();
+                dxgi.SetGPUThreadPriority(-2);
+            }
         }
 
         // Comprime os quadros até este ponto (tempo da cópia).
@@ -573,10 +604,23 @@ public static class Editor
                 {
                     if (++atual >= partes.Count) acabou = true;
                     else leitor.SetCurrentPosition(partes[atual].De);
+                    borrao?.Esquecer();
                     continue;
                 }
                 if (amostra is null || tempo < parte.De - Fino) continue;
                 var saida = parte.Saida + Math.Max(0, tempo - parte.De);
+                if (borrao is not null)
+                {
+                    // todo quadro do original entra na média; só alguns viram quadro do vídeo novo
+                    Copiar(amostra, borrao.Guardar());
+                    if (grade < 0) grade = parte.Saida;
+                    if (saida + meioDaFonte < grade) continue;
+                    while (grade + periodo <= saida + meioDaFonte) grade += periodo;     // o original pulou quadros
+                    Comprimir(null, grade, cancelar);
+                    ultimo = grade;
+                    grade += periodo;
+                    continue;
+                }
                 if (proximoDepois > 0)
                 {
                     if (saida < proximo) continue;
@@ -587,7 +631,8 @@ public static class Editor
             }
         }
 
-        private void Comprimir(IMFSample amostra, long tempo, CancellationToken cancelar)
+        // amostra nula: o quadro é a média do motion blur
+        private void Comprimir(IMFSample? amostra, long tempo, CancellationToken cancelar)
         {
             while (codificador.Enviados - codificador.Produzidos >= texturas.Length - 2 || !codificador.Esperar(20))
             {
@@ -596,12 +641,19 @@ public static class Editor
                 Thread.Sleep(1);
             }
             var destino = texturas[codificador.Enviados % texturas.Length];
-            using (var memoria = amostra.GetBufferByIndex(0))
-            using (var superficie = memoria.QueryInterface<IMFDXGIBuffer>())
-            using (var origem = new ID3D11Texture2D(superficie.GetResource(typeof(ID3D11Texture2D).GUID)))
-                aparelho.ImmediateContext.CopySubresourceRegion(destino, 0, 0, 0, 0, origem, (uint)superficie.SubresourceIndex,
-                    new Vortice.Mathematics.Box(0, 0, 0, formato.Largura, formato.Altura, 1));
+            if (amostra is null) borrao!.Misturar(destino);
+            else Copiar(amostra, destino);
             codificador.Enviar(destino, tempo, periodo);
+        }
+
+        // do quadro decodificado (que pode vir com sobra embaixo) para uma textura do tamanho certo
+        private void Copiar(IMFSample amostra, ID3D11Texture2D destino)
+        {
+            using var memoria = amostra.GetBufferByIndex(0);
+            using var superficie = memoria.QueryInterface<IMFDXGIBuffer>();
+            using var origem = new ID3D11Texture2D(superficie.GetResource(typeof(ID3D11Texture2D).GUID));
+            aparelho.ImmediateContext.CopySubresourceRegion(destino, 0, 0, 0, 0, origem, (uint)superficie.SubresourceIndex,
+                new Vortice.Mathematics.Box(0, 0, 0, formato.Largura, formato.Altura, 1));
         }
 
         public void Terminar(CancellationToken cancelar)
@@ -615,6 +667,7 @@ public static class Editor
         public void Dispose()
         {
             codificador.Dispose();
+            borrao?.Dispose();
             foreach (var textura in texturas) textura?.Dispose();
             leitor.Dispose();
             gerente.Dispose();

@@ -18,6 +18,15 @@ public sealed class PerfilJogo
     public bool SemTelaCheiaOtimizada { get; set; }
 }
 
+// O que a aba Rede já descobriu de um roteador, para abrir na hora da próxima vez.
+public sealed class RoteadorSalvo
+{
+    public string Desenho { get; set; } = "";
+    public string Titulo { get; set; } = "";
+    public string Explicacao { get; set; } = "";
+    public bool Reconhecido { get; set; }
+}
+
 public sealed class JogoAdicionado
 {
     public string Nome { get; set; } = "";
@@ -55,6 +64,9 @@ public sealed class Config
     public int? RobloxLimiteAntes { get; set; }
     public string RoteadorEscolhido { get; set; } = "";       // desenho escolhido à mão na aba Rede
     public string RoteadorEscolhidoEm { get; set; } = "";     // MAC do roteador para o qual a escolha vale
+    public string RoteadorUltimo { get; set; } = "";          // MAC do último roteador visto
+    public Dictionary<string, RoteadorSalvo> RoteadoresSalvos { get; set; } = new();
+    public DnsAnterior? DnsAntes { get; set; }                // para desfazer o DNS trocado pela aba Rede
 
     public PerfilJogo Perfil(string jogoId)
     {

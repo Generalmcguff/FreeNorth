@@ -144,8 +144,9 @@ public partial class MainWindow : Window
         telaFocus = false;
         app.Motor.DesligarFoco();      // o mesmo botão desliga o Focus
         BotaoFocus.Tag = null;
+        // Application.Resources é o próprio Tema.xaml: tirar a chave apagaria a cor original, então ela é devolvida
         var recursos = System.Windows.Application.Current.Resources;
-        foreach (var chave in new[] { "Caixa", "Borda" }) recursos.Remove(chave);
+        foreach (var (chave, original) in antesDoRoxo) recursos[chave] = original;
         AtualizarTema();
 
         if (nebulosa is { } saindo)
@@ -166,9 +167,13 @@ public partial class MainWindow : Window
         AtualizarVisibilidade();
     }
 
+    // as cores que o Focus troca e o tema não redefine
+    private static readonly Dictionary<string, object> antesDoRoxo = new();
+
     private static void PintarDeFocus()
     {
         var recursos = System.Windows.Application.Current.Resources;
+        foreach (var chave in new[] { "Caixa", "Borda" }) antesDoRoxo.TryAdd(chave, recursos[chave]);
         foreach (var (chave, cor) in new[]
         {
             ("Destaque", "#A855F7"), ("DestaqueSuave", "#55A855F7"), ("Lateral", "#B30E0222"),

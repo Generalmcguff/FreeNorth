@@ -36,9 +36,9 @@ internal sealed class Ponteiro : IDisposable
         this.aparelho = aparelho;
         contexto = aparelho.ImmediateContext;
         protecao = aparelho.QueryInterface<ID3D11Multithread>();
-        vertices = aparelho.CreateVertexShader(Compilar("vs", "vs_4_0"));
-        brilho = aparelho.CreatePixelShader(Compilar("brilho", "ps_4_0"));
-        cor = aparelho.CreatePixelShader(Compilar("cor", "ps_4_0"));
+        vertices = aparelho.CreateVertexShader(Compilar(Programa, "vs", "vs_4_0"));
+        brilho = aparelho.CreatePixelShader(Compilar(Programa, "brilho", "ps_4_0"));
+        cor = aparelho.CreatePixelShader(Compilar(Programa, "cor", "ps_4_0"));
         mistura = aparelho.CreateBlendState(BlendDescription.AlphaBlend);
         amostrador = aparelho.CreateSamplerState(SamplerDescription.LinearClamp);
         var tesoura = RasterizerDescription.CullNone;
@@ -64,6 +64,12 @@ internal sealed class Ponteiro : IDisposable
         var altura = formaAltura * escalaY;
         if (esquerda >= area.Right || topo >= area.Bottom || esquerda + largura <= area.Left || topo + altura <= area.Top) return;
 
+        Carimbar(destino, vista, esquerda, topo, largura, altura, area);
+    }
+
+    // Põe uma imagem (BGRA já multiplicada pela transparência) num pedaço do quadro, sem sair de "area".
+    public void Carimbar(ID3D11Texture2D destino, ID3D11ShaderResourceView imagem, float esquerda, float topo, float largura, float altura, RawRect area)
+    {
         var alvos = Planos(destino);
         // a placa é usada também pelo codificador: ninguém mexe no meio do desenho
         protecao.Enter();
@@ -75,7 +81,7 @@ internal sealed class Ponteiro : IDisposable
             contexto.IASetPrimitiveTopology(PrimitiveTopology.TriangleList);
             contexto.VSSetShader(vertices);
             contexto.GSSetShader(null);
-            contexto.PSSetShaderResource(0, vista);
+            contexto.PSSetShaderResource(0, imagem);
             contexto.PSSetSampler(0, amostrador);
 
             // o plano de cor tem metade do tamanho do de brilho
@@ -199,12 +205,12 @@ float4 cor(V i) : SV_Target
     return float4(uv, 0, c.a);
 }";
 
-    private static byte[] Compilar(string entrada, string alvo)
+    internal static byte[] Compilar(string programa, string entrada, string alvo)
     {
-        var fonte = Encoding.ASCII.GetBytes(Programa);
+        var fonte = Encoding.ASCII.GetBytes(programa);
         var resultado = D3DCompile(fonte, fonte.Length, null, IntPtr.Zero, IntPtr.Zero, entrada, alvo, 0, 0, out var codigo, out var erros);
         if (erros != IntPtr.Zero) new Blob(erros).Dispose();
-        if (resultado < 0) throw new InvalidOperationException($"Não consegui preparar o desenho do cursor (0x{resultado:X8}).");
+        if (resultado < 0) throw new InvalidOperationException($"A placa de vídeo não aceitou o desenho (0x{resultado:X8}).");
         using var pronto = new Blob(codigo);
         var bytes = new byte[(int)(nuint)pronto.BufferSize];
         Marshal.Copy(pronto.BufferPointer, bytes, 0, bytes.Length);

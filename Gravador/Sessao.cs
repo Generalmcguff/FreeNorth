@@ -45,6 +45,7 @@ internal sealed class Sessao : IDisposable
     private int copiando;
     private readonly List<(long Ate, long Prazo, int Minutos, string Nome)> clipes = new();
 
+    private OpcoesTeclas? tecladoNovo;
     private long perdidos, quadros;
     private double fpsMedido;
 
@@ -112,6 +113,9 @@ internal sealed class Sessao : IDisposable
 
     public void MudarMicrofone(bool mudo) => sons?.MudarMicrofone(mudo);
 
+    // quem desenha o keypad é a linha que grava: ela troca no próximo quadro
+    public void MudarTeclado(OpcoesTeclas novo) => Interlocked.Exchange(ref tecladoNovo, novo);
+
     public void MudarMudos(IEnumerable<string> programas) => sons?.MudarMudos(programas);
 
     // ---- imagem ----
@@ -125,9 +129,13 @@ internal sealed class Sessao : IDisposable
         var segundosAbaixo = 0;
         var enviadoEm = new long[texturas.Length];
         using var relogio = new Temporizador();
+        TecladoNoVideo? teclas = null;
+        ID3D11Texture2D? limpo = null;          // o quadro sem o keypad, para redesenhar quando só uma tecla muda
+        var temLimpo = false;
         try
         {
             for (var i = 0; i < texturas.Length; i++) texturas[i] = captura.CriarDestino();
+            PorTeclado(opcoes.Teclado);
 
             var atual = -1;
             var pendente = true;
@@ -148,6 +156,8 @@ internal sealed class Sessao : IDisposable
                     proximo += pulos * periodo;
                 }
 
+                var trocou = Interlocked.Exchange(ref tecladoNovo, null);
+                if (trocou is not null) PorTeclado(trocou);
                 var (origem, visivel) = Origem();
                 if (visivel && captura.Pegar(opcoes.Cursor)) pendente = true;
                 if (visivel && !origem.Equals(origemAtual))
@@ -155,6 +165,10 @@ internal sealed class Sessao : IDisposable
                     origemAtual = origem;
                     pendente = true;
                 }
+                // gravando "o jogo aberto", as teclas só são lidas com o jogo na frente
+                if (teclas?.Atualizar(visivel && (opcoes.Fonte == FonteVideo.Tela || Interlocked.Read(ref janela) != 0)) == true)
+                    pendente = true;
+                if (trocou is not null) pendente = true;
 
                 if (captura.TemImagem && origemAtual.Right > origemAtual.Left)
                 {
@@ -168,7 +182,7 @@ internal sealed class Sessao : IDisposable
                             {
                                 var j = (Math.Max(0, atual) + passo) % texturas.Length;
                                 if (j == atual || enviadoEm[j] > video.Produzidos) continue;
-                                if (captura.Converter(texturas[j], origemAtual))
+                                if (Montar(texturas[j], origemAtual))
                                 {
                                     atual = j;
                                     pendente = false;
@@ -216,6 +230,36 @@ internal sealed class Sessao : IDisposable
         finally
         {
             foreach (var textura in texturas) textura?.Dispose();
+            limpo?.Dispose();
+            teclas?.Dispose();
+        }
+
+        void PorTeclado(OpcoesTeclas escolha)
+        {
+            if (teclas is null) temLimpo = false;      // o quadro limpo de antes já passou
+            teclas?.Dispose();
+            teclas = null;
+            if (escolha.Modo == ModoTeclas.Desligado) return;
+            try
+            {
+                limpo ??= captura.CriarDestino();
+                teclas = new TecladoNoVideo(captura, escolha);
+            }
+            catch (Exception e) when (e is SharpGenException or COMException or InvalidOperationException or ArgumentException or ExternalException)
+            {
+                Avisar("Não consegui desenhar o keypad neste PC.", e);
+            }
+        }
+
+        // o quadro que vai para o codificador
+        bool Montar(ID3D11Texture2D destino, RawRect origem)
+        {
+            if (teclas is null) return captura.Converter(destino, origem);
+            temLimpo |= captura.Converter(limpo!, origem);
+            if (!temLimpo) return false;
+            captura.CopiarQuadro(limpo!, destino);
+            teclas.Desenhar(destino);
+            return true;
         }
     }
 

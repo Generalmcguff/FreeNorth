@@ -54,14 +54,22 @@ public sealed class DesenhoRoteador : FrameworkElement
     public void Analisar()
     {
         fase = Fase.Analisando;
+        adiantado = 0;
         Recomecar();
     }
 
-    public void Mostrar(Forma nova)
+    // com a apresentação: de perto, se afastando
+    public void Mostrar(Forma nova) => Por(nova, 0);
+
+    // já aberto e girando, sem a apresentação
+    public void Abrir(Forma nova) => Por(nova, Apresentacao);
+
+    private void Por(Forma nova, double desde)
     {
         forma = nova;
         fase = Fase.Mostrando;
         giroDaMao = 0;
+        adiantado = desde;
         Enquadrar();
         Recomecar();
     }
@@ -133,7 +141,10 @@ public sealed class DesenhoRoteador : FrameworkElement
 
     // ---- câmera ----
 
-    private double Tempo => Instante ?? (Animar ? relogio.Elapsed.TotalSeconds : 60);
+    private const double Apresentacao = 3.6;     // segundos até ficar só girando
+    private double adiantado;
+
+    private double Tempo => Instante ?? (Animar ? relogio.Elapsed.TotalSeconds + adiantado : 60);
 
     private static double Entre(double a, double b, double u) => a + (b - a) * u;
     private static double Suave(double x) => 1 - Math.Pow(1 - Math.Clamp(x, 0, 1), 3);
@@ -159,7 +170,7 @@ public sealed class DesenhoRoteador : FrameworkElement
             var u = SuaveNasPontas((t - 1.1) / 2.5);
             return (Entre(-17, 385, u), Entre(12, 20, u), Math.Exp(Entre(Math.Log(3.1), 0, u)), u, 1, ComVolta(SuaveNasPontas((t - 2.0) / 1.5)));
         }
-        var s = t - 3.6;
+        var s = t - Apresentacao;
         return (385 + 16 * (s - (1 - Math.Exp(-s))), 20, 1, 1, 1, 1);
     }
 

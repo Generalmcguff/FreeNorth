@@ -17,7 +17,8 @@ public sealed class ControleGravador : IDisposable
     private readonly Config config;
     private readonly Dispatcher tela = Dispatcher.CurrentDispatcher;
     private Process? filho;
-    private string montagem = "";           // com que opções o gravador foi ligado
+    private string montagem = "";
+    private string tecladoEnviado = "";           // com que opções o gravador foi ligado
     private bool falhou;
 
     private long janela;
@@ -217,6 +218,11 @@ public sealed class ControleGravador : IDisposable
         var nova = Montagem();
         if (filho is not null && nova != montagem && !Gravando && !Estado.Gravando && !Estado.Salvando) Desligar();
         if (filho is null) Ligar(nova);
+        // o keypad troca com o gravador ligado: religar perderia o que está guardado
+        var teclado = JsonSerializer.Serialize(Opcoes.Teclado);
+        if (teclado == tecladoEnviado) return;
+        tecladoEnviado = teclado;
+        Enviar(new Pedido { Tipo = "teclado", Opcoes = Opcoes });
     }
 
     private void Ligar(string nova)
@@ -252,7 +258,7 @@ public sealed class ControleGravador : IDisposable
             return;
         }
 
-        (filho, montagem) = (processo, nova);
+        (filho, montagem, tecladoEnviado) = (processo, nova, JsonSerializer.Serialize(Opcoes.Teclado));
         Estado = new Resposta();
         Enviar(new Pedido { Tipo = "ligar", Opcoes = Opcoes, Janela = janela, PidJogo = pid, Jogo = jogo, Reserva = QuerReserva });
         if (MicrofoneMudo) Enviar(new Pedido { Tipo = "mudo", Mudo = true });

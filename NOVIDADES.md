@@ -3,6 +3,14 @@
 <!-- Antes de publicar uma versao, escreva aqui o que mudou: "## 1.3.0 - data" e uma linha com "- " para cada item.
      O programa mostra este texto depois de atualizar, e o GitHub usa como descricao da versao. -->
 
+## 1.9.0 - 01/01/2027
+- Novo: keypad na gravação. Um teclado e um mouse na tela mostram o que você está apertando, no canto que você escolher. Pode sair só no vídeo, ou também na tela enquanto joga.
+- Keypad: 6 modelos prontos (Clássico, Veloz, Contorno, Riscado, Tático e Retrô), 6 estilos de letra, 4 formatos de mouse, teclas retas, em itálico ou giradas, cores, tamanho, transparência e você escolhe quais teclas aparecem. Vem desligado: ligue na aba Gravador.
+- Novo: motion blur no editor (Leve, Médio ou Forte), ao exportar. É feito pela placa de vídeo, quase sem usar o processador. O vídeo sai em 60 fps; o efeito fica melhor em clipes gravados em 120 ou 144 fps.
+- Novo na aba Rede: "Melhor configuração para jogos". Compara os servidores de DNS e aplica o mais rápido com um clique (dá para desfazer), e mostra o que ajustar no roteador e onde fica.
+- A aba Rede agora lembra do seu roteador: abre direto com o desenho dele, sem analisar de novo.
+- Corrigido: o aviso "Algo deu errado" ao sair do modo Focus e abrir os gráficos.
+
 ## 1.8.0 - 01/01/2027
 - Nova aba Rede: o programa analisa qual é o seu roteador e mostra o desenho dele em 3D, girando. Se ele não informar o modelo, você escolhe entre 33 desenhos.
 - Gráficos ao vivo da latência (internet e roteador), do que o PC está recebendo e do que está enviando.

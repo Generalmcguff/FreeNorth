@@ -21,6 +21,7 @@ public partial class App : System.Windows.Application
     public Motor Motor { get; private set; } = null!;
     public Bandeja Bandeja { get; private set; } = null!;
     public Barra Barra { get; private set; } = null!;
+    public TecladoNaTela TecladoNaTela { get; private set; } = null!;
     public Gravacao.ControleGravador Gravador { get; private set; } = null!;
     private MainWindow? janela;
     private PainelDoGravador? painel;
@@ -93,6 +94,7 @@ public partial class App : System.Windows.Application
         janela = new MainWindow(this);
         new WindowInteropHelper(janela).EnsureHandle();   // os atalhos valem mesmo com a janela escondida
         Barra = new Barra(this);
+        TecladoNaTela = new TecladoNaTela(this);
 
         var indicador = new Indicador(Gravador);
         Gravador.Avisou += texto =>

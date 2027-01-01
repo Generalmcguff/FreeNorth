@@ -331,13 +331,14 @@
     <Setter Property="Foreground" Value="{DynamicResource TextoSuave}" />
     <Setter Property="FontSize" Value="13" />
     <Setter Property="Margin" Value="0,0,6,6" />
+    <Setter Property="Padding" Value="14,7" />
     <Setter Property="Cursor" Value="Hand" />
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="RadioButton">
-          <Border x:Name="Raiz" CornerRadius="9" Padding="14,7" Background="{DynamicResource Realce}"
+          <Border x:Name="Raiz" CornerRadius="9" Padding="{TemplateBinding Padding}" Background="{DynamicResource Realce}"
                   BorderThickness="1" BorderBrush="Transparent">
-            <ContentPresenter />
+            <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" />
           </Border>
           <ControlTemplate.Triggers>
             <Trigger Property="IsMouseOver" Value="True">

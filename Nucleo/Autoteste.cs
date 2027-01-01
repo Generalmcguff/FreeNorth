@@ -16,6 +16,7 @@ internal static class Autoteste
     {
         if (args[0] == "--teste-qualidade")
             return Gravacao.TesteDeQualidade.Rodar(args[1], Enum.Parse<Gravacao.Qualidade>(args[2]), int.Parse(args[3]));
+        if (args[0] == "--teste-teclado") return Gravacao.TesteDoTeclado.Rodar(args[1]);
         if (args[0] == "--teste-cursor") return Gravacao.TesteDeQualidade.Cursores(args[1]);
         if (args[0] == "--teste-codificador")
             return Gravacao.TesteDeQualidade.Capacidade(args[1], int.Parse(args[2]), int.Parse(args[3]), int.Parse(args[4]), int.Parse(args[5]));
@@ -24,6 +25,7 @@ internal static class Autoteste
         if (args[0] == "--teste-tela") return TesteTela(args[1]);
         if (args[0] == "--teste-tom") return Gravacao.TesteDeTrilhas.Tom(int.Parse(args[1]), int.Parse(args[2]));
         if (args[0] == "--teste-trilhas") return Gravacao.TesteDeTrilhas.Rodar(args[1]);
+        if (args[0] == "--teste-blur") return args.Length > 2 && !args[2].StartsWith("--") ? Gravacao.TesteDeBorrao.Medir(args[2], args[1]) : Gravacao.TesteDeBorrao.Rodar(args[1]);
         if (args[0] == "--teste-cortes") return Gravacao.TesteDeCortes.Rodar(args[1]);
         if (args[0] == "--teste-edicao") return Gravacao.TesteDeTrilhas.Edicao(args[1], args[2]);
         if (args[0] == "--teste-gerar")

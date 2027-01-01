@@ -17,6 +17,10 @@ public static class ProcessoGravador
     public static int Rodar()
     {
         var codigo = 0;
+#if AUTOTESTE
+        // nos testes o gravador de verdade não olha a tela nem o teclado de ninguém
+        if (Environment.GetEnvironmentVariable("FN_TELA_DE_TESTE") == "1") TesteDoTeclado.Inventar();
+#endif
         // linha nova = apartamento livre (MTA), que é o que o áudio e o vídeo do Windows pedem
         var linha = new Thread(() => codigo = Trabalhar());
         linha.Start();
@@ -68,6 +72,7 @@ public static class ProcessoGravador
                     case "alvo": sessao?.MudarAlvo(pedido.Janela, pedido.PidJogo, pedido.Jogo); break;
                     case "mudo": sessao?.MudarMicrofone(pedido.Mudo); break;
                     case "sons": sessao?.MudarMudos(pedido.Opcoes.ProgramasMudos); break;
+                    case "teclado": sessao?.MudarTeclado(pedido.Opcoes.Teclado); break;
                 }
             }
             sessao?.Dispose();

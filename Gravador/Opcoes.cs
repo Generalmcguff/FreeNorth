@@ -62,6 +62,7 @@ public sealed class OpcoesGravador
     public Atalho AtalhoPainel { get; set; } = new(3, 0x56);    // Ctrl + Alt + V
     public Atalho AtalhoMudo { get; set; } = new(3, 0x4D);      // Ctrl + Alt + M
     public bool MudoNoPc { get; set; } = true;                  // false = a tecla só tira a voz das gravações
+    public OpcoesTeclas Teclado { get; set; } = new();          // o keypad no vídeo e na tela
 
     public const int SomBitsPorSegundo = 192_000;
 

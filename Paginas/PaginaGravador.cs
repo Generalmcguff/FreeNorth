@@ -14,7 +14,7 @@ using Forms = System.Windows.Forms;
 
 namespace FreeNorth.Paginas;
 
-public sealed class PaginaGravador : Pagina
+public sealed partial class PaginaGravador : Pagina
 {
     private readonly ControleGravador gravador;
     private readonly TextBlock situacao = Ui.Texto("", 17, negrito: true), detalhe = Ui.Suave("", 12.5), uso = Ui.Suave("", 12.5);
@@ -46,6 +46,7 @@ public sealed class PaginaGravador : Pagina
         Conteudo.Children.Add(Clipes());
         Conteudo.Children.Add(Imagem());
         Conteudo.Children.Add(Som());
+        Conteudo.Children.Add(Teclas());
         Conteudo.Children.Add(Atalhos());
         Situacao();
         Listar();
