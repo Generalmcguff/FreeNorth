@@ -21,7 +21,7 @@ public sealed record PlanoDiscord(int Largura, int Altura, int Fps, int Salto, i
 
 // Trechos: o que fica, em segundos e em ordem. Mudas: índices das trilhas de som que não entram na cópia.
 public sealed record PedidoDeEdicao(IReadOnlyList<Trecho> Trechos, IReadOnlyCollection<int> Mudas, Compactacao Compactar,
-    Desfoque Desfoque = Desfoque.Nenhum);
+    int Desfoque = 0);
 
 // Chaves: os segundos dos quadros-chave (o que dá para mostrar na hora). Quadros: os de todos os quadros (onde dá
 // para cortar).
@@ -74,7 +74,7 @@ public static class Editor
         var indice = 8192 + segundos * (Math.Min(dados.Fps, 72) * 16 + (temSom ? 47 * 12 : 0));
         var sobra = ((AlvoDiscord - indice) * 8 / segundos - bitsSom) * aperto;
 
-        if (aperto >= 1 && abaixo == 0 && edicao.Desfoque == Desfoque.Nenhum && dados.Altura <= 1080 && original * 1.03 <= sobra)
+        if (aperto >= 1 && abaixo == 0 && edicao.Desfoque == 0 && dados.Altura <= 1080 && original * 1.03 <= sobra)
             return new PlanoDiscord(dados.Largura, dados.Altura, dados.Fps, 1, (int)original, bitsSom, true);
 
         var imagem = Math.Max(150_000, Math.Min(sobra, original * 1.1));
@@ -103,9 +103,11 @@ public static class Editor
         }
         var parte = Math.Clamp(edicao.Trechos.Sum(t => t.Duracao) / Math.Max(0.1, dados.Segundos), 0, 1);
         var fator = edicao.Compactar switch { Compactacao.Leve => 0.55, Compactacao.Media => 0.33, Compactacao.Forte => 0.18, _ => 1.0 };
-        // com motion blur a imagem é refeita, e com menos quadros por segundo ela pesa menos
-        if (edicao.Desfoque != Desfoque.Nenhum) fator *= Math.Sqrt(Borrao.FpsDeSaida(dados.Fps) / (double)dados.Fps);
-        return (long)(dados.Bytes * parte * fator);
+        var peso = dados.Bytes * parte * fator;
+        // com motion blur a imagem tem um mínimo de taxa (o mesmo de Compactador), que pode passar do original
+        if (edicao.Compactar == Compactacao.Nao && edicao.Desfoque > 0)
+            peso = Math.Max(peso, 0.07 * dados.Largura * dados.Altura * dados.Fps / 8 * parte * dados.Segundos);
+        return (long)peso;
     }
 
     public static Task<string> Salvar(string origem, PedidoDeEdicao edicao, Action<double> progresso, CancellationToken cancelar)
@@ -163,7 +165,7 @@ public static class Editor
         var pasta = Path.GetDirectoryName(origem)!;
         var base_ = Path.GetFileNameWithoutExtension(origem) + edicao.Compactar switch
         {
-            Compactacao.Nao => edicao.Desfoque == Desfoque.Nenhum ? T(" (editado)") : T(" (motion blur)"),
+            Compactacao.Nao => edicao.Desfoque == 0 ? T(" (editado)") : T(" (motion blur)"),
             Compactacao.Discord => T(" (discord)"),
             _ => T(" (compactado)"),
         };
@@ -396,7 +398,7 @@ public static class Editor
                 }
             }
 
-            var semPerda = edicao.Desfoque == Desfoque.Nenhum && (edicao.Compactar == Compactacao.Nao || discord is { SemRecomprimir: true });
+            var semPerda = edicao.Desfoque == 0 && (edicao.Compactar == Compactacao.Nao || discord is { SemRecomprimir: true });
             var emendas = semPerda ? RefazerEmendas(origem, lido, partes, formato, cancelar) : null;
             if (emendas is not null)
             {
@@ -506,13 +508,11 @@ public static class Editor
         private readonly long proximoDepois;     // só para quando pula quadros: quanto esperar pelo próximo
         private long ultimo = -1, proximo;
         private readonly Borrao? borrao;
-        private readonly long meioDaFonte;       // meio quadro do original
-        private long grade = -1;                 // com motion blur: o instante do próximo quadro que sai
         private int atual;
         private bool acabou;
 
         public Compactador(string origem, LeitorMp4 lido, Compactacao nivel, List<Parte> partes, FormatoDoVideo formato, Action<Pacote> entregar,
-            PlanoDiscord? discord = null, Desfoque desfoque = Desfoque.Nenhum)
+            PlanoDiscord? discord = null, int desfoque = 0)
         {
             (this.partes, this.formato) = (partes, formato);
             var video = lido.Video;
@@ -539,17 +539,8 @@ public static class Editor
             (formato.Largura, formato.Altura) = (largura, altura);
 
             var fpsDaFonte = FpsDe(video.Amostras);
-            if (desfoque != Desfoque.Nenhum)
-            {
-                var saida = discord?.Fps ?? Borrao.FpsDeSaida(fpsDaFonte);
-                // a imagem borrada comprime melhor: "qualidade original" mira a mesma taxa do original, sem folga
-                if (discord is null) bitrate = (int)Math.Max(1_200_000,
-                    bitrate * (nivel == Compactacao.Nao ? 0.8 : 1) * Math.Sqrt(Math.Min(1, saida / (double)fpsDaFonte)));
-                formato.Fps = saida;
-                periodo = Relogio.Segundo / saida;
-                meioDaFonte = Relogio.Segundo / fpsDaFonte / 2;
-                proximoDepois = 0;
-            }
+            // com motion blur a "qualidade original" tem um mínimo: o rastro é liso, mas mira e placar parados são detalhe fino
+            if (desfoque > 0 && discord is null && nivel == Compactacao.Nao) bitrate = (int)Math.Clamp(Math.Max(bitrate, (double)largura * altura * formato.Fps * 0.07), 1_200_000, OpcoesGravador.TetoBits);
 
             D3D11.D3D11CreateDevice(null, DriverType.Hardware, DeviceCreationFlags.BgraSupport | DeviceCreationFlags.VideoSupport,
                 new[] { FeatureLevel.Level_11_1, FeatureLevel.Level_11_0 }, out ID3D11Device? criado).CheckError();
@@ -585,9 +576,9 @@ public static class Editor
                 SampleDescription = new Vortice.DXGI.SampleDescription(1, 0), Usage = ResourceUsage.Default, BindFlags = BindFlags.RenderTarget,
             };
             for (var i = 0; i < texturas.Length; i++) texturas[i] = aparelho.CreateTexture2D(descricao);
-            if (desfoque != Desfoque.Nenhum)
+            if (desfoque > 0)
             {
-                borrao = new Borrao(aparelho, largura, altura, fpsDaFonte, formato.Fps, desfoque);
+                borrao = new Borrao(aparelho, largura, altura, fpsDaFonte, desfoque);
                 // se um jogo estiver usando a placa de vídeo, ele passa na frente
                 using var dxgi = aparelho.QueryInterface<Vortice.DXGI.IDXGIDevice>();
                 dxgi.SetGPUThreadPriority(-2);
@@ -611,29 +602,19 @@ public static class Editor
                 }
                 if (amostra is null || tempo < parte.De - Fino) continue;
                 var saida = parte.Saida + Math.Max(0, tempo - parte.De);
-                if (borrao is not null)
-                {
-                    // todo quadro do original entra na média; só alguns viram quadro do vídeo novo
-                    Copiar(amostra, borrao.Guardar());
-                    if (grade < 0) grade = parte.Saida;
-                    if (saida + meioDaFonte < grade) continue;
-                    while (grade + periodo <= saida + meioDaFonte) grade += periodo;     // o original pulou quadros
-                    Comprimir(null, grade, cancelar);
-                    ultimo = grade;
-                    grade += periodo;
-                    continue;
-                }
+                // com motion blur todo quadro do original é guardado, para medir o movimento até o próximo
+                if (borrao is not null) Copiar(amostra, borrao.Guardar());
                 if (proximoDepois > 0)
                 {
                     if (saida < proximo) continue;
                     proximo = saida + proximoDepois;
                 }
-                Comprimir(amostra, saida, cancelar);
+                Comprimir(borrao is null ? amostra : null, saida, cancelar);
                 ultimo = saida;
             }
         }
 
-        // amostra nula: o quadro é a média do motion blur
+        // amostra nula: o quadro é o último guardado, com motion blur
         private void Comprimir(IMFSample? amostra, long tempo, CancellationToken cancelar)
         {
             while (codificador.Enviados - codificador.Produzidos >= texturas.Length - 2 || !codificador.Esperar(20))

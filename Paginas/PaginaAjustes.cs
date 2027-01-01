@@ -29,6 +29,8 @@ public sealed class PaginaAjustes : Pagina
             Ui.Titulo(T("Barrinha no jogo")),
             Ui.Linha(T("Mostrar no topo da tela enquanto joga"), T("FPS, ping, processador e os botões de congelar e descongelar."),
                 Ui.Chave(Config.BarraNoJogo, v => { Config.BarraNoJogo = v; Config.Salvar(); })),
+            Ui.Linha(T("Aparecer nas gravações e clipes"), T("Desligado, a barrinha fica só na sua tela e não sai nos vídeos."),
+                Ui.Chave(Config.BarraNasGravacoes, v => { Config.BarraNasGravacoes = v; Config.Salvar(); Aplicativo.Barra.AplicarNasGravacoes(); })),
             Ui.Linha(T("Ver como ela é"), T("Aparece por 8 segundos."),
                 Ui.Botao(T("Ver"), () => Aplicativo.Barra.Previa(8), principal: false)),
             Ui.Linha(T("Atalhos"), T("Ctrl+Alt+F9 esconde ou mostra  ·  Ctrl+Alt+F10 congela  ·  Ctrl+Alt+F11 descongela. Úteis quando o jogo prende o mouse.")),

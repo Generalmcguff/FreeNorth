@@ -431,20 +431,10 @@ en Save copy
 es Guardar copia
 de Kopie speichern
 
-pt Deixa os movimentos mais fluidos. Feito pela placa de vídeo.
-en Makes movement look smoother. Done by the graphics card.
-es Hace los movimientos más fluidos. Lo hace la tarjeta gráfica.
-de Macht Bewegungen flüssiger. Übernimmt die Grafikkarte.
-
 pt Junta os quadros de {0} fps e sai em {1} fps.
 en Blends the {0} fps frames and outputs {1} fps.
 es Une los cuadros de {0} fps y sale en {1} fps.
 de Verrechnet die Bilder von {0} fps und gibt {1} fps aus.
-
-pt Deixa um rastro nos movimentos. Fica melhor gravando a 120 ou 144 fps (este é de {0}).
-en Leaves a trail on movement. Looks better when recording at 120 or 144 fps (this one is {0}).
-es Deja una estela en los movimientos. Queda mejor grabando a 120 o 144 fps (este es de {0}).
-de Zieht eine Spur bei Bewegungen. Am besten mit 120 oder 144 fps aufnehmen (dieses hat {0}).
 
 pt Só até 8 minutos
 en Only up to 8 minutes
@@ -4091,7 +4081,67 @@ en Provider
 es Operadora
 de Anbieter
 
+pt Teclado
+en Keyboard
+es Teclado
+de Tastatur
+
+pt Ficam abertos porque atrasavam o teclado (clique para tirar)
+en Kept open because they delayed the keyboard (click to remove)
+es Quedan abiertos porque retrasaban el teclado (clic para quitar)
+de Bleiben offen, weil sie die Tastatur verzögert haben (zum Entfernen klicken)
+
+pt Deixei o {0} aberto: congelado, ele atrasava o teclado.
+en I kept {0} open: while frozen, it delayed your keyboard.
+es Dejé {0} abierto: congelado, retrasaba el teclado.
+de {0} bleibt offen: Eingefroren hat es die Tastatur verzögert.
+
+pt Aparecer nas gravações e clipes
+en Show in recordings and clips
+es Aparecer en grabaciones y clips
+de In Aufnahmen und Clips zeigen
+
+pt Desligado, a barrinha fica só na sua tela e não sai nos vídeos.
+en When off, the bar stays only on your screen and doesn't show up in videos.
+es Apagado, la barra se ve solo en tu pantalla y no sale en los videos.
+de Ausgeschaltet bleibt die Leiste nur auf deinem Bildschirm und erscheint nicht in Videos.
+
+pt Borra os movimentos como nas edições profissionais. Feito pela placa de vídeo.
+en Blurs motion like professional edits do. Done by the graphics card.
+es Difumina el movimiento como en las ediciones profesionales. Lo hace la tarjeta gráfica.
+de Verwischt Bewegungen wie in Profi-Edits. Das übernimmt die Grafikkarte.
+
+pt O vídeo continua com {0} fps: só o que se move ganha rastro.
+en The video stays at {0} fps: only what moves gets a trail.
+es El video sigue a {0} fps: solo lo que se mueve deja estela.
+de Das Video bleibt bei {0} fps: Nur was sich bewegt, bekommt eine Spur.
+
 # ---- Novidades (NOVIDADES.md) ----
+
+pt Motion blur novo, como o dos editores profissionais: um rastro liso no rumo de cada movimento, sem travar o vídeo e sem perder quadros. Mira, placar e teclas continuam nítidos.
+en New motion blur, like the one in professional editors: a smooth trail in the direction of each movement, with no stutter and no dropped frames. Crosshair, HUD and keys stay sharp.
+es Nuevo motion blur, como el de los editores profesionales: una estela suave en la dirección de cada movimiento, sin trabar el video y sin perder cuadros. La mira, el marcador y las teclas siguen nítidos.
+de Neuer Motion Blur wie in Profi-Editoren: eine weiche Spur in Richtung jeder Bewegung, ohne Ruckeln und ohne Bildverlust. Fadenkreuz, HUD und Tasten bleiben scharf.
+
+pt O motion blur agora é um botão de ligar e uma barra de intensidade, em porcentagem.
+en Motion blur is now an on/off switch and a strength slider, in percent.
+es El motion blur ahora es un botón de encendido y una barra de intensidad, en porcentaje.
+de Motion Blur ist jetzt ein Ein-Aus-Schalter mit einem Stärkeregler in Prozent.
+
+pt Nova opção em Ajustes: a barrinha do topo pode aparecer nas gravações e clipes. Desligada, como vem, ela fica só na sua tela.
+en New option in Settings: the top bar can show up in recordings and clips. Off, as it comes, it stays only on your screen.
+es Nueva opción en Ajustes: la barra superior puede aparecer en las grabaciones y clips. Desactivada, como viene, se ve solo en tu pantalla.
+de Neue Option in den Einstellungen: Die obere Leiste kann in Aufnahmen und Clips erscheinen. Ausgeschaltet, wie vorgegeben, bleibt sie nur auf deinem Bildschirm.
+
+pt Congelar e o modo Focus agora conferem o teclado: se um programa congelado atrasar as teclas, ele volta a funcionar e o Free North avisa qual foi.
+en Freeze and Focus mode now check the keyboard: if a frozen program delays your keys, it is resumed and Free North tells you which one.
+es Congelar y el modo Focus ahora revisan el teclado: si un programa congelado retrasa las teclas, se reanuda y Free North te dice cuál fue.
+de Einfrieren und Focus-Modus prüfen jetzt die Tastatur: Verzögert ein eingefrorenes Programm die Tasten, wird es fortgesetzt und Free North sagt dir welches.
+
+pt O vídeo do editor pausa enquanto a cópia é salva, para não engasgar.
+en The editor video pauses while the copy is being saved, so it does not stutter.
+es El video del editor se pausa mientras se guarda la copia, para que no se trabe.
+de Das Video im Editor pausiert, während die Kopie gespeichert wird, damit es nicht ruckelt.
 
 pt Novo: o Free North agora tem Português, English, Español e Deutsch. O botão fica ao lado do Focus e a troca é na hora, sem fechar o programa.
 en New: Free North now comes in Português, English, Español and Deutsch. The button is next to Focus and it switches right away, without closing the program.

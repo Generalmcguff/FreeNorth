@@ -229,13 +229,19 @@ public sealed class Barra : Window
         alca = new WindowInteropHelper(this).Handle;
         // não recebe foco e não aparece no Alt+Tab
         SetWindowLongPtr(alca, -20, new IntPtr(GetWindowLongPtr(alca, -20).ToInt64() | 0x08000000 | 0x80));
-        SobreOJogo.EsconderDasGravacoes(this);      // a barrinha não sai nos vídeos
+        AplicarNasGravacoes();
         HwndSource.FromHwnd(alca)?.AddHook((IntPtr _, int mensagem, IntPtr _, IntPtr _, ref bool tratada) =>
         {
             if (mensagem != 0x21 /* WM_MOUSEACTIVATE */) return IntPtr.Zero;
             tratada = true;
             return new IntPtr(3);          // MA_NOACTIVATE: clica sem roubar o foco do jogo
         });
+    }
+
+    // A barrinha só sai nos vídeos se a pessoa pedir.
+    public void AplicarNasGravacoes()
+    {
+        if (alca != IntPtr.Zero) SobreOJogo.EsconderDasGravacoes(this, !app.Config.BarraNasGravacoes);
     }
 
     private void Posicionar()

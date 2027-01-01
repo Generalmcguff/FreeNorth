@@ -37,9 +37,11 @@ internal sealed class PainelDeEdicao : Border
     private DadosDoVideo? dados;
     private Cortes? cortes;
     private Compactacao compactar;
-    private Desfoque desfoque;
-    private readonly System.Windows.Controls.Primitives.UniformGrid forcas = new() { Rows = 1 };
+    private readonly System.Windows.Controls.Primitives.ToggleButton ligaBorrao;
+    private readonly Slider forca = new() { Minimum = 5, Maximum = 100, Value = 60, TickFrequency = 5, IsSnapToTickEnabled = true, IsEnabled = false };
+    private readonly TextBlock porcento = Ui.Texto("60%", 12.5, negrito: true);
     private readonly TextBlock sobreDesfoque = Ui.Suave("", 11);
+    private int Desfoque => ligaBorrao.IsChecked == true ? (int)forca.Value : 0;
     private CancellationTokenSource? cancelar;
 
     public bool Salvando => cancelar is not null;
@@ -96,31 +98,32 @@ internal sealed class PainelDeEdicao : Border
             lista.Children.Add(opcoes[i]);
         }
 
-        var nomesDasForcas = new[] { T("Não"), T("Leve"), T("Médio"), T("Forte") };       // na ordem de Desfoque
-        for (var i = 0; i < nomesDasForcas.Length; i++)
-        {
-            var forca = (Desfoque)i;
-            var botao = new RadioButton
-            {
-                Content = nomesDasForcas[i], GroupName = "Edicao_blur", IsChecked = i == 0, IsEnabled = false, Focusable = false,
-            };
-            botao.SetResourceReference(StyleProperty, "Segmento");
-            botao.Margin = new Thickness(0, 0, i < 3 ? 4 : 0, 4);
-            botao.Padding = new Thickness(2, 6, 2, 6);
-            botao.HorizontalContentAlignment = HorizontalAlignment.Center;
-            botao.Checked += (_, _) =>
-            {
-                desfoque = forca;
-                Atualizar();
-            };
-            AutomationProperties.SetAutomationId(botao, "Edicao_blur_" + i);
-            forcas.Children.Add(botao);
-        }
-        var tituloDesfoque = Ui.Texto(T("Motion blur"), 13);
-        tituloDesfoque.Margin = new Thickness(0, 10, 0, 6);
-        sobreDesfoque.Margin = new Thickness(0, 0, 0, 2);
+        // motion blur: um botão de ligar e a barra da intensidade
+        ligaBorrao = Ui.Chave(false, _ => { forca.IsEnabled = ligaBorrao!.IsChecked == true; Atualizar(); });
+        ligaBorrao.IsEnabled = false;
+        ligaBorrao.Focusable = false;
+        AutomationProperties.SetAutomationId(ligaBorrao, "Edicao_blur");
+        var tituloDesfoque = new DockPanel { Margin = new Thickness(0, 10, 0, 6) };
+        DockPanel.SetDock(ligaBorrao, Dock.Right);
+        tituloDesfoque.Children.Add(ligaBorrao);
+        var nomeDoBorrao = Ui.Texto(T("Motion blur"), 13);
+        nomeDoBorrao.VerticalAlignment = VerticalAlignment.Center;
+        tituloDesfoque.Children.Add(nomeDoBorrao);
+
+        forca.SetResourceReference(StyleProperty, "Deslizante");
+        forca.ValueChanged += (_, _) => { porcento.Text = $"{forca.Value:0}%"; Atualizar(); };
+        AutomationProperties.SetAutomationId(forca, "Edicao_blur_forca");
+        var linhaDaForca = new DockPanel();
+        porcento.Width = 40;
+        porcento.TextAlignment = TextAlignment.Right;
+        porcento.VerticalAlignment = VerticalAlignment.Center;
+        DockPanel.SetDock(porcento, Dock.Right);
+        linhaDaForca.Children.Add(porcento);
+        linhaDaForca.Children.Add(forca);
+
+        sobreDesfoque.Margin = new Thickness(0, 4, 0, 2);
         lista.Children.Add(tituloDesfoque);
-        lista.Children.Add(forcas);
+        lista.Children.Add(linhaDaForca);
         lista.Children.Add(sobreDesfoque);
 
         resumo.Margin = new Thickness(0, 6, 0, 10);
@@ -156,8 +159,8 @@ internal sealed class PainelDeEdicao : Border
     private void Liberar(bool sim)
     {
         foreach (var opcao in opcoes) opcao.IsEnabled = sim;
-        forcas.IsEnabled = sim;
-        foreach (RadioButton botao in forcas.Children) botao.IsEnabled = sim;
+        ligaBorrao.IsEnabled = sim;
+        forca.IsEnabled = sim && ligaBorrao.IsChecked == true;
     }
 
     public void Cancelar() => cancelar?.Cancel();
@@ -168,16 +171,15 @@ internal sealed class PainelDeEdicao : Border
         situacao.Visibility = Visibility.Visible;
     }
 
-    private PedidoDeEdicao Pedido(Compactacao nivel) => new(cortes!.Trechos(), cortes.Mudas.ToList(), nivel, desfoque);
+    private PedidoDeEdicao Pedido(Compactacao nivel) => new(cortes!.Trechos(), cortes.Mudas.ToList(), nivel, Desfoque);
 
     public void Atualizar()
     {
         if (dados is null || cortes is null) return;
-        var mudou = cortes.Cortado || cortes.Mudas.Count > 0 || compactar != Compactacao.Nao || desfoque != Desfoque.Nenhum;
-        sobreDesfoque.Text = desfoque == Desfoque.Nenhum
-            ? T("Deixa os movimentos mais fluidos. Feito pela placa de vídeo.")
-            : dados.Fps > 72 ? F($"Junta os quadros de {dados.Fps} fps e sai em {Borrao.FpsDeSaida(dados.Fps)} fps.")
-            : F($"Deixa um rastro nos movimentos. Fica melhor gravando a 120 ou 144 fps (este é de {dados.Fps}).");
+        var mudou = cortes.Cortado || cortes.Mudas.Count > 0 || compactar != Compactacao.Nao || Desfoque > 0;
+        sobreDesfoque.Text = Desfoque == 0
+            ? T("Borra os movimentos como nas edições profissionais. Feito pela placa de vídeo.")
+            : F($"O vídeo continua com {dados.Fps} fps: só o que se move ganha rastro.");
         var discord = Editor.Planejar(dados, Pedido(Compactacao.Discord));
         var longo = compactar == Compactacao.Discord && discord is null;
         salvar.IsEnabled = Salvando || mudou && !longo;

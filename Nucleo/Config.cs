@@ -47,6 +47,7 @@ public sealed class Config
     public bool ManterMusica { get; set; } = true;
     public bool ManterNavegador { get; set; }
     public List<string> NuncaMexer { get; set; } = new();
+    public List<string> EscutamTeclado { get; set; } = new();     // congelados, atrasavam as teclas: ficam abertos
     public bool Notificar { get; set; } = true;
     public bool FecharParaBandeja { get; set; } = true;
     public bool JaAvisouBandeja { get; set; }
@@ -55,6 +56,7 @@ public sealed class Config
     public string Destaque { get; set; } = "#5B8CFF";
     public bool Animacoes { get; set; } = true;
     public bool BarraNoJogo { get; set; } = true;
+    public bool BarraNasGravacoes { get; set; }                   // desligado: a barrinha fica só na tela
     public string VersaoVista { get; set; } = "";      // última versão cujas novidades a pessoa já viu
     public Dictionary<string, PerfilJogo> Perfis { get; set; } = new();
     public List<JogoAdicionado> Adicionados { get; set; } = new();

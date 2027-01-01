@@ -107,6 +107,8 @@ public sealed class Tocador : DockPanel
         exportar.PedirFechar += AlternarExportar;
         exportar.Mudou += () =>
         {
+            // enquanto salva, a prévia para: ela e o vídeo novo disputariam a placa de vídeo e tudo engasgaria
+            if (exportar.Salvando) tela.Pausar();
             voltar.Content = Conteudo(Icone("\uE72B"), exportar.Salvando ? T("Cancelar e voltar") : T("Voltar"));
             linha.IsEnabled = !exportar.Salvando;
             botaoExportar.IsEnabled = !exportar.Salvando;

@@ -89,6 +89,7 @@ public static class Protecao
         }
 
         if (config.NuncaMexer.Contains(p.Nome, StringComparer.OrdinalIgnoreCase)) return T("Sua lista");
+        if (config.EscutamTeclado.Contains(p.Nome, StringComparer.OrdinalIgnoreCase)) return T("Teclado");
         if (Essenciais.Contains(p.Nome)
             || Prefixos.Any(x => p.Nome.StartsWith(x, Igual))
             || Trechos.Any(x => p.Nome.Contains(x, Igual))
@@ -133,6 +134,7 @@ public static class Protecao
         if (p.Id <= 4 || p.SessaoWindows != sessao || p.Caminho is null || p.Criado == 0) return T("Sistema");
         if (doJogo.Contains(p.Id) || Catalogo.Todos(config).Any(j => j.CombinaNome(p.Nome))) return T("Jogo");
         if (config.NuncaMexer.Contains(p.Nome, StringComparer.OrdinalIgnoreCase)) return T("Sua lista");
+        if (config.EscutamTeclado.Contains(p.Nome, StringComparer.OrdinalIgnoreCase)) return T("Teclado");
 
         if (p.Nome.Equals("msedgewebview2", Igual))
         {

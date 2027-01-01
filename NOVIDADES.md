@@ -3,6 +3,13 @@
 <!-- Antes de publicar uma versao, escreva aqui o que mudou: "## 1.3.0 - data" e uma linha com "- " para cada item.
      O programa mostra este texto depois de atualizar, e o GitHub usa como descricao da versao. -->
 
+## 1.11.0 - 01/01/2027
+- Motion blur novo, como o dos editores profissionais: um rastro liso no rumo de cada movimento, sem travar o vídeo e sem perder quadros. Mira, placar e teclas continuam nítidos.
+- O motion blur agora é um botão de ligar e uma barra de intensidade, em porcentagem.
+- Nova opção em Ajustes: a barrinha do topo pode aparecer nas gravações e clipes. Desligada, como vem, ela fica só na sua tela.
+- Congelar e o modo Focus agora conferem o teclado: se um programa congelado atrasar as teclas, ele volta a funcionar e o Free North avisa qual foi.
+- O vídeo do editor pausa enquanto a cópia é salva, para não engasgar.
+
 ## 1.10.0 - 01/01/2027
 - Novo: o Free North agora tem Português, English, Español e Deutsch. O botão fica ao lado do Focus e a troca é na hora, sem fechar o programa.
 - O idioma vale para as abas, os avisos, o menu perto do relógio, a barrinha do jogo, o editor de vídeo, o keypad e esta lista de novidades. O instalador continua em português.

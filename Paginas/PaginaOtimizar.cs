@@ -123,16 +123,23 @@ public sealed class PaginaOtimizar : Pagina
             afetados.Children.Add(linha);
         }
 
-        if (Config.NuncaMexer.Count == 0) return;
-        var minha = Ui.Texto(T("Sua lista (clique para tirar)"), 12.5, "TextoSuave");
+        Selos(T("Sua lista (clique para tirar)"), Config.NuncaMexer, nome => Config.NuncaMexer = Config.NuncaMexer.Where(x => x != nome).ToList());
+        Selos(T("Ficam abertos porque atrasavam o teclado (clique para tirar)"), Config.EscutamTeclado,
+            nome => Config.EscutamTeclado = Config.EscutamTeclado.Where(x => x != nome).ToList());
+    }
+
+    private void Selos(string titulo, System.Collections.Generic.List<string> nomes, Action<string> tirarDaLista)
+    {
+        if (nomes.Count == 0) return;
+        var minha = Ui.Texto(titulo, 12.5, "TextoSuave");
         minha.Margin = new Thickness(0, 12, 0, 6);
         afetados.Children.Add(minha);
         var selos = new WrapPanel();
-        foreach (var nome in Config.NuncaMexer)
+        foreach (var nome in nomes)
         {
             var tirar = Ui.Botao(nome + "  ✕", () =>
             {
-                Config.NuncaMexer = Config.NuncaMexer.Where(x => x != nome).ToList();
+                tirarDaLista(nome);
                 Config.Salvar();
                 MostrarAfetados();
             }, principal: false);

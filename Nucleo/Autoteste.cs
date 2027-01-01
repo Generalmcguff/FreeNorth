@@ -14,6 +14,9 @@ internal static class Autoteste
 {
     public static int Rodar(string[] args)
     {
+        if (args[0] == "--teste-gancho") return TesteDoGancho.Rodar(args[1]);
+        if (args[0] == "--teste-escuta") return TesteDoGancho.Escutar(int.Parse(args[1]));
+        if (args[0] == "--teste-quieto") { Thread.Sleep(int.Parse(args[1]) * 1000); return 0; }
         if (args[0] == "--teste-qualidade")
             return Gravacao.TesteDeQualidade.Rodar(args[1], Enum.Parse<Gravacao.Qualidade>(args[2]), int.Parse(args[3]));
         if (args[0] == "--teste-teclado") return Gravacao.TesteDoTeclado.Rodar(args[1]);
@@ -31,6 +34,7 @@ internal static class Autoteste
         if (args[0] == "--teste-gerar")
             return Gravacao.TesteDeTrilhas.Gerar(args[1], int.Parse(args[2]), int.Parse(args[3]), args.Length > 4 && int.TryParse(args[4], out var fps) ? fps : 144);
         if (args[0] == "--teste-discord") return Gravacao.TesteDeTrilhas.Discord(args[1], args[2]);
+        if (args[0] == "--teste-barra") return Interface.TesteDaBarra.Rodar(args[1]);
         if (args[0] == "--teste-rede") return Interface.TesteDaRede.Rodar(args[1]);
         if (args[0] == "--teste-idioma") return Interface.TesteDeIdioma.Rodar(args[1], args[2]);
         if (args[0] == "--teste-busca") return Interface.TesteDaTela.Busca(args[1], args[2]);

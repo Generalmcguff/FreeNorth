@@ -46,7 +46,18 @@ public static class Reversivel
         return IntPtr.Zero;
     }
 
+    // Um programa foi deixado aberto porque, parado, atrasava o teclado ou o mouse do PC.
+    public static event Action<string>? PrendeuEntrada;
+
     public static int Congelar(IEnumerable<Proc> alvos)
+    {
+        var culpados = new List<string>();
+        var feitos = Suspender(alvos, culpados);
+        foreach (var nome in culpados) PrendeuEntrada?.Invoke(nome);     // fora da trava
+        return feitos;
+    }
+
+    private static int Suspender(IEnumerable<Proc> alvos, List<string> culpados)
     {
         lock (Trava)
         {
@@ -58,13 +69,37 @@ public static class Reversivel
             Estado.Congelados.AddRange(novos.Select(a => new Congelado(a.Id, a.Criado, a.Nome)));
             Gravar();
 
+            // um programa de cada vez (todos os processos dele), conferindo o teclado depois de cada um
+            var conferir = !SondaDeEntrada.Presa();     // já lento antes de mexer: não dá para saber de quem é a culpa
+            var enganos = 0;
             var feitos = 0;
-            foreach (var alvo in novos)
+            foreach (var programa in novos.GroupBy(a => a.Nome, StringComparer.OrdinalIgnoreCase))
             {
-                var alca = Abrir(alvo.Id, alvo.Criado, Nativo.PROCESS_SUSPEND_RESUME);
-                if (alca != IntPtr.Zero && Nativo.NtSuspendProcess(alca) == 0) feitos++;
-                else Estado.Congelados.RemoveAll(c => c.Pid == alvo.Id && c.Criado == alvo.Criado);
-                if (alca != IntPtr.Zero) Nativo.CloseHandle(alca);
+                var parados = new List<Proc>();
+                foreach (var alvo in programa)
+                {
+                    var alca = Abrir(alvo.Id, alvo.Criado, Nativo.PROCESS_SUSPEND_RESUME);
+                    if (alca != IntPtr.Zero && Nativo.NtSuspendProcess(alca) == 0) parados.Add(alvo);
+                    else Estado.Congelados.RemoveAll(c => c.Pid == alvo.Id && c.Criado == alvo.Criado);
+                    if (alca != IntPtr.Zero) Nativo.CloseHandle(alca);
+                }
+                if (!conferir || parados.Count == 0 || !SondaDeEntrada.Presa())
+                {
+                    feitos += parados.Count;
+                    continue;
+                }
+                foreach (var alvo in parados)
+                {
+                    var alca = Abrir(alvo.Id, alvo.Criado, Nativo.PROCESS_SUSPEND_RESUME);
+                    if (alca != IntPtr.Zero)
+                    {
+                        Nativo.NtResumeProcess(alca);
+                        Nativo.CloseHandle(alca);
+                    }
+                    Estado.Congelados.RemoveAll(c => c.Pid == alvo.Id && c.Criado == alvo.Criado);
+                }
+                if (!SondaDeEntrada.Presa()) culpados.Add(programa.Key);     // soltou e voltou ao normal: era ele
+                else if (++enganos >= 2) conferir = false;                    // o PC está lento por outro motivo
             }
             Gravar();
             return feitos;

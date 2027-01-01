@@ -28,13 +28,13 @@ internal static class SobreOJogo
     }
 
     // Aparece na tela, mas não sai nas gravações nem nos clipes (Windows 10 2004 ou mais novo).
-    public static bool EsconderDasGravacoes(Window janela)
+    public static bool EsconderDasGravacoes(Window janela, bool esconder = true)
     {
 #if AUTOTESTE
         // nos testes de tela é preciso conseguir fotografar estas janelas
         if (Environment.GetEnvironmentVariable("FN_FOTOGRAFAR") == "1") return true;
 #endif
-        return SetWindowDisplayAffinity(new WindowInteropHelper(janela).Handle, 0x11);
+        return SetWindowDisplayAffinity(new WindowInteropHelper(janela).Handle, esconder ? 0x11u : 0u);
     }
 
     // Fora do Alt+Tab; sem roubar o foco e, se pedido, deixando o clique passar.

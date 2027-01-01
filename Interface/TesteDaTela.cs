@@ -689,12 +689,18 @@ internal static class TesteDaTela
                 Tudo<RadioButton>(janela).First(r => System.Windows.Automation.AutomationProperties.GetAutomationId(r) == "Edicao_nivel_3").IsChecked = true;
                 await Task.Delay(1000);
                 // motion blur escolhido pela tela vai junto no salvar
-                Tudo<RadioButton>(janela).First(r => System.Windows.Automation.AutomationProperties.GetAutomationId(r) == "Edicao_blur_2").IsChecked = true;
+                Tudo<System.Windows.Controls.Primitives.ToggleButton>(janela).First(r => System.Windows.Automation.AutomationProperties.GetAutomationId(r) == "Edicao_blur").IsChecked = true;
                 await Task.Delay(500);
                 Foto(janela, Path.Combine(pasta, "editor_blur.png"));
                 Foto(janela, Path.Combine(pasta, "editor2.png"));
                 FotoComVideo(janela, Path.Combine(pasta, "video2.png"));
+                // com a prévia tocando, salvar tem de pausá-la
+                if (!tocador.Tocando) Clicar(janela, "Tocador_tocar");
+                await Task.Delay(700);
+                relato.AppendLine($"antes de salvar: previa tocando {tocador.Tocando}");
                 relato.AppendLine("salvar: " + Clicar(janela, "Edicao_salvar"));
+                await Task.Delay(150);
+                relato.AppendLine($"salvando: previa tocando {tocador.Tocando}, salvou {tocador.Salvou}");
                 for (var i = 0; i < 200 && !tocador.Salvou; i++) await Task.Delay(100);
                 await Task.Delay(500);
                 Foto(janela, Path.Combine(pasta, "editor3.png"));

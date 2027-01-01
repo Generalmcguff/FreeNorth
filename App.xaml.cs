@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
@@ -137,6 +138,15 @@ public partial class App : System.Windows.Application
         roblox.Tick += (_, _) => Roblox.Aplicar(Config);
         roblox.Start();
         Motor.Liberou += gb => Dispatcher.BeginInvoke(() => janela.Avisar(F($"{Ui.Memoria(gb * 1024)} de memória RAM liberados")));
+        Reversivel.PrendeuEntrada += nome => Dispatcher.BeginInvoke(() =>
+        {
+            if (Config.EscutamTeclado.Contains(nome, StringComparer.OrdinalIgnoreCase)) return;
+            Config.EscutamTeclado = new System.Collections.Generic.List<string>(Config.EscutamTeclado) { nome };
+            Config.Salvar();
+            var texto = F($"Deixei o {nome} aberto: congelado, ele atrasava o teclado.");
+            janela.Avisar(texto);
+            if (Config.Notificar) Bandeja.Avisar(texto);
+        });
 
         // Abrir o programa de novo traz a janela para a frente; o desinstalador pede para sair.
         Ouvir(Program.NomeSinal, Mostrar);
