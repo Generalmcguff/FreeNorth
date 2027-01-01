@@ -10,7 +10,7 @@ namespace FreeNorth.Gravacao;
 public enum FonteVideo { Jogo, Tela }
 public enum OrigemSom { Jogo, Tudo, Nenhum }
 public enum ModoClipes { Desligados, NoJogo, Sempre }
-public enum Qualidade { Leve, Boa, Alta, Maxima }
+public enum Qualidade { Leve, Boa, Alta, Maxima, Extrema }
 
 // Combinação de teclas no formato do RegisterHotKey do Windows.
 public sealed class Atalho
@@ -39,7 +39,9 @@ public sealed class Atalho
 public sealed class OpcoesGravador
 {
     public static readonly int[] Minutos = { 1, 2, 5, 10, 15, 30, 60 };
-    public static readonly int[] Taxas = { 30, 60, 80 };
+    public static readonly int[] Taxas = { 30, 60, 72, 80, 120, 144 };
+    public static readonly int[] Alturas = { 720, 1080, 1440 };
+    public const int TetoBits = 144_000_000;            // o máximo que a gravação usa
 
     public ModoClipes Clipes { get; set; } = ModoClipes.Desligados;
     public int MinutosDoClipe { get; set; } = 1;
@@ -59,19 +61,24 @@ public sealed class OpcoesGravador
 
     public const int SomBitsPorSegundo = 192_000;
 
+    // O valor mais próximo dos que o gravador aceita (o arquivo de opções pode ter sido mexido à mão).
+    [JsonIgnore] public int AlturaEfetiva => Altura <= 720 ? 720 : Altura <= 1080 ? 1080 : 1440;
+    [JsonIgnore] public int FpsEfetivo => Math.Clamp(Fps, 24, 144);
+
     public static int Bitrate(int largura, int altura, int fps, Qualidade qualidade)
     {
+        if (qualidade == Qualidade.Extrema) return TetoBits;
         double base1080p60 = qualidade switch
         {
             Qualidade.Leve => 8_000_000, Qualidade.Boa => 15_000_000, Qualidade.Alta => 25_000_000, _ => 40_000_000,
         };
         var escala = Math.Pow((double)largura * altura * fps / (1920.0 * 1080 * 60), 0.75);
-        return (int)Math.Max(2_000_000, base1080p60 * escala);
+        return (int)Math.Clamp(base1080p60 * escala, 2_000_000, TetoBits);
     }
 
     // Quanto o vídeo ocupa, para a tela explicar antes de a pessoa escolher.
     public double MegabytesPorMinuto() =>
-        (Bitrate(Altura * 16 / 9, Altura, Fps, Qualidade) + SomBitsPorSegundo) / 8.0 * 60 / 1048576;
+        (Bitrate(AlturaEfetiva * 16 / 9, AlturaEfetiva, FpsEfetivo, Qualidade) + SomBitsPorSegundo) / 8.0 * 60 / 1048576;
 
     [JsonIgnore]
     public string PastaEfetiva => Pasta.Length > 0 ? Pasta : PastaPadrao();

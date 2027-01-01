@@ -3,6 +3,14 @@
 <!-- Antes de publicar uma versao, escreva aqui o que mudou: "## 1.3.0 - data" e uma linha com "- " para cada item.
      O programa mostra este texto depois de atualizar, e o GitHub usa como descricao da versao. -->
 
+## 1.5.0 - 01/01/2027
+- Novo: gravação em até 1440p, 144 fps e 144 Mbps. O Free North avisa se o seu PC não der conta do que você escolheu.
+- Gravador mais leve: usa cerca de metade do codificador da placa de vídeo, sem perder nitidez, e não copia mais a tela inteira a cada quadro.
+- Vídeos mais suaves: a gravação acompanha o monitor, com bem menos quadros repetidos, e entrou a opção de 72 fps para monitores de 144 Hz.
+- Se o jogo estiver perdendo muito FPS, grave em 1080p a 60 fps ou em 720p.
+- O player ganhou o botão Tela cheia.
+- Instalador e atualização não param mais com o erro 403: se o GitHub recusar a consulta, seguem por outro caminho.
+
 ## 1.4.0 - 01/01/2027
 - Novo: gravador de tela do próprio Free North, na aba Gravador. Não precisa do Xbox Game Bar.
 - Grava em até 1080p e 80 fps usando a placa de vídeo, para não pesar no jogo.

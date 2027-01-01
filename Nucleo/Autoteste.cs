@@ -14,7 +14,26 @@ internal static class Autoteste
 {
     public static int Rodar(string[] args)
     {
+        if (args[0] == "--teste-qualidade")
+            return Gravacao.TesteDeQualidade.Rodar(args[1], Enum.Parse<Gravacao.Qualidade>(args[2]), int.Parse(args[3]));
+        if (args[0] == "--teste-cursor") return Gravacao.TesteDeQualidade.Cursores(args[1]);
+        if (args[0] == "--teste-codificador")
+            return Gravacao.TesteDeQualidade.Capacidade(args[1], int.Parse(args[2]), int.Parse(args[3]), int.Parse(args[4]), int.Parse(args[5]));
         if (args[0] == "--teste-fps") return TesteFps(args[1]);
+        // procura, baixa ao lado do próprio exe de teste e confere; não troca nada
+        if (args[0] == "--teste-atualizador")
+        {
+            var linha = System.Threading.Tasks.Task.Run(async () =>
+            {
+                if (await Atualizador.Procurar() is not { } nova) return "nenhuma versão nova";
+                await Atualizador.Baixar(nova, new Progress<double>());
+                return $"achou {nova.Versao}, {nova.Tamanho} bytes, impressão digital: {(nova.Sha256 is null ? "não" : "sim")}, baixou e conferiu";
+            });
+            try { File.WriteAllText(args[1], linha.GetAwaiter().GetResult()); }
+            catch (Exception e) { File.WriteAllText(args[1], "ERRO " + e.Message); }
+            Atualizador.LimparSobras();
+            return 0;
+        }
         if (args[0] == "--teste-admin") return TesteAdmin(args[1], int.Parse(args[2]), args[3]);
 
         if (args[0] == "--teste-guardiao")

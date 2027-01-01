@@ -59,9 +59,9 @@ internal sealed class Sessao : IDisposable
         pasta = opcoes.PastaEfetiva;
         Directory.CreateDirectory(pasta);
 
-        var altura = opcoes.Altura <= 720 ? 720 : 1080;
+        var altura = opcoes.AlturaEfetiva;
         var largura = altura * 16 / 9;
-        var fps = Math.Clamp(opcoes.Fps, 24, 80);
+        var fps = opcoes.FpsEfetivo;
         var bitrate = OpcoesGravador.Bitrate(largura, altura, fps, opcoes.Qualidade);
 
         foreach (var recuperado in EscritorMp4.Recuperar(pasta))
@@ -154,9 +154,11 @@ internal sealed class Sessao : IDisposable
 
     private void Filmar()
     {
-        var fps = Math.Clamp(opcoes.Fps, 24, 80);
+        var fps = opcoes.FpsEfetivo;
         var periodo = Relogio.Segundo / fps;
-        var texturas = new ID3D11Texture2D[12];
+        // o codificador segura alguns quadros antes de devolver: a 144 fps são mais
+        var texturas = new ID3D11Texture2D[Math.Max(12, fps / 7)];
+        var segundosAbaixo = 0;
         var enviadoEm = new long[texturas.Length];
         using var relogio = new Temporizador();
         try
@@ -167,10 +169,13 @@ internal sealed class Sessao : IDisposable
             var pendente = true;
             var origemAtual = new RawRect();
             long proximo = Relogio.Agora() - inicio, marca = proximo, naMarca = 0;
+            long vblank = 0, refresco = 0, reler = 0;
 
             while (!parar.IsSet)
             {
-                relogio.Esperar(inicio + proximo - Relogio.Agora());
+                // compasso do monitor, relido a cada segundo para não ir escorregando
+                if (proximo >= reler) (vblank, refresco, reler) = (Compasso.Ultimo(), Compasso.Periodo(), proximo + Relogio.Segundo);
+                relogio.Esperar(Compasso.Alinhar(inicio + proximo, periodo, vblank, refresco) - Relogio.Agora());
                 var atraso = Relogio.Agora() - inicio - proximo;
                 if (atraso > periodo * 3)
                 {
@@ -180,7 +185,7 @@ internal sealed class Sessao : IDisposable
                 }
 
                 var (origem, visivel) = Origem();
-                if (visivel && captura.Atualizar(opcoes.Cursor)) pendente = true;
+                if (visivel && captura.Pegar(opcoes.Cursor)) pendente = true;
                 if (visivel && !origem.Equals(origemAtual))
                 {
                     origemAtual = origem;
@@ -199,9 +204,11 @@ internal sealed class Sessao : IDisposable
                             {
                                 var j = (Math.Max(0, atual) + passo) % texturas.Length;
                                 if (j == atual || enviadoEm[j] > video.Produzidos) continue;
-                                captura.Converter(texturas[j], origemAtual);
-                                atual = j;
-                                pendente = false;
+                                if (captura.Converter(texturas[j], origemAtual))
+                                {
+                                    atual = j;
+                                    pendente = false;
+                                }
                                 break;
                             }
                         }
@@ -214,6 +221,7 @@ internal sealed class Sessao : IDisposable
                     }
                 }
 
+                captura.Soltar();
                 if (video.Falha is { } falha) throw new InvalidOperationException("O codificador de vídeo parou.", falha);
 
                 if (proximo - marca >= Relogio.Segundo)
@@ -221,6 +229,14 @@ internal sealed class Sessao : IDisposable
                     var agora = Interlocked.Read(ref quadros);
                     fpsMedido = (agora - naMarca) * (double)Relogio.Segundo / (proximo - marca);
                     (marca, naMarca) = (proximo, agora);
+                    // avisa uma vez se a placa não está acompanhando o que foi escolhido
+                    if (visivel && agora > 0 && fpsMedido < fps * 0.9) segundosAbaixo++;
+                    else if (segundosAbaixo < 6) segundosAbaixo = 0;
+                    if (segundosAbaixo == 6)
+                    {
+                        segundosAbaixo = 7;
+                        Avisar($"Seu PC não está dando conta de {captura.AlturaSaida}p a {fps} fps: o vídeo sai com menos quadros. Escolha menos fps ou uma resolução menor.");
+                    }
                 }
                 proximo += periodo;
             }
@@ -250,6 +266,9 @@ internal sealed class Sessao : IDisposable
         // Alt+Tab: não grava o que está por cima do jogo.
         GetWindowThreadProcessId(GetForegroundWindow(), out var pidNaFrente);
         GetWindowThreadProcessId(alvo, out var pidAlvo);
+#if AUTOTESTE
+        if (Environment.GetEnvironmentVariable("FN_SEMPRE_VISIVEL") == "1") pidNaFrente = pidAlvo;   // teste sem roubar o foco
+#endif
         if (IsIconic(alvo) || pidNaFrente != pidAlvo) return (inteiro, false);
 
         var ponto = new Ponto();
@@ -323,7 +342,7 @@ internal sealed class Sessao : IDisposable
 
     private FormatoDoVideo Formato() => new()
     {
-        Largura = captura.LarguraSaida, Altura = captura.AlturaSaida, Fps = Math.Clamp(opcoes.Fps, 24, 80),
+        Largura = captura.LarguraSaida, Altura = captura.AlturaSaida, Fps = opcoes.FpsEfetivo,
         Sps = video.Sps!, Pps = video.Pps!, Som = TemSom,
     };
 

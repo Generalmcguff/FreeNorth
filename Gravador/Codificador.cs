@@ -35,14 +35,18 @@ internal sealed class CodificadorDeVideo : IDisposable
     private readonly Thread linha;
     private readonly Action<Pacote> entregar;
     private ICodecAPI? ajustes;
+    private readonly uint esforco;
     private readonly AutoResetEvent chegouPedido = new(false);
     private long produzidos;
     private int pedidos;
     private volatile bool fechando;
 
-    public CodificadorDeVideo(ID3D11Device aparelho, int largura, int altura, int fps, int bitrate, Action<Pacote> entregar)
+    // esforco: 0 = o mais leve para a placa, 100 = a melhor compressão. Em 33 a placa AMD faz o dobro de
+    // quadros que em 66 com a mesma nitidez (medido: diferença de 0,2 dB), então sobra mais para o jogo.
+    public CodificadorDeVideo(ID3D11Device aparelho, int largura, int altura, int fps, int bitrate, Action<Pacote> entregar, int esforco = 33)
     {
         this.entregar = entregar;
+        this.esforco = (uint)esforco;
         gerente = MediaFactory.MFCreateDXGIDeviceManager();
         gerente.ResetDevice(aparelho).CheckError();
 
@@ -86,10 +90,10 @@ internal sealed class CodificadorDeVideo : IDisposable
         ajustes = Marshal.GetObjectForIUnknown(mft.NativePointer) as ICodecAPI;
         Ajustar(Codec.ControleDeTaxa, 1u);                       // variável com teto
         Ajustar(Codec.TaxaMedia, (uint)bitrate);
-        Ajustar(Codec.TaxaMaxima, (uint)Math.Min(int.MaxValue, bitrate * 3L / 2));
+        Ajustar(Codec.TaxaMaxima, (uint)Math.Max(bitrate, Math.Min(OpcoesGravador.TetoBits, bitrate * 3L / 2)));   // picos até 144 Mbps
         Ajustar(Codec.IntervaloChave, (uint)fps);                // um quadro-chave por segundo
         Ajustar(Codec.QuadrosB, 0u);
-        Ajustar(Codec.QualidadeVelocidade, 66u);
+        Ajustar(Codec.QualidadeVelocidade, esforco);
         // Sem o modo "baixo atraso": nele a placa só pede o quadro seguinte depois de devolver o anterior,
         // e a 80 fps em 1080p isso perde quadros.
 

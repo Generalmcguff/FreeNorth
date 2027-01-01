@@ -19,7 +19,7 @@ Como o executável não tem assinatura digital paga, o Windows pode mostrar "O W
 
 ## Gravador
 
-- Grava em até 1080p e 80 fps. A imagem é codificada pela placa de vídeo (H.264), então pesa pouco no processador.
+- Grava em até 1440p, 144 fps e 144 Mbps (o que o PC aguenta depende da placa de vídeo). A imagem é codificada pela placa (H.264), então pesa pouco no processador.
 - Clipes: com eles ligados, os últimos minutos (de 1 min a 1 hora) ficam numa pasta temporária `.reserva` dentro da pasta dos vídeos e são apagados sozinhos.
 - Grava só o jogo ou uma tela inteira; som do jogo, de tudo ou nenhum; microfone opcional.
 - Atalhos padrão, que dá para trocar: Ctrl+Alt+R grava, Ctrl+Alt+S salva o clipe, Ctrl+Alt+V abre as opções.

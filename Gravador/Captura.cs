@@ -10,8 +10,9 @@ using Vortice.DXGI;
 
 namespace FreeNorth.Gravacao;
 
-// Pega a imagem do monitor direto na placa de vídeo, desenha o cursor e converte e redimensiona
-// para o formato do codificador. Nada passa pelo processador, por isso quase não pesa no jogo.
+// Pega a imagem do monitor direto na placa de vídeo, converte e redimensiona para o formato do
+// codificador e desenha o cursor. A imagem é convertida direto da que o Windows empresta, sem copiar
+// a tela inteira antes (a cópia custava uns 5% de FPS no jogo).
 internal sealed class Captura : IDisposable
 {
     public ID3D11Device Aparelho { get; }
@@ -32,16 +33,22 @@ internal sealed class Captura : IDisposable
     private readonly ID3D11VideoContext1 contextoVideo;
     private readonly ID3D11VideoProcessorEnumerator enumerador;
     private readonly ID3D11VideoProcessor processador;
-    private readonly ID3D11Texture2D tela, comCursor;
-    private readonly ID3D11VideoProcessorInputView vistaTela, vistaCursor;
+    private readonly ID3D11Texture2D tela;                   // cópia da imagem, só quando não dá para converter na hora
+    private readonly ID3D11VideoProcessorInputView vistaTela;
+    private readonly Dictionary<IntPtr, ID3D11VideoProcessorInputView> fontes = new();
+    private readonly Ponteiro ponteiro;
+    private readonly uint esperaPorImagem;
     private readonly Dictionary<IntPtr, ID3D11VideoProcessorOutputView> destinos = new();
     private readonly int larguraImagem, alturaImagem;
     private readonly ModeRotation rotacao;
 
-    private bool cursorDesenhado;
-    private IntPtr cursorAtual;
-    private int cursorX, cursorY, ajusteX, ajusteY;
     private long proximaTentativa;
+    private ID3D11Texture2D? quadro;        // a imagem do monitor, emprestada pelo Windows até Soltar()
+    private bool emprestado;                // há um empréstimo para devolver
+    private bool novaSemUso;                // chegou imagem nova que ainda não foi para o vídeo
+    private bool copiaValida;               // "tela" tem a imagem atual
+    private bool semDireta;                 // a placa não converte direto da imagem emprestada
+    private (IntPtr Forma, int X, int Y) cursor;
 
     public Captura(string nomeTela, int larguraSaida, int alturaSaida, int fps)
     {
@@ -65,8 +72,10 @@ internal sealed class Captura : IDisposable
         // Prioridade na placa: o jogo não deixa o gravador esperando.
         using (var dxgi = Aparelho.QueryInterface<IDXGIDevice>()) dxgi.SetGPUThreadPriority(5);
 
-        tela = Textura(ResourceOptionFlags.None);
-        comCursor = Textura(ResourceOptionFlags.GdiCompatible);
+        tela = Textura();
+        ponteiro = new Ponteiro(Aparelho);
+        // metade do tempo entre dois quadros, no máximo 5 ms
+        esperaPorImagem = (uint)Math.Clamp(500 / fps, 1, 5);
 
         video = Aparelho.QueryInterface<ID3D11VideoDevice>();
         contextoVideo = contexto.QueryInterface<ID3D11VideoContext1>();
@@ -87,7 +96,6 @@ internal sealed class Captura : IDisposable
 
         var entrada = new VideoProcessorInputViewDescription { ViewDimension = VideoProcessorInputViewDimension.Texture2D };
         vistaTela = video.CreateVideoProcessorInputView(tela, enumerador, entrada);
-        vistaCursor = video.CreateVideoProcessorInputView(comCursor, enumerador, entrada);
 
         contextoVideo.VideoProcessorSetStreamFrameFormat(processador, 0, VideoFrameFormat.Progressive);
         contextoVideo.VideoProcessorSetStreamAutoProcessingMode(processador, 0, false);   // sem "melhorias" do driver
@@ -124,13 +132,13 @@ internal sealed class Captura : IDisposable
         return principal ?? throw new InvalidOperationException("Não encontrei nenhum monitor para gravar.");
     }
 
-    private ID3D11Texture2D Textura(ResourceOptionFlags opcoes)
+    private ID3D11Texture2D Textura()
     {
         var descricao = new Texture2DDescription
         {
             Width = (uint)larguraImagem, Height = (uint)alturaImagem, MipLevels = 1, ArraySize = 1,
             Format = Format.B8G8R8A8_UNorm, SampleDescription = new SampleDescription(1, 0), Usage = ResourceUsage.Default,
-            BindFlags = BindFlags.RenderTarget | BindFlags.ShaderResource, MiscFlags = opcoes,
+            BindFlags = BindFlags.RenderTarget | BindFlags.ShaderResource,
         };
         return Aparelho.CreateTexture2D(descricao);
     }
@@ -152,72 +160,134 @@ internal sealed class Captura : IDisposable
         }
     }
 
-    // Traz a imagem mais nova. Devolve true se algo mudou desde a última vez.
-    public bool Atualizar(bool mostrarCursor)
+    // Traz a imagem mais nova e a segura até Soltar(). Devolve true se há algo novo para o vídeo.
+    public bool Pegar(bool mostrarCursor)
     {
         if (duplicacao is null && !Duplicar()) return false;
 
-        var mudou = false;
-        var resultado = duplicacao!.AcquireNextFrame(0, out var quadro, out var recurso);
+        var nova = false;
+        // A imagem nova pode chegar uns milissegundos depois do pedido: espera um pouco em vez de repetir a anterior.
+        var resultado = duplicacao!.AcquireNextFrame(esperaPorImagem, out var info, out var recurso);
         if (resultado.Success)
         {
-            using (recurso)
+            emprestado = true;
+            using (recurso) quadro = recurso.QueryInterface<ID3D11Texture2D>();
+            var medida = quadro.Description;
+            if (medida.Width != larguraImagem || medida.Height != alturaImagem) SoltarQuadro();
+            else if (info.LastPresentTime != 0 || !TemImagem)
             {
-                if (quadro.LastPresentTime != 0 || !TemImagem)
-                {
-                    using var textura = recurso.QueryInterface<ID3D11Texture2D>();
-                    var medida = textura.Description;
-                    if (medida.Width == larguraImagem && medida.Height == alturaImagem)
-                    {
-                        contexto.CopyResource(tela, textura);
-                        TemImagem = true;
-                        mudou = true;
-                    }
-                }
+                nova = novaSemUso = TemImagem = true;
+                copiaValida = false;
             }
-            duplicacao.ReleaseFrame();
         }
         else if (resultado != Vortice.DXGI.ResultCode.WaitTimeout)
         {
-            duplicacao.Dispose();
-            duplicacao = null;
+            FecharDuplicacao();
             return false;
         }
 
-        return Cursor(mostrarCursor, mudou) || mudou;
+        var agora = LerCursor(mostrarCursor);
+        var mexeu = agora != cursor;
+        cursor = agora;
+        return nova || mexeu;
     }
 
-    private bool Cursor(bool mostrar, bool telaMudou)
+    // Devolve a imagem ao Windows. Se ela era nova e não foi usada (codificador ocupado), guarda uma cópia.
+    public void Soltar()
+    {
+        if (!emprestado) return;
+        if (novaSemUso) Copiar();
+        SoltarQuadro();
+        duplicacao?.ReleaseFrame();
+        emprestado = false;
+    }
+
+    private void SoltarQuadro()
+    {
+        quadro?.Dispose();
+        quadro = null;
+    }
+
+    private void Copiar()
+    {
+        if (quadro is null) return;
+        contexto.CopyResource(tela, quadro);
+        copiaValida = true;
+        novaSemUso = false;
+    }
+
+    private void FecharDuplicacao()
+    {
+        SoltarQuadro();
+        foreach (var vista in fontes.Values) vista.Dispose();
+        fontes.Clear();
+        duplicacao?.Dispose();
+        duplicacao = null;
+        emprestado = false;
+    }
+
+    // De onde converter agora: da própria imagem emprestada ou, se não der, da cópia.
+    private ID3D11VideoProcessorInputView? Fonte()
+    {
+        if (quadro is not null && !semDireta)
+        {
+            if (fontes.TryGetValue(quadro.NativePointer, out var pronta)) return pronta;
+            try
+            {
+                var entrada = new VideoProcessorInputViewDescription { ViewDimension = VideoProcessorInputViewDimension.Texture2D };
+                if (fontes.Count > 8)
+                {
+                    foreach (var velha in fontes.Values) velha.Dispose();
+                    fontes.Clear();
+                }
+                return fontes[quadro.NativePointer] = video.CreateVideoProcessorInputView(quadro, enumerador, entrada);
+            }
+            catch (SharpGenException e)
+            {
+                semDireta = true;
+                Registro.Anotar("Converter direto da tela não funciona nesta placa: " + e.Message);
+            }
+        }
+        if (quadro is not null) Copiar();
+        return copiaValida ? vistaTela : null;
+    }
+
+    private (IntPtr, int, int) LerCursor(bool mostrar)
     {
         var info = new CursorInfo { Tamanho = Marshal.SizeOf<CursorInfo>() };
         var visivel = mostrar && rotacao is ModeRotation.Identity or ModeRotation.Unspecified
             && GetCursorInfo(ref info) && (info.Estado & 1) != 0 && info.Cursor != IntPtr.Zero
             && info.X >= Esquerda - 64 && info.X < Esquerda + LarguraMonitor && info.Y >= Topo - 64 && info.Y < Topo + AlturaMonitor;
-        if (!visivel)
-        {
-            if (!cursorDesenhado) return false;
-            cursorDesenhado = false;
-            return true;
-        }
-        if (cursorDesenhado && !telaMudou && info.Cursor == cursorAtual && info.X == cursorX && info.Y == cursorY) return false;
-
-        if (info.Cursor != cursorAtual && GetIconInfo(info.Cursor, out var desenho))
-        {
-            (ajusteX, ajusteY) = (desenho.PontoX, desenho.PontoY);
-            if (desenho.Mascara != IntPtr.Zero) DeleteObject(desenho.Mascara);
-            if (desenho.Cor != IntPtr.Zero) DeleteObject(desenho.Cor);
-        }
-        (cursorAtual, cursorX, cursorY) = (info.Cursor, info.X, info.Y);
-
-        contexto.CopyResource(comCursor, tela);
-        using var superficie = comCursor.QueryInterface<IDXGISurface1>();
-        var tintas = superficie.GetDC(false);
-        DrawIconEx(tintas, info.X - Esquerda - ajusteX, info.Y - Topo - ajusteY, info.Cursor, 0, 0, 0, IntPtr.Zero, 3);
-        superficie.ReleaseDC(null);
-        cursorDesenhado = true;
-        return true;
+        return visivel ? (info.Cursor, info.X - Esquerda, info.Y - Topo) : default;
+    }
+#if AUTOTESTE
+    // O teste de qualidade põe uma imagem desenhada no lugar da captura.
+    public void CarregarTeste(byte[] bgra)
+    {
+        contexto.UpdateSubresource(bgra, tela, 0, (uint)(larguraImagem * 4));
+        TemImagem = copiaValida = true;
+        novaSemUso = false;
     }
 
+    // Põe um cursor do Windows numa posição da imagem de teste; ele entra no próximo Converter.
+    public void CursorTeste(IntPtr forma, int x, int y) => cursor = (forma, x, y);
+
+    // Lê um quadro convertido (NV12) de volta da placa: brilho e, depois, a cor.
+    public byte[] LerTeste(ID3D11Texture2D destino)
+    {
+        var descricao = destino.Description;
+        descricao.Usage = ResourceUsage.Staging;
+        descricao.BindFlags = BindFlags.None;
+        descricao.CPUAccessFlags = CpuAccessFlags.Read;
+        using var copia = Aparelho.CreateTexture2D(descricao);
+        contexto.CopyResource(copia, destino);
+        var mapa = contexto.Map(copia, 0, MapMode.Read);
+        var dados = new byte[LarguraSaida * AlturaSaida * 3 / 2];
+        for (var y = 0; y < AlturaSaida * 3 / 2; y++) Marshal.Copy(mapa.DataPointer + y * (int)mapa.RowPitch, dados, y * LarguraSaida, LarguraSaida);
+        contexto.Unmap(copia, 0);
+        return dados;
+    }
+#endif
     // Quadro vazio no formato do codificador.
     public ID3D11Texture2D CriarDestino()
     {
@@ -236,8 +306,10 @@ internal sealed class Captura : IDisposable
     }
 
     // origem = pedaço do monitor (em pixels dele) que vai para o vídeo, sem distorcer.
-    public void Converter(ID3D11Texture2D destino, RawRect origem)
+    // false = não há imagem à mão agora (o quadro anterior continua valendo).
+    public bool Converter(ID3D11Texture2D destino, RawRect origem)
     {
+        if (Fonte() is not { } fonte) return false;
         if (!destinos.TryGetValue(destino.NativePointer, out var vista))
         {
             var descricao = new VideoProcessorOutputViewDescription { ViewDimension = VideoProcessorOutputViewDimension.Texture2D };
@@ -247,12 +319,15 @@ internal sealed class Captura : IDisposable
         if (rotacao is not (ModeRotation.Identity or ModeRotation.Unspecified))
             origem = new RawRect(0, 0, larguraImagem, alturaImagem);
 
+        var area = Encaixar(origem.Right - origem.Left, origem.Bottom - origem.Top);
         contextoVideo.VideoProcessorSetStreamSourceRect(processador, 0, true, origem);
-        contextoVideo.VideoProcessorSetStreamDestRect(processador, 0, true, Encaixar(origem.Right - origem.Left, origem.Bottom - origem.Top));
-        var fluxo = new VideoProcessorStream { Enable = true, InputSurface = cursorDesenhado ? vistaCursor : vistaTela };
+        contextoVideo.VideoProcessorSetStreamDestRect(processador, 0, true, area);
+        var fluxo = new VideoProcessorStream { Enable = true, InputSurface = fonte };
         contextoVideo.VideoProcessorBlt(processador, vista, 0, 1, new[] { fluxo }).CheckError();
+        if (cursor.Forma != IntPtr.Zero) ponteiro.Desenhar(destino, cursor.Forma, cursor.X, cursor.Y, origem, area);
+        novaSemUso = false;
+        return true;
     }
-
     // Centralizado com faixas pretas quando o formato não é o mesmo.
     private RawRect Encaixar(int largura, int altura)
     {
@@ -267,16 +342,15 @@ internal sealed class Captura : IDisposable
 
     public void Dispose()
     {
-        duplicacao?.Dispose();
+        FecharDuplicacao();
         foreach (var vista in destinos.Values) vista.Dispose();
+        ponteiro.Dispose();
         vistaTela.Dispose();
-        vistaCursor.Dispose();
         processador.Dispose();
         enumerador.Dispose();
         contextoVideo.Dispose();
         video.Dispose();
         tela.Dispose();
-        comCursor.Dispose();
         contexto.Dispose();
         Aparelho.Dispose();
         monitor.Dispose();
@@ -286,11 +360,5 @@ internal sealed class Captura : IDisposable
     [StructLayout(LayoutKind.Sequential)]
     private struct CursorInfo { public int Tamanho, Estado; public IntPtr Cursor; public int X, Y; }
 
-    [StructLayout(LayoutKind.Sequential)]
-    private struct IconInfo { public int Icone, PontoX, PontoY; public IntPtr Mascara, Cor; }
-
     [DllImport("user32.dll")] private static extern bool GetCursorInfo(ref CursorInfo info);
-    [DllImport("user32.dll")] private static extern bool GetIconInfo(IntPtr icone, out IconInfo info);
-    [DllImport("user32.dll")] private static extern bool DrawIconEx(IntPtr tintas, int x, int y, IntPtr icone, int largura, int altura, int passo, IntPtr pincel, int opcoes);
-    [DllImport("gdi32.dll")] private static extern bool DeleteObject(IntPtr objeto);
 }

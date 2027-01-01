@@ -119,7 +119,12 @@ namespace FreeNorthInstalador
             }
             catch (Exception erro)
             {
-                Dizer("Não deu para instalar:\n" + erro.Message);
+                var passo = estado.Text.Split('\n')[0].TrimEnd('.');
+                var web = erro as WebException;
+                var resposta = web == null ? null : web.Response as HttpWebResponse;
+                var motivo = resposta != null ? "o servidor recusou (erro " + (int)resposta.StatusCode + ")"
+                    : web != null ? "sem conexão com o servidor" : erro.Message;
+                Dizer("Não deu para instalar: " + motivo + "\nParou em: " + passo);
                 cheio.Width = 0;
             }
         }
@@ -178,7 +183,42 @@ namespace FreeNorthInstalador
             return cliente;
         }
 
+        // O GitHub aceita poucas consultas por hora de cada conexão de internet, e várias operadoras
+        // dividem a mesma conexão entre muitos clientes. Se ele recusar, segue pelo endereço comum.
         private static async Task<Versao> Procurar()
+        {
+            try { return await PelaConsulta(); }
+            catch (WebException) { }
+            return await Task.Run(new Func<Versao>(PeloEndereco));
+        }
+
+        private static Versao PeloEndereco()
+        {
+            var releases = "https://github.com/" + Repo.Nome + "/releases/";
+            var pedido = Pedido(releases + "latest", "GET");
+            pedido.AllowAutoRedirect = false;
+            string pagina;
+            using (var resposta = pedido.GetResponse()) pagina = resposta.Headers["Location"];
+
+            // a página "latest" só aponta para .../releases/tag/v1.2.3
+            var marca = pagina == null ? -1 : pagina.LastIndexOf("/tag/", StringComparison.Ordinal);
+            if (marca < 0) throw new Exception("Nenhuma versão publicada ainda.");
+            var etiqueta = pagina.Substring(marca + 5);
+
+            var versao = new Versao { Numero = etiqueta.TrimStart('v', 'V'), Endereco = releases + "download/" + etiqueta + "/" + Arquivo };
+            using (var resposta = Pedido(versao.Endereco, "HEAD").GetResponse()) versao.Tamanho = resposta.ContentLength;
+            return versao;
+        }
+
+        private static HttpWebRequest Pedido(string endereco, string metodo)
+        {
+            var pedido = (HttpWebRequest)WebRequest.Create(endereco);
+            pedido.UserAgent = "FreeNorth-Instalador";
+            pedido.Method = metodo;
+            return pedido;
+        }
+
+        private static async Task<Versao> PelaConsulta()
         {
             string texto;
             using (var cliente = Cliente())
@@ -217,11 +257,20 @@ namespace FreeNorthInstalador
 
         private static void Conferir(string arquivo, Versao versao)
         {
-            string soma;
-            using (var sha = SHA256.Create())
-            using (var fluxo = File.OpenRead(arquivo))
-                soma = BitConverter.ToString(sha.ComputeHash(fluxo)).Replace("-", "");
-            if (new FileInfo(arquivo).Length == versao.Tamanho && soma.Equals(versao.Sha256, StringComparison.OrdinalIgnoreCase)) return;
+            var confere = new FileInfo(arquivo).Length == versao.Tamanho;
+            if (confere && versao.Sha256 != null)
+            {
+                using (var sha = SHA256.Create())
+                using (var fluxo = File.OpenRead(arquivo))
+                    confere = BitConverter.ToString(sha.ComputeHash(fluxo)).Replace("-", "").Equals(versao.Sha256, StringComparison.OrdinalIgnoreCase);
+            }
+            else if (confere)
+            {
+                // sem a impressão digital: ao menos tem de ser o Free North daquela versão
+                var dados = FileVersionInfo.GetVersionInfo(arquivo);
+                confere = dados.ProductName == "Free North" && (dados.FileVersion ?? "").StartsWith(versao.Numero + ".");
+            }
+            if (confere) return;
             File.Delete(arquivo);
             throw new Exception("O arquivo baixado não confere com o publicado.");
         }

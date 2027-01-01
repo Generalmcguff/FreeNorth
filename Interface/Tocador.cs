@@ -12,18 +12,18 @@ namespace FreeNorth.Interface;
 // Toca um vídeo gravado dentro do próprio programa.
 public sealed class Tocador : DockPanel
 {
-    private readonly MediaElement tela = new() { LoadedBehavior = MediaState.Manual, UnloadedBehavior = MediaState.Close, ScrubbingEnabled = true };
+    private readonly TelaDeVideo tela;
     private readonly DispatcherTimer relogio = new() { Interval = TimeSpan.FromMilliseconds(200) };
     private readonly Button botao;
     private readonly TextBlock tempo = Ui.Suave("0:00", 12);
     private readonly Border cheio = new() { CornerRadius = new CornerRadius(3), HorizontalAlignment = HorizontalAlignment.Left, Width = 0 };
     private readonly Grid trilho = new() { Height = 18, Background = Brushes.Transparent, Cursor = Cursors.Hand };
-    private bool tocando;
 
     public Tocador(Video video, Action fechar)
     {
         Margin = new Thickness(40, 30, 40, 30);
         Focusable = true;
+        tela = new TelaDeVideo(video.Caminho);
 
         var cima = new DockPanel { Margin = new Thickness(0, 0, 0, 12) };
         var sair = Ui.Botao("Fechar", fechar, principal: false);
@@ -38,13 +38,16 @@ public sealed class Tocador : DockPanel
 
         botao = Ui.Botao("Pausar", Alternar);
         botao.MinWidth = 96;
+        var grande = Ui.Botao("Tela cheia", () => TelaCheia(video.Caminho), principal: false);
+        System.Windows.Automation.AutomationProperties.SetAutomationId(grande, "Tocador_telaCheia");
+        grande.ToolTip = "Ver no tamanho real (Esc volta)";
         var pasta = Ui.Botao("Mostrar na pasta", () => Mostrar(video.Caminho), principal: false);
         var fora = Ui.Botao("Abrir no Windows", () =>
         {
             Pausar();
             Process.Start("explorer.exe", $"\"{video.Caminho}\"");   // abre como usuário comum, não como administrador
         }, principal: false);
-        pasta.Margin = fora.Margin = new Thickness(8, 0, 0, 0);
+        grande.Margin = pasta.Margin = fora.Margin = new Thickness(8, 0, 0, 0);
 
         var trilha = new Border { Height = 6, CornerRadius = new CornerRadius(3), VerticalAlignment = VerticalAlignment.Center };
         trilha.SetResourceReference(Border.BackgroundProperty, "Trilho");
@@ -60,28 +63,26 @@ public sealed class Tocador : DockPanel
         SetDock(botao, Dock.Left);
         SetDock(fora, Dock.Right);
         SetDock(pasta, Dock.Right);
+        SetDock(grande, Dock.Right);
         SetDock(tempo, Dock.Right);
         tempo.VerticalAlignment = VerticalAlignment.Center;
         tempo.Margin = new Thickness(12, 0, 8, 0);
         baixo.Children.Add(botao);
         baixo.Children.Add(fora);
         baixo.Children.Add(pasta);
+        baixo.Children.Add(grande);
         baixo.Children.Add(tempo);
         trilho.Margin = new Thickness(14, 0, 0, 0);
         baixo.Children.Add(trilho);
         SetDock(baixo, Dock.Bottom);
         Children.Add(baixo);
 
-        var fundo = new Border { Background = Brushes.Black, CornerRadius = new CornerRadius(10), Child = tela };
-        Children.Add(fundo);
+        Children.Add(new Border { Background = Brushes.Black, Child = tela });
 
-        tela.MediaEnded += (_, _) => { Pausar(); tela.Position = TimeSpan.Zero; };
-        tela.MediaFailed += (_, e) =>
-        {
-            Nucleo.Registro.Anotar("Tocar vídeo: " + e.ErrorException?.Message);
-            titulo.Text = "Não consegui tocar aqui. Use \"Abrir no Windows\".";
-        };
-        tela.MouseLeftButtonDown += (_, _) => Alternar();
+        tela.Clicou += Alternar;
+        tela.ClicouDuas += () => TelaCheia(video.Caminho);
+        tela.Terminou += () => { Pausar(); tela.Posicao = 0; };
+        tela.Falhou += () => titulo.Text = "Não consegui tocar aqui. Use \"Abrir no Windows\".";
         relogio.Tick += (_, _) => Atualizar();
         PreviewKeyDown += (_, e) =>
         {
@@ -90,49 +91,81 @@ public sealed class Tocador : DockPanel
             else return;
             e.Handled = true;
         };
-        Loaded += (_, _) => { Focus(); tela.Source = new Uri(video.Caminho); Tocar(); };
-        Unloaded += (_, _) => { relogio.Stop(); tela.Close(); };
+        Loaded += (_, _) => { Focus(); relogio.Start(); };
+        Unloaded += (_, _) => { relogio.Stop(); tela.Dispose(); };
         IsVisibleChanged += (_, _) => { if (!IsVisible) Pausar(); };
     }
 
     public static void Mostrar(string caminho) => Process.Start("explorer.exe", $"/select,\"{caminho}\"");
 
-    private void Tocar()
+    // O vídeo no monitor inteiro, sem reduzir. Volta para cá no mesmo ponto.
+    private void TelaCheia(string caminho)
     {
-        tela.Play();
-        tocando = true;
-        botao.Content = "Pausar";
-        relogio.Start();
+        var aqui = tela.Posicao;
+        Pausar();
+        var grande = new TelaDeVideo(caminho) { ComecarEm = aqui };
+        var janela = new Window
+        {
+            Title = "Free North - vídeo", WindowStyle = WindowStyle.None, ResizeMode = ResizeMode.NoResize,
+            WindowState = WindowState.Maximized, Background = Brushes.Black, ShowInTaskbar = false,
+            Owner = Window.GetWindow(this), Content = grande,
+        };
+        void Trocar()
+        {
+            if (grande.Tocando) grande.Pausar();
+            else grande.Tocar();
+        }
+        grande.Clicou += Trocar;
+        grande.ClicouDuas += janela.Close;
+        janela.PreviewKeyDown += (_, e) =>
+        {
+            if (e.Key == Key.Escape) janela.Close();
+            else if (e.Key == Key.Space) Trocar();
+            else if (e.Key == Key.Left) grande.Posicao = Math.Max(0, grande.Posicao - 5);
+            else if (e.Key == Key.Right) grande.Posicao = Math.Min(grande.Duracao, grande.Posicao + 5);
+            else return;
+            e.Handled = true;
+        };
+        janela.Closing += (_, _) =>
+        {
+            tela.Posicao = grande.Posicao;
+            grande.Dispose();
+            Atualizar();
+        };
+        janela.Show();
     }
 
     private void Pausar()
     {
-        tela.Pause();
-        tocando = false;
+        tela.Pausar();
         botao.Content = "Tocar";
-        relogio.Stop();
-        Atualizar();
     }
 
     private void Alternar()
     {
-        if (tocando) Pausar();
-        else Tocar();
+        if (tela.Tocando) Pausar();
+        else tela.Tocar();
+        Atualizar();
     }
 
     private void Ir(double x)
     {
-        if (!tela.NaturalDuration.HasTimeSpan || trilho.ActualWidth <= 0) return;
-        tela.Position = tela.NaturalDuration.TimeSpan * Math.Clamp(x / trilho.ActualWidth, 0, 1);
+        if (tela.Duracao <= 0 || trilho.ActualWidth <= 0) return;
+        tela.Posicao = tela.Duracao * Math.Clamp(x / trilho.ActualWidth, 0, 1);
         Atualizar();
     }
 
     private void Atualizar()
     {
-        if (!tela.NaturalDuration.HasTimeSpan) return;
-        var total = tela.NaturalDuration.TimeSpan;
-        static string Texto(TimeSpan t) => t.TotalHours >= 1 ? t.ToString(@"h\:mm\:ss") : t.ToString(@"m\:ss");
-        tempo.Text = $"{Texto(tela.Position)} / {Texto(total)}";
-        cheio.Width = total > TimeSpan.Zero ? trilho.ActualWidth * Math.Clamp(tela.Position / total, 0, 1) : 0;
+        botao.Content = tela.Tocando ? "Pausar" : "Tocar";
+        var total = tela.Duracao;
+        if (total <= 0) return;
+        static string Texto(double segundos)
+        {
+            var t = TimeSpan.FromSeconds(segundos);
+            return t.TotalHours >= 1 ? t.ToString(@"h\:mm\:ss") : t.ToString(@"m\:ss");
+        }
+        tempo.Text = $"{Texto(tela.Posicao)} / {Texto(total)}";
+        cheio.Width = trilho.ActualWidth * Math.Clamp(tela.Posicao / total, 0, 1);
     }
 }

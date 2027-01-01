@@ -250,13 +250,14 @@ public sealed class PaginaGravador : Pagina
             pilha.Children.Add(escolha);
         }
 
-        pilha.Children.Add(Ui.Linha("Resolução", "1080p é o Full HD.",
-            Ui.Segmentos(new[] { "720p", "1080p" }, Opcoes.Altura <= 720 ? 0 : 1, i => Mudar(() => Opcoes.Altura = i == 0 ? 720 : 1080))));
-        pilha.Children.Add(Ui.Linha("Quadros por segundo", "60 é o mais comum em vídeos; 80 fica mais fluido e ocupa mais.",
+        pilha.Children.Add(Ui.Linha("Resolução", "1080p é o Full HD. Num monitor 1080p, o 1440p só amplia a imagem e pesa mais.",
+            Ui.Segmentos(OpcoesGravador.Alturas.Select(a => a + "p").ToArray(), Array.IndexOf(OpcoesGravador.Alturas, Opcoes.AlturaEfetiva),
+                i => Mudar(() => Opcoes.Altura = OpcoesGravador.Alturas[i]))));
+        pilha.Children.Add(Ui.Linha("Quadros por segundo", "Quanto mais, mais pesa no jogo. Em monitor de 144 Hz, ficam suaves 72 e 144.",
             Ui.Segmentos(OpcoesGravador.Taxas.Select(t => t + " fps").ToArray(), Math.Max(0, Array.IndexOf(OpcoesGravador.Taxas, Opcoes.Fps)),
                 i => Mudar(() => Opcoes.Fps = OpcoesGravador.Taxas[i]))));
-        pilha.Children.Add(Ui.Linha("Qualidade", $"Cerca de {Ui.Memoria(Opcoes.MegabytesPorMinuto())} por minuto.",
-            Ui.Segmentos(new[] { "Leve", "Boa", "Alta", "Máxima" }, (int)Opcoes.Qualidade, i => Mudar(() => Opcoes.Qualidade = (Qualidade)i))));
+        pilha.Children.Add(Ui.Linha("Qualidade", $"Cerca de {Ui.Memoria(Opcoes.MegabytesPorMinuto())} por minuto ({OpcoesGravador.Bitrate(Opcoes.AlturaEfetiva * 16 / 9, Opcoes.AlturaEfetiva, Opcoes.FpsEfetivo, Opcoes.Qualidade) / 1_000_000} Mbps).",
+            Ui.Segmentos(new[] { "Leve", "Boa", "Alta", "Máxima", "144 Mbps" }, (int)Opcoes.Qualidade, i => Mudar(() => Opcoes.Qualidade = (Qualidade)i))));
         pilha.Children.Add(Ui.Linha("Mostrar o cursor do mouse", null, Ui.Chave(Opcoes.Cursor, v => Mudar(() => Opcoes.Cursor = v, false)), separar: false));
         return Ui.Cartao(pilha);
     }

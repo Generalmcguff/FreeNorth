@@ -9,7 +9,7 @@ using System.Threading.Tasks;
 
 namespace FreeNorth.Nucleo;
 
-public sealed record Novidade(Version Versao, string Endereco, long Tamanho, string Sha256);
+public sealed record Novidade(Version Versao, string Endereco, long Tamanho, string? Sha256);   // sem Sha256: veio pelo endereço comum
 
 // Procura versões novas nos "Releases" do GitHub, baixa, confere e troca o executável.
 public static class Atualizador
@@ -44,20 +44,13 @@ public static class Atualizador
         if (!PodeTrocar) return null;
         try
         {
-            using var prazo = new CancellationTokenSource(TimeSpan.FromSeconds(6));
-            var texto = await Http.GetStringAsync($"https://api.github.com/repos/{Repositorio}/releases/latest", prazo.Token);
-            using var json = JsonDocument.Parse(texto);
-            var raiz = json.RootElement;
-            if (!Version.TryParse(raiz.GetProperty("tag_name").GetString()?.TrimStart('v', 'V'), out var versao)) return null;
-            versao = new Version(versao.Major, versao.Minor, Math.Max(0, versao.Build));
-            if (versao <= Atual) return null;
-
-            foreach (var item in raiz.GetProperty("assets").EnumerateArray())
+            try { return await PelaConsulta(); }
+            catch (HttpRequestException e)
             {
-                if (item.GetProperty("name").GetString() != Arquivo) continue;
-                // Sem a impressão digital do arquivo não instala.
-                if (!item.TryGetProperty("digest", out var digital) || digital.GetString() is not { } soma || !soma.StartsWith("sha256:")) return null;
-                return new Novidade(versao, item.GetProperty("browser_download_url").GetString()!, item.GetProperty("size").GetInt64(), soma[7..]);
+                // O GitHub aceita poucas consultas por hora de cada conexão de internet, e várias operadoras
+                // dividem a mesma conexão entre muitos clientes. Se ele recusar, segue pelo endereço comum.
+                Registro.Anotar("Consulta de atualização: " + e.Message);
+                return await PeloEndereco();
             }
         }
         catch (Exception e) when (e is HttpRequestException or OperationCanceledException or JsonException or InvalidOperationException)
@@ -65,6 +58,55 @@ public static class Atualizador
             Registro.Anotar("Procurar atualização: " + e.Message);
         }
         return null;
+    }
+
+    private static async Task<Novidade?> PelaConsulta()
+    {
+#if AUTOTESTE
+        if (Environment.GetEnvironmentVariable("FN_SEM_API") == "1") throw new HttpRequestException("teste: consulta recusada");
+#endif
+        using var prazo = new CancellationTokenSource(TimeSpan.FromSeconds(6));
+        var texto = await Http.GetStringAsync($"https://api.github.com/repos/{Repositorio}/releases/latest", prazo.Token);
+        using var json = JsonDocument.Parse(texto);
+        var raiz = json.RootElement;
+        if (MaisNova(raiz.GetProperty("tag_name").GetString()) is not { } versao) return null;
+
+        foreach (var item in raiz.GetProperty("assets").EnumerateArray())
+        {
+            if (item.GetProperty("name").GetString() != Arquivo) continue;
+            // Sem a impressão digital do arquivo não instala.
+            if (!item.TryGetProperty("digest", out var digital) || digital.GetString() is not { } soma || !soma.StartsWith("sha256:")) return null;
+            return new Novidade(versao, item.GetProperty("browser_download_url").GetString()!, item.GetProperty("size").GetInt64(), soma[7..]);
+        }
+        return null;
+    }
+
+    // A página "latest" só aponta para .../releases/tag/v1.2.3; dela saem a versão e o endereço do arquivo.
+    private static async Task<Novidade?> PeloEndereco()
+    {
+        var releases = $"https://github.com/{Repositorio}/releases/";
+        using var prazo = new CancellationTokenSource(TimeSpan.FromSeconds(6));
+        using var semSeguir = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false });
+        semSeguir.DefaultRequestHeaders.UserAgent.ParseAdd("FreeNorth-Atualizador");
+        using var resposta = await semSeguir.GetAsync(releases + "latest", prazo.Token);
+        var pagina = resposta.Headers.Location?.ToString() ?? "";
+        var marca = pagina.LastIndexOf("/tag/", StringComparison.Ordinal);
+        if (marca < 0) return null;
+        var etiqueta = pagina[(marca + 5)..];
+        if (MaisNova(etiqueta) is not { } versao) return null;
+
+        var endereco = releases + "download/" + etiqueta + "/" + Arquivo;
+        using var pedido = new HttpRequestMessage(HttpMethod.Head, endereco);
+        using var cabecalho = await Http.SendAsync(pedido, prazo.Token);
+        cabecalho.EnsureSuccessStatusCode();
+        return cabecalho.Content.Headers.ContentLength is { } tamanho ? new Novidade(versao, endereco, tamanho, null) : null;
+    }
+
+    private static Version? MaisNova(string? etiqueta)
+    {
+        if (!Version.TryParse(etiqueta?.TrimStart('v', 'V'), out var versao)) return null;
+        versao = new Version(versao.Major, versao.Minor, Math.Max(0, versao.Build));
+        return versao > Atual ? versao : null;
     }
 
     private static string Novo => Environment.ProcessPath + ".novo";
@@ -88,10 +130,19 @@ public static class Atualizador
             }
         }
 
-        string soma;
-        await using (var arquivo = File.OpenRead(Novo))
-            soma = Convert.ToHexString(await SHA256.HashDataAsync(arquivo));
-        if (new FileInfo(Novo).Length != novidade.Tamanho || !soma.Equals(novidade.Sha256, StringComparison.OrdinalIgnoreCase))
+        var confere = new FileInfo(Novo).Length == novidade.Tamanho;
+        if (confere && novidade.Sha256 is { } esperada)
+        {
+            await using var arquivo = File.OpenRead(Novo);
+            confere = Convert.ToHexString(await SHA256.HashDataAsync(arquivo)).Equals(esperada, StringComparison.OrdinalIgnoreCase);
+        }
+        else if (confere)
+        {
+            // sem a impressão digital: ao menos tem de ser o Free North daquela versão
+            var dados = FileVersionInfo.GetVersionInfo(Novo);
+            confere = dados.ProductName == "Free North" && (dados.FileVersion ?? "").StartsWith(novidade.Versao + ".");
+        }
+        if (!confere)
         {
             File.Delete(Novo);
             throw new IOException("O arquivo baixado não confere com o publicado.");
