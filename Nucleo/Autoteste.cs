@@ -28,6 +28,8 @@ internal static class Autoteste
         if (args[0] == "--teste-gerar") return Gravacao.TesteDeTrilhas.Gerar(args[1], int.Parse(args[2]), int.Parse(args[3]));
         if (args[0] == "--teste-busca") return Interface.TesteDaTela.Busca(args[1], args[2]);
         if (args[0] == "--teste-editor") return Interface.TesteDaTela.Editor(args[1], args[2]);
+        if (args[0] == "--teste-cliques") return Interface.TesteDaTela.Cliques(args[1], args[2]);
+        if (args[0] == "--teste-telas") return Interface.TesteDaTela.Telas(args[1], args[2]);
         if (args[0] == "--teste-janela") return Interface.TesteDaTela.JanelaFalsa(args[1], int.Parse(args[2]));
         if (args[0] == "--teste-focus") return Interface.TesteDaTela.Focus(args[1], int.Parse(args[2]), int.Parse(args[3]), args[4] == "matar");
         // muta e desmuta um microfone por menos de um segundo e deixa como estava

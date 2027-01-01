@@ -95,6 +95,16 @@ internal static class TesteDeCortes
         Conferir("mutar", c.Mudas.Contains(1), true);
         c.Desfazer();
         Conferir("desfazer o mudo", c.Mudas.Count, 0);
+        c.Mutar(new[] { 1, 2 }, true);
+        Conferir("mutar duas de uma vez", c.Mudas.Count, 2);
+        c.Mutar(new[] { 2, 3 }, true);
+        Conferir("mutar de novo nao repete", c.Mudas.Count, 3);
+        c.Mutar(new[] { 1, 2, 3 }, false);
+        Conferir("voltar o som de varias", c.Mudas.Count, 0);
+        c.Desfazer();
+        Conferir("um desfazer volta as tres", c.Mudas.Count, 3);
+        c.Desfazer(); c.Desfazer();
+        Conferir("e mais dois zeram", c.Mudas.Count, 0);
 
         relato.AppendLine($"falhas: {falhas}");
         File.WriteAllText(saida, relato.ToString());

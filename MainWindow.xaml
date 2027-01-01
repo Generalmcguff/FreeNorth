@@ -47,13 +47,6 @@
           <RowDefinition Height="44" />
           <RowDefinition />
         </Grid.RowDefinitions>
-        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
-          <Button x:Name="BotaoFocus" Style="{StaticResource BotaoFocus}" Content="&#x221E;  Focus" Margin="0,0,10,0"
-                  Click="AlternarFocus" ToolTip="Modo Focus" AutomationProperties.AutomationId="Botao_focus" />
-          <Button Style="{StaticResource BotaoJanela}" Content="&#xE921;" Click="Minimizar" ToolTip="Minimizar" />
-          <Button x:Name="BotaoMaximizar" Style="{StaticResource BotaoJanela}" Content="&#xE922;" Click="Maximizar" ToolTip="Maximizar" />
-          <Button Style="{StaticResource BotaoJanela}" Tag="{StaticResource Perigo}" Content="&#xE8BB;" Click="Fechar" ToolTip="Fechar" />
-        </StackPanel>
         <ContentControl x:Name="Area" Grid.Row="1" Focusable="False" IsTabStop="False" />
       </Grid>
     </Grid>
@@ -74,7 +67,19 @@
     </Grid>
 
     <!-- Vídeo gravado tocando por cima da aba -->
-    <Grid x:Name="VeuTocador" Visibility="Collapsed" Background="#FF080C17" />
+    <!-- cobre a janela toda, mas o editor começa abaixo da barra de título: ali o clique arrasta a janela -->
+    <Grid x:Name="VeuTocador" Visibility="Collapsed" Background="#FF080C17">
+      <Grid x:Name="AreaTocador" Margin="0,44,0,0" />
+    </Grid>
+
+    <!-- depois do vídeo para ficar por cima dele -->
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
+      <Button x:Name="BotaoFocus" Style="{StaticResource BotaoFocus}" Content="&#x221E;  Focus" Margin="0,0,10,0"
+              Click="AlternarFocus" ToolTip="Modo Focus" AutomationProperties.AutomationId="Botao_focus" />
+      <Button Style="{StaticResource BotaoJanela}" Content="&#xE921;" Click="Minimizar" ToolTip="Minimizar" />
+      <Button x:Name="BotaoMaximizar" Style="{StaticResource BotaoJanela}" Content="&#xE922;" Click="Maximizar" ToolTip="Maximizar" />
+      <Button Style="{StaticResource BotaoJanela}" Tag="{StaticResource Perigo}" Content="&#xE8BB;" Click="Fechar" ToolTip="Fechar" />
+    </StackPanel>
 
     <!-- Aviso rápido no canto -->
     <Border x:Name="Balao" Visibility="Collapsed" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,24,20"

@@ -49,6 +49,9 @@ public sealed class Tocador : DockPanel
     private readonly Image previa = new() { Visibility = Visibility.Collapsed };
     private Miniaturas? quadros;
     private double chavePrevia;
+    // com programas mutados, o som da prévia é este: só as trilhas que ficam
+    private SomDaPrevia? som;
+    private TelaDeVideo? cheia;
 
     public bool Salvou => exportar.Salvou;
     internal Cortes? Cortes => cortes;
@@ -56,13 +59,16 @@ public sealed class Tocador : DockPanel
     internal bool Menu => menu.IsOpen;
     internal UIElement? MenuAberto => menu.IsOpen ? menu.Child : null;
     internal bool Tocando => tela.Tocando;
+    internal SomDaPrevia? Som => som;
+    internal bool PlayerMudo => tela.Mudo;
+    internal double PosicaoDoVideo => tela.Posicao;
     internal ImageSource? Previa => previa.Visibility == Visibility.Visible ? previa.Source : null;
     internal bool PreviaCerta => Previa is not null && quadros!.Tem(chavePrevia) && ReferenceEquals(previa.Source, quadros.Perto(chavePrevia));
 
     public Tocador(Video video, Action fechar, Action<Video> abrir)
     {
         (this.video, this.fechar) = (video, fechar);
-        Margin = new Thickness(18, 14, 18, 16);
+        Margin = new Thickness(18, 4, 18, 14);
         Focusable = true;
         tela = new TelaDeVideo(video.Caminho);
         menu.PlacementTarget = this;
@@ -231,6 +237,8 @@ public sealed class Tocador : DockPanel
                 janelaDona.LocationChanged -= Sair;
             }
             exportar.Cancelar();
+            som?.Dispose();
+            som = null;
             linha.Dispose();
             quadros?.Dispose();
             tela.Dispose();
@@ -385,7 +393,28 @@ public sealed class Tocador : DockPanel
             linha.Acompanhar();
             PularApagados();
         }
+        SincronizarSom();
         MostrarTempo();
+    }
+
+    // Mutar vale na hora: com algo mutado o player se cala e tocam só as trilhas que ficam.
+    private void SincronizarSom()
+    {
+        if (cortes is null || dados is null) return;
+        var ativa = cheia ?? tela;
+        var ficam = dados.Trilhas.Select(t => t.Indice).Where(i => !cortes.Mudas.Contains(i)).ToArray();
+        var mutou = ficam.Length < dados.Trilhas.Count;
+        ativa.Mudo = mutou && !(som?.Falhou == true && ficam.Length > 0);
+        var procurando = cheia is null && (arrastando || buscando);
+        if (!mutou || ficam.Length == 0 || procurando || !ativa.Tocando)
+        {
+            som?.Parar();
+            return;
+        }
+        som ??= new SomDaPrevia(video.Caminho);
+        var aqui = ativa.Posicao;
+        // recomeça se mudou quem toca, ou se o som se afastou da imagem
+        if (!som.Tocando || !som.Trilhas.SequenceEqual(ficam) || Math.Abs(som.Posicao - aqui) > 0.15) som.Tocar(ficam, aqui);
     }
 
     // Enquanto toca, mostra como o vídeo novo vai ficar.
@@ -423,7 +452,11 @@ public sealed class Tocador : DockPanel
         tela.Pausar();                       // a imagem para no ponto das opções
         voltarDoMenu = estavaTocando;
         var itens = new StackPanel { Width = 250 };
-        var topo = Ui.Suave(Cronometro(cortes.Encaixar(t)), 11);
+        var faixas = dados.Trilhas.Where(f => linha.Escolhidas.Contains(f.Indice)).ToList();     // trilhas de som escolhidas
+        var quais = faixas.Count == 0 ? "" : "  ·  " + (faixas.Count == 1 ? faixas[0].Nome : $"{faixas.Count} faixas");
+        var topo = Ui.Suave(Cronometro(cortes.Encaixar(t)) + quais, 11);
+        topo.TextTrimming = TextTrimming.CharacterEllipsis;
+        topo.TextWrapping = TextWrapping.NoWrap;
         topo.Margin = new Thickness(10, 3, 10, 5);
         itens.Children.Add(topo);
 
@@ -459,6 +492,16 @@ public sealed class Tocador : DockPanel
             itens.Children.Add(risco);
         }
 
+        if (faixas.Count > 0)
+        {
+            var escolhidas = faixas.Select(f => f.Indice).ToList();
+            var nome = faixas.Count == 1 ? faixas[0].Nome : $"{faixas.Count} faixas";
+            if (escolhidas.Any(i => !cortes.Mudas.Contains(i)))
+                Item(Icone("\uE74F"), "Mutar " + nome, "", "Menu_mutar", () => cortes.Mutar(escolhidas, true));
+            if (escolhidas.Any(i => cortes.Mudas.Contains(i)))
+                Item(Icone("\uE767"), "Voltar o som de " + nome, "", "Menu_som", () => cortes.Mutar(escolhidas, false));
+            Separar();
+        }
         var fica = cortes.Em(t).Fica;
         Item(Icone("\uE8C6"), "Cortar aqui", "C", "Menu_cortar", () => cortes.Dividir(t), fica);
         if (fica) Item(Icone("\uE74D"), "Apagar este pedaço", "Del", "Menu_apagar", () => cortes.Apagar(t), cortes.Pedacos.Count(p => p.Fica) > 1);
@@ -466,12 +509,6 @@ public sealed class Tocador : DockPanel
         Separar();
         Item(Chaveta("{"), "Começar o vídeo aqui", "I", "Menu_inicio", () => cortes.ComecarEm(t));
         Item(Chaveta("}"), "Terminar o vídeo aqui", "O", "Menu_fim", () => cortes.TerminarEm(t));
-        if (dados.Trilhas.Count > 0) Separar();
-        foreach (var (indice, nome) in dados.Trilhas)
-        {
-            var mudo = cortes.Mudas.Contains(indice);
-            Item(Icone(mudo ? "\uE767" : "\uE74F"), mudo ? "Voltar o som: " + nome : "Mutar " + nome, "", "Menu_som_" + indice, () => cortes.Mutar(indice));
-        }
         if (cortes.Cortado || cortes.PodeDesfazer) Separar();
         if (cortes.Cortado) Item(Icone("\uE72C"), "Voltar ao vídeo inteiro", "", "Menu_inteiro", () => cortes.Restaurar());
         if (cortes.PodeDesfazer) Item(Icone("\uE7A7"), "Desfazer", "Ctrl+Z", "Menu_desfazer", cortes.Desfazer);
@@ -579,7 +616,9 @@ public sealed class Tocador : DockPanel
     {
         var aqui = linha.Em;
         tela.Pausar();
-        var grande = new TelaDeVideo(video.Caminho) { ComecarEm = aqui };
+        var grande = new TelaDeVideo(video.Caminho) { ComecarEm = aqui, Mudo = tela.Mudo };
+        som?.Parar();
+        cheia = grande;
         var janela = new Window
         {
             Title = "Free North - vídeo", WindowStyle = WindowStyle.None, ResizeMode = ResizeMode.NoResize,
@@ -605,6 +644,8 @@ public sealed class Tocador : DockPanel
         janela.Closing += (_, _) =>
         {
             var onde = grande.Posicao;
+            cheia = null;
+            som?.Parar();
             grande.Dispose();
             Buscar(onde, false);
         };

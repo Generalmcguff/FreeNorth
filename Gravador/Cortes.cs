@@ -137,6 +137,13 @@ public sealed class Cortes
         Trocar(pedacos.ToList(), novas);
     }
 
+    // Várias faixas de uma vez, num só passo do desfazer.
+    public void Mutar(IEnumerable<int> trilhas, bool mudo)
+    {
+        var novas = mudo ? mudas.Union(trilhas).ToList() : mudas.Except(trilhas).ToList();
+        Trocar(pedacos.ToList(), novas);
+    }
+
     // ---- arrastar a borda de um trecho que fica ----
 
     public void ComecarArrasto() => antesDoArrasto = (pedacos, mudas);

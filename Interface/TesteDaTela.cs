@@ -99,6 +99,71 @@ internal static class TesteDaTela
     [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern bool GetWindowRect(IntPtr janela, out Borda4 area);
     [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern bool PrintWindow(IntPtr janela, IntPtr dc, uint opcoes);
 
+    // --teste-telas <video> <pasta>: abre e fecha o player várias vezes (outro vídeo, tela cheia), com
+    // faxina de memória no meio. O Windows chama o programa de volta, e isso não pode cair depois.
+    // Como no programa, o player é sempre encerrado (Dispose) ao fechar.
+    public static int Telas(string video, string pasta)
+    {
+        Directory.CreateDirectory(pasta);
+        var relatorio = Path.Combine(pasta, "telas.txt");
+        File.WriteAllText(relatorio, "");
+        var app = Aplicacao();
+        app.Dispatcher.BeginInvoke(async () =>
+        {
+            void Anotar(string linha) => File.AppendAllText(relatorio, linha + Environment.NewLine);
+            async Task Faxina()
+            {
+                for (var i = 0; i < 3; i++) { GC.Collect(); GC.WaitForPendingFinalizers(); await Task.Delay(100); }
+            }
+            (Window, TelaDeVideo) Abrir()
+            {
+                var tela = new TelaDeVideo(video);
+                var janela = Janela(tela, 400, 300);
+                janela.Show();
+                return (janela, tela);
+            }
+
+            for (var vez = 1; vez <= 6; vez++)     // um vídeo depois do outro
+            {
+                Anotar($"um por vez {vez}: abrindo");
+                var (janela, tela) = Abrir();
+                await Task.Delay(1500);
+                await Faxina();
+                Anotar($"um por vez {vez}: tocando {tela.Tocando}, em {tela.Posicao:0.00}s");
+                tela.Dispose();
+                janela.Close();
+                await Faxina();
+                await Task.Delay(700);
+                Anotar($"um por vez {vez}: fechado");
+            }
+
+            var (primeira, normal) = Abrir();      // como a tela cheia: duas juntas, fecha uma e continua
+            await Task.Delay(1500);
+            for (var vez = 1; vez <= 4; vez++)
+            {
+                Anotar($"tela cheia {vez}: abrindo");
+                var (grande, cheia) = Abrir();
+                await Task.Delay(1200);
+                await Faxina();
+                cheia.Dispose();
+                grande.Close();
+                await Faxina();
+                normal.Pausar();
+                normal.Posicao = 1;
+                normal.Tocar();
+                await Task.Delay(900);
+                Anotar($"tela cheia {vez}: a de baixo segue em {normal.Posicao:0.00}s");
+            }
+            normal.Dispose();
+            primeira.Close();
+            await Faxina();
+            await Task.Delay(1500);
+            Anotar("fim sem cair");
+            app.Shutdown();
+        });
+        return app.Run();
+    }
+
     // --teste-busca <video> <pasta>: arrasta a agulha num vídeo pesado e mede o que a pessoa sente
     public static int Busca(string video, string pasta)
     {
@@ -187,6 +252,78 @@ internal static class TesteDaTela
         };
         app.Run(janela);
         File.WriteAllText(Path.Combine(pasta, "busca.txt"), relato.ToString());
+        return 0;
+    }
+
+    [System.Runtime.InteropServices.DllImport("user32.dll", EntryPoint = "SendMessageW")]
+    private static extern IntPtr Mandar(IntPtr janela, int mensagem, IntPtr w, IntPtr l);
+
+    // O que o Windows faria com um clique no meio do botão: 1 chega nele, 2 vira arrasto da janela.
+    // (Clicar por código não passa por aqui, e foi assim que um botão inacessível passou nos testes.)
+    private static string Mouse(Window janela, string id)
+    {
+        var botao = Tudo<ButtonBase>(janela).FirstOrDefault(b => AutomationProperties.GetAutomationId(b) == id && b.IsVisible);
+        if (botao is null) return $"{id}: não está na tela";
+        var alca = new System.Windows.Interop.WindowInteropHelper(janela).Handle;
+        var respostas = new List<long>();
+        foreach (var altura in new[] { 0.15, 0.5, 0.85 })
+        {
+            var p = botao.PointToScreen(new Point(botao.ActualWidth / 2, botao.ActualHeight * altura));
+            var onde = (IntPtr)unchecked((((int)p.Y & 0xFFFF) << 16) | ((int)p.X & 0xFFFF));
+            respostas.Add(Mandar(alca, 0x0084 /* onde está o mouse */, IntPtr.Zero, onde).ToInt64());
+        }
+        var y = botao.TranslatePoint(new Point(0, 0), janela).Y;
+        return $"{id}: y {y:0} a {y + botao.ActualHeight:0}, {(respostas.All(r => r == 1) ? "clicável" : "NÃO CLICÁVEL (" + string.Join(",", respostas) + ")")}";
+    }
+
+    // --teste-cliques <video> <pasta>: o editor dentro da janela de verdade do programa
+    public static int Cliques(string video, string pasta)
+    {
+        var relato = new StringBuilder();
+        var config = Nucleo.Config.Carregar();
+        config.Gravador.Clipes = Gravacao.ModoClipes.Desligados;      // o teste não grava a tela de ninguém
+        config.Notificar = false;
+        config.VersaoVista = Nucleo.Atualizador.Atual.ToString();
+        config.Salvar();
+
+        var app = new App
+        {
+            ParaTeste = async app =>
+            {
+                try
+                {
+                    var janela = (MainWindow)typeof(App).GetField("janela", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.GetValue(app)!;
+                    janela.WindowStartupLocation = WindowStartupLocation.Manual;
+                    (janela.Left, janela.Top, janela.ShowActivated, janela.ShowInTaskbar) = (-20000, 0, false, false);
+                    (janela.Width, janela.Height) = (janela.MinWidth, janela.MinHeight);
+                    janela.Show();
+                    janela.Tocar(Gravacao.Videos.Um(video));
+                    Tocador? tocador = null;
+                    for (var i = 0; i < 100 && (tocador?.Cortes is null); i++)
+                    {
+                        await Task.Delay(100);
+                        tocador = Tudo<Tocador>(janela).FirstOrDefault();
+                    }
+                    await Task.Delay(2000);
+                    foreach (var id in new[] { "Tocador_fechar", "Tocador_exportar", "Tocador_tocar", "Edicao_cortar" })
+                        relato.AppendLine(Mouse(janela, id));
+                    relato.AppendLine("abrir exportar: " + Clicar(janela, "Tocador_exportar"));
+                    await Task.Delay(500);
+                    relato.AppendLine(Mouse(janela, "Edicao_fechar"));
+                    Foto(janela, Path.Combine(pasta, "janela.png"));
+                    relato.AppendLine("voltar: " + Clicar(janela, "Tocador_fechar"));
+                    await Task.Delay(500);
+                    relato.AppendLine("editor fechado: " + !Tudo<Tocador>(janela).Any());
+                    relato.AppendLine(Mouse(janela, "Botao_focus"));     // botões da janela, fora do editor
+                    Foto(janela, Path.Combine(pasta, "principal.png"));
+                }
+                catch (Exception e) { relato.AppendLine("ERRO " + e); }
+                File.WriteAllText(Path.Combine(pasta, "cliques.txt"), relato.ToString());
+                app.Sair();
+            },
+        };
+        app.InitializeComponent();
+        app.Run();
         return 0;
     }
 
@@ -378,11 +515,37 @@ internal static class TesteDaTela
                 await Task.Delay(600);
                 relato.AppendLine($"soltou: agulha {linha.Em:0.00}s, menu aberto {tocador.Menu}");
 
-                // um clique sem arrastar abre as opções
-                linha.Apertar(new Point(linha.X(3), y));
-                linha.Soltar(new Point(linha.X(3), y));
+                // botão esquerdo: escolhe a faixa e leva a agulha, sem abrir nada
+                void Esquerdo(double segundos, double altura)
+                {
+                    linha.Apertar(new Point(linha.X(segundos), altura));
+                    linha.Soltar(new Point(linha.X(segundos), altura));
+                }
+                string Escolhidas() => string.Join(",", linha.Escolhidas.OrderBy(i => i));
+                bool NoMenu(string id)
+                {
+                    var item = tocador.MenuAberto is { } m ? Tudo<Button>(m).FirstOrDefault(b => System.Windows.Automation.AutomationProperties.GetAutomationId(b) == id) : null;
+                    item?.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+                    return item is not null;
+                }
+                var cronometro = System.Diagnostics.Stopwatch.StartNew();
+                Esquerdo(1, y);
+                await Task.Delay(900);
+                // a 2a trilha deste vídeo só começa nos 4 s: o player não pode pular até ela
+                relato.AppendLine($"sem pulo: cliquei em 1,0s tocando, {cronometro.ElapsedMilliseconds} ms depois esta em {tocador.PosicaoDoVideo:0.00}s (certo: perto de {1 + cronometro.Elapsed.TotalSeconds:0.00})");
+                var telaDoEditor = Tudo<TelaDeVideo>(janela).First();
+                relato.AppendLine($"som no player: {telaDoEditor.SonsNoPlayer} trilhas, o Windows ligaria a {telaDoEditor.SomDoWindows}, o editor ligou a {telaDoEditor.SomDoEditor} (0 = tudo junto)");
+                Esquerdo(3, y);
                 await Task.Delay(400);
-                relato.AppendLine($"clique: agulha {linha.Em:0.00}s, menu aberto {tocador.Menu}, tocando {tocador.Tocando}");
+                relato.AppendLine($"esquerdo no video: agulha {linha.Em:0.00}s, menu aberto {tocador.Menu}, escolhidas {Escolhidas()}");
+                Esquerdo(3, linha.MeioDaFaixa(1));
+                await Task.Delay(400);
+                relato.AppendLine($"esquerdo na 2a faixa de som: menu aberto {tocador.Menu}, escolhidas {Escolhidas()}");
+
+                // botão direito: as opções
+                linha.BotaoDireito(new Point(linha.X(3), linha.MeioDaFaixa(1)));
+                await Task.Delay(400);
+                relato.AppendLine($"direito: agulha {linha.Em:0.00}s, menu aberto {tocador.Menu}, tocando {tocador.Tocando}, tem Mutar {tocador.MenuAberto is { } aberta && Tudo<Button>(aberta).Any(b => System.Windows.Automation.AutomationProperties.GetAutomationId(b) == "Menu_mutar")}");
                 if (tocador.MenuAberto is FrameworkElement aberto)
                 {
                     var foto = new RenderTargetBitmap((int)aberto.ActualWidth + 20, (int)aberto.ActualHeight + 20, 96, 96, PixelFormats.Pbgra32);
@@ -396,6 +559,49 @@ internal static class TesteDaTela
                 await Task.Delay(500);
                 relato.AppendLine($"fechou o menu sem escolher: tocando {tocador.Tocando}");
                 Clicar(janela, "Tocador_tocar");
+
+                // mutar tem de valer na hora, na prévia. A 1a trilha é um tom de 440 Hz e a 2a de 1500 Hz
+                static double Tom(float[] som, int hz)
+                {
+                    double re = 0, im = 0;
+                    var n = som.Length / 2;
+                    for (var i = 0; i < n; i++)
+                    {
+                        re += som[i * 2] * Math.Cos(2 * Math.PI * hz * i / 48000);
+                        im += som[i * 2] * Math.Sin(2 * Math.PI * hz * i / 48000);
+                    }
+                    return n == 0 ? 0 : 2 * Math.Sqrt(re * re + im * im) / n;
+                }
+                async Task Ouvir(string quando)
+                {
+                    tocador.IrPara(5);
+                    await Task.Delay(500);
+                    tocador.Som?.Esquecer();
+                    Clicar(janela, "Tocador_tocar");
+                    await Task.Delay(1600);
+                    var som = tocador.Som;
+                    var ouvido = som?.Gravado() ?? Array.Empty<float>();
+                    relato.AppendLine($"{quando}: player mudo {tocador.PlayerMudo}, previa tocando {som?.Tocando == true} trilhas [{string.Join(",", som?.Trilhas ?? Array.Empty<int>())}], " +
+                        $"som {ouvido.Length / 96000.0:0.00}s, 440 Hz {Tom(ouvido, 440):0.0000}, 1500 Hz {Tom(ouvido, 1500):0.0000}, " +
+                        $"som - imagem {(som?.Tocando == true ? som.Posicao - tocador.PosicaoDoVideo : 0):0.000}s, falhou {som?.Falhou == true}");
+                    Clicar(janela, "Tocador_tocar");
+                    await Task.Delay(300);
+                }
+                linha.BotaoDireito(new Point(linha.X(5), linha.MeioDaFaixa(1)));
+                await Task.Delay(300);
+                relato.AppendLine($"menu Mutar: {NoMenu("Menu_mutar")} -> mudas {string.Join(",", cortes.Mudas)}");
+                await Ouvir("2a mutada");
+                linha.BotaoDireito(new Point(linha.X(5), linha.MeioDaFaixa(1)));
+                await Task.Delay(300);
+                relato.AppendLine($"menu Voltar o som: {NoMenu("Menu_som")} -> mudas {cortes.Mudas.Count}");
+                Clicar(janela, "Edicao_som_1");
+                await Ouvir("1a mutada (pelo alto-falante da esquerda)");
+                Clicar(janela, "Edicao_som_2");
+                await Ouvir("as duas mutadas");
+                Clicar(janela, "Edicao_som_1");
+                Clicar(janela, "Edicao_som_2");
+                await Ouvir("nenhuma mutada");
+                Esquerdo(5, linha.MeioDaFaixa(0));
 
                 tocador.IrPara(2); relato.AppendLine("cortar: " + Clicar(janela, "Edicao_cortar"));
                 tocador.IrPara(4); Clicar(janela, "Edicao_cortar");
@@ -441,6 +647,23 @@ internal static class TesteDaTela
                 await Task.Delay(500);
                 Foto(janela, Path.Combine(pasta, "editor3.png"));
                 relato.AppendLine("salvou: " + tocador.Salvou);
+
+                // os arquivos novos: qualquer player do Windows tem de tocar a trilha de tudo junto
+                async Task Conferir(string arquivo, string nome)
+                {
+                    var outra = new TelaDeVideo(arquivo);
+                    var vitrine = Janela(outra, 400, 300);
+                    vitrine.Show();
+                    await Task.Delay(2500);
+                    var trilhas = Gravacao.LeitorMp4.Abrir(arquivo).Sons.Select(s => s.Nome).ToList();
+                    relato.AppendLine($"{nome}: o editor ve [{string.Join(", ", trilhas)}]; no arquivo {outra.SonsNoPlayer} trilhas e o Windows liga a {outra.SomDoWindows} (a ultima = tudo junto)");
+                    outra.Dispose();
+                    vitrine.Close();
+                    await Task.Delay(500);
+                }
+                await Conferir(Directory.GetFiles(pasta, "*compactado*.mp4").First(), "compactado sem a 1a");
+                var copia = await Gravacao.Editor.Salvar(caminho, new Gravacao.PedidoDeEdicao(new[] { new Gravacao.Trecho(0, 6) }, Array.Empty<int>(), Gravacao.Compactacao.Nao), _ => { }, default);
+                await Conferir(copia, "copia so cortada");
 
                 // na menor janela que o programa aceita, nada pode ficar cortado
                 (janela.Width, janela.Height) = (980, 600);

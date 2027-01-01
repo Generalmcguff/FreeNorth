@@ -282,8 +282,8 @@ public partial class MainWindow : Window
     public void Tocar(Gravacao.Video video)
     {
         videosNovos |= tocador?.Salvou == true;
-        VeuTocador.Children.Clear();
-        VeuTocador.Children.Add(tocador = new Tocador(video, FecharTocador, Tocar));
+        AreaTocador.Children.Clear();
+        AreaTocador.Children.Add(tocador = new Tocador(video, FecharTocador, Tocar));
         VeuTocador.Visibility = Visibility.Visible;
         AtualizarVisibilidade();
     }
@@ -292,7 +292,7 @@ public partial class MainWindow : Window
     {
         videosNovos |= tocador?.Salvou == true;
         tocador = null;
-        VeuTocador.Children.Clear();
+        AreaTocador.Children.Clear();
         VeuTocador.Visibility = Visibility.Collapsed;
         AtualizarVisibilidade();
         if (!videosNovos) return;

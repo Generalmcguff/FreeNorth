@@ -54,7 +54,7 @@ internal sealed class LeitorMp4
                 try
                 {
                     foreach (var (tipo, trak) in Caixas(moov))
-                        if (tipo == "trak" && LerTrilha(trak) is { } trilha) lido.Trilhas.Add(trilha);
+                        if (tipo == "trak" && LerTrilha(trak) is { } trilha && !lido.Repetida(trilha)) lido.Trilhas.Add(trilha);
                 }
                 catch (Exception e) when (e is ArgumentOutOfRangeException or IndexOutOfRangeException or ArgumentException)
                 {
@@ -68,6 +68,11 @@ internal sealed class LeitorMp4
         }
         throw new InvalidDataException("Este arquivo não é um MP4 completo.");
     }
+
+    // A trilha "tudo junto" aparece de novo no fim do arquivo (o Windows toca a última): são os mesmos
+    // bytes, conta uma vez só.
+    private bool Repetida(TrilhaMp4 trilha) => !trilha.Video && trilha.Amostras.Count > 0
+        && Trilhas.Any(t => !t.Video && t.Amostras.Count > 0 && t.Amostras[0].Posicao == trilha.Amostras[0].Posicao);
 
     private static string Tipo(byte[] dados, int desde) => Encoding.Latin1.GetString(dados, desde, 4);
 

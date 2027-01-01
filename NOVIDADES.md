@@ -3,6 +3,13 @@
 <!-- Antes de publicar uma versao, escreva aqui o que mudou: "## 1.3.0 - data" e uma linha com "- " para cada item.
      O programa mostra este texto depois de atualizar, e o GitHub usa como descricao da versao. -->
 
+## 1.7.1 - 01/01/2027
+- Corrigido: mutar um programa no editor vale na hora, já na prévia. Antes a prévia tocava o som de um programa só.
+- Na linha do tempo, o botão esquerdo seleciona as faixas (com Ctrl, várias) e o direito abre as opções.
+- Corrigido: os botões Voltar e Exportar do editor voltaram a funcionar.
+- Corrigido: a prévia não pula mais para a frente quando um programa só começa a fazer som no meio do vídeo.
+- Vídeos gravados a partir de agora, com o som separado, tocam todos os programas nos players do Windows. Os antigos tocam certo no editor, e uma cópia exportada por ele também sai certa.
+
 ## 1.7.0 - 01/01/2027
 - Editor de vídeo refeito, com visual limpo de editor profissional: linha do tempo com miniaturas e uma faixa de som para cada programa, com as ondas do áudio (em vídeos de até 20 minutos).
 - Bem mais leve: arraste na barra do vídeo e a imagem acompanha o mouse sem travar.

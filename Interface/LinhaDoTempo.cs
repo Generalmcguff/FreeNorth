@@ -13,7 +13,8 @@ using FreeNorth.Gravacao;
 namespace FreeNorth.Interface;
 
 // A linha do tempo, como num editor de vídeo: régua, quadros, uma faixa de som por programa e a agulha.
-// Arrastar procura no vídeo; clicar abre as opções; puxar as pontas de um trecho apara.
+// Arrastar procura no vídeo; clicar escolhe a faixa (Ctrl junta várias); o botão direito abre as opções;
+// puxar as pontas de um trecho apara.
 internal sealed class LinhaDoTempo : Grid, IDisposable
 {
     private const double Regua = 24, AlturaVideo = 56, Vao = 6, Folga = 4, Visao = 10, Lado = 142, Pega = 11, MenorJanela = 4;
@@ -39,6 +40,10 @@ internal sealed class LinhaDoTempo : Grid, IDisposable
     private Point apertou;
     private double bordaNoComeco, borda;
     private bool pontaDoComeco, soltando;
+    public const int FaixaDoVideo = -1;
+    private readonly HashSet<int> escolhidas = new();     // o vídeo e/ou as trilhas de som (pelo índice)
+
+    public IReadOnlyCollection<int> Escolhidas => escolhidas;
 
     public event Action<double, bool>? Buscar;        // segundos, aproximado (enquanto arrasta)
     public event Action? ComecouArrasto, SoltouArrasto;
@@ -84,7 +89,7 @@ internal sealed class LinhaDoTempo : Grid, IDisposable
             Soltar(onde);
         };
         folha.LostMouseCapture += (_, _) => { if (!soltando && modo != Modo.Nada) Soltar(Mouse.GetPosition(folha)); };
-        folha.MouseRightButtonUp += (_, e) => Menu(e.GetPosition(folha));
+        folha.MouseRightButtonUp += (_, e) => BotaoDireito(e.GetPosition(folha));
         folha.MouseLeave += (_, _) => EsconderSombra();
         MouseWheel += (_, e) =>
         {
@@ -190,6 +195,13 @@ internal sealed class LinhaDoTempo : Grid, IDisposable
                 : dados.Separado ? $"Clique para tirar o som de {nome} do vídeo novo."
                 : "Clique para tirar o som do vídeo novo. Para mutar um programa só, ligue \"Separar o som por programa\" no gravador (vale para as próximas gravações).";
             AutomationProperties.SetAutomationId(botao, "Edicao_som_" + indice);
+            if (escolhidas.Contains(indice)) botao.SetResourceReference(System.Windows.Controls.Control.BackgroundProperty, "Realce");
+            botao.MouseRightButtonUp += (_, e) =>
+            {
+                e.Handled = true;
+                if (!escolhidas.Contains(indice)) Escolher(indice, false);
+                PedirMenu?.Invoke(em);
+            };
             nomes.Children.Add(botao);
         }
     }
@@ -215,6 +227,7 @@ internal sealed class LinhaDoTempo : Grid, IDisposable
     internal double X(double t) => (t - de) / Math.Max(0.001, ate - de) * Largura;
     internal double T(double x) => Math.Clamp(de + x / Largura * (ate - de), 0, total);
     internal double MeioDoVideo => Regua + AlturaVideo / 2;
+    internal double MeioDaFaixa(int i) => Regua + AlturaVideo + Vao + i * (AlturaSom + Folga) + AlturaSom / 2;
     private bool ComZoom => ate - de < total - 0.01;
 
     private void PorAgulha()
@@ -324,7 +337,7 @@ internal sealed class LinhaDoTempo : Grid, IDisposable
         switch (era)
         {
             case Modo.Apertado:
-                Menu(p);
+                Clique(p);
                 break;
             case Modo.Agulha:
                 Buscar?.Invoke(T(p.X), false);
@@ -334,14 +347,40 @@ internal sealed class LinhaDoTempo : Grid, IDisposable
                 cortes!.TerminarArrasto();
                 Buscar?.Invoke(borda, false);
                 SoltouArrasto?.Invoke();
-                if (Math.Abs(p.X - apertou.X) <= 4) Menu(p);      // só clicou na ponta: opções também
+                if (Math.Abs(p.X - apertou.X) <= 4) Escolher(FaixaDoVideo, false);     // só clicou na ponta
                 break;
         }
     }
 
-    private void Menu(Point p)
+    // Em qual faixa está esta altura: o vídeo, uma trilha de som ou nenhuma (régua).
+    private int? FaixaEm(double y)
+    {
+        if (y >= Regua && y < Regua + AlturaVideo + Vao / 2) return FaixaDoVideo;
+        var i = (int)Math.Floor((y - Regua - AlturaVideo - Vao + Folga / 2) / (AlturaSom + Folga));
+        return y >= Regua + AlturaVideo && i >= 0 && i < Lanes ? dados!.Trilhas[i].Indice : null;
+    }
+
+    private void Escolher(int? faixa, bool junto)
+    {
+        if (!junto) escolhidas.Clear();
+        if (faixa is { } f && !escolhidas.Add(f)) escolhidas.Remove(f);
+        MontarNomes();
+        folha.InvalidateVisual();
+    }
+
+    // Botão esquerdo: escolhe a faixa e leva a agulha até ali.
+    private void Clique(Point p)
+    {
+        var junto = (Keyboard.Modifiers & ModifierKeys.Control) != 0;
+        Escolher(FaixaEm(p.Y), junto);
+        if (!junto) Buscar?.Invoke(T(p.X), false);
+    }
+
+    // Botão direito: as opções do que está escolhido (ou da faixa clicada, se ela estava fora).
+    internal void BotaoDireito(Point p)
     {
         if (total <= 0) return;
+        if (FaixaEm(p.Y) is { } faixa && !escolhidas.Contains(faixa)) Escolher(faixa, false);
         var t = T(p.X);
         Buscar?.Invoke(cortes?.Encaixar(t) ?? t, false);     // mostra o quadro onde o corte cairia
         EsconderSombra();
@@ -473,7 +512,7 @@ internal sealed class LinhaDoTempo : Grid, IDisposable
 
         // a moldura de cada trecho, com as pontas que dá para puxar
         var destaque = Recurso("Destaque");
-        var moldura = new Pen(destaque, 2);
+        var moldura = new Pen(escolhidas.Contains(FaixaDoVideo) ? Recurso("Texto") : destaque, 2);
         d.PushClip(new RectangleGeometry(new Rect(-2, Regua - 2, largura + 4, AlturaVideo + 4)));
         foreach (var trecho in trechos)
         {
@@ -493,11 +532,14 @@ internal sealed class LinhaDoTempo : Grid, IDisposable
     {
         var y = Regua + AlturaVideo + Vao + i * (AlturaSom + Folga);
         var mudo = cortes!.Mudas.Contains(dados!.Trilhas[i].Indice);
+        var contorno = escolhidas.Contains(dados.Trilhas[i].Indice) ? new Pen(Recurso("Texto"), 1.5) : null;
         d.DrawRoundedRectangle(Vazio, null, new Rect(0, y, largura, AlturaSom), 7, 7);
         foreach (var trecho in trechos)
         {
             var caixa = Pedaco(trecho.Inicio, trecho.Fim, y, AlturaSom);
-            if (caixa.Width > 0) d.DrawRoundedRectangle(mudo ? SemSom : Recurso("DestaqueSuave"), null, caixa, 7, 7);
+            if (caixa.Width <= 1.5) continue;
+            caixa.Inflate(-0.75, -0.75);
+            d.DrawRoundedRectangle(mudo ? SemSom : Recurso("DestaqueSuave"), contorno, caixa, 7, 7);
         }
         if (ondas is null) return;
 

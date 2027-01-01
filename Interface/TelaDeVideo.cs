@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Interop;
@@ -42,6 +43,28 @@ public sealed class TelaDeVideo : HwndHost
     }
 
     public bool Tocando => motor is not null && !motor.IsPaused && !motor.IsEnded;
+
+    private bool mudo;
+    public bool Mudo
+    {
+        get => mudo;
+        set
+        {
+            if (mudo == value) return;
+            mudo = value;
+            Calar();
+        }
+    }
+
+    private void Calar()
+    {
+        if (motor is null) return;
+#if AUTOTESTE
+        motor.Muted = true;     // os testes não fazem barulho
+#else
+        motor.Muted = mudo;
+#endif
+    }
 
     public void Tocar() => motor?.Play();
 
@@ -87,11 +110,10 @@ public sealed class TelaDeVideo : HwndHost
         switch (evento)
         {
             case MediaEngineEvent.LoadedMetadata:
+                EscolherSom();
                 if (ComecarEm > 0) motor.CurrentTime = ComecarEm;
                 Ajustar();
-#if AUTOTESTE
-                motor.Muted = true;     // os testes não fazem barulho
-#endif
+                Calar();
                 motor.Play();
                 break;
             case MediaEngineEvent.FirstFrameReady:
@@ -109,6 +131,49 @@ public sealed class TelaDeVideo : HwndHost
                 break;
         }
     });
+
+    // Gravações com o som separado têm uma trilha por programa, e o Windows liga sozinho a ÚLTIMA do
+    // arquivo (um programa só). A de tudo junto é a primeira: fica ligada só ela.
+    private void EscolherSom()
+    {
+        if (motor is null) return;
+        try
+        {
+            using var extra = motor.QueryInterface<IMFMediaEngineEx>();
+            var sons = Enumerable.Range(0, (int)extra.NumberOfStreams).Where(i => EhSom(extra, i)).ToList();
+#if AUTOTESTE
+            SomDoWindows = sons.FindIndex(i => extra.GetStreamSelection(i));     // o que tocaria num player comum
+#endif
+            if (sons.Count < 2) return;
+            foreach (var i in sons) extra.SetStreamSelection(i, i == sons[0]);
+            extra.ApplyStreamSelections();
+#if AUTOTESTE
+            SomDoEditor = sons.FindIndex(i => extra.GetStreamSelection(i));
+            SonsNoPlayer = sons.Count;
+#endif
+        }
+        catch (SharpGenException e)
+        {
+            Registro.Anotar("Escolher o som do vídeo: " + e.Message);
+        }
+    }
+
+    private static bool EhSom(IMFMediaEngineEx extra, int faixa)
+    {
+        try
+        {
+            extra.GetStreamAttribute(faixa, MediaTypeAttributeKeys.AudioNumChannels);
+            return true;
+        }
+        catch (SharpGenException)
+        {
+            return false;     // é o vídeo: não tem canais de som
+        }
+    }
+
+#if AUTOTESTE
+    internal int SomDoWindows = -1, SomDoEditor = -1, SonsNoPlayer;
+#endif
 
     // Redesenha ocupando a área toda (o vídeo mantém o formato, com preto nas sobras).
     private void Ajustar()

@@ -232,10 +232,13 @@ internal sealed class EscritorMp4 : IDisposable
         long Duracao(List<Item> itens) => (long)itens.Count * 1024 * 1000 / Misturador.Taxa;
         var msTotal = trilhasDeSom.Select(s => Atraso(s.Value) + Duracao(s.Value)).Append(msVideo).Max();
 
+        // Com o som separado, o Windows toca sozinho a ÚLTIMA trilha de som (o Discord, o navegador e outros, a
+        // primeira). Por isso a de tudo junto entra nas duas pontas, apontando para os mesmos bytes.
+        var repetir = trilhasDeSom.Count > 1;
         var trilhas = new List<byte[]>
         {
             Caixa("mvhd", N32(0, 0, 0, 1000, (uint)msTotal, 0x00010000), N16(0x0100, 0), new byte[8], Matriz(), new byte[24],
-                N32((uint)(2 + trilhasDeSom.Count))),
+                N32((uint)(2 + trilhasDeSom.Count + (repetir ? 1 : 0)))),
         };
 
         var descricaoVideo = Caixa("avc1", new byte[6], N16(1, 0, 0), new byte[12],
@@ -248,7 +251,9 @@ internal sealed class EscritorMp4 : IDisposable
             Caixa("stss", N32(0, (uint)chaves.Length), N32(chaves)), video, null, "Video"));
 
         var numero = 2u;
-        foreach (var (faixa, itens) in trilhasDeSom)
+        var aEscrever = trilhasDeSom.Select((s, i) => (Faixa: s.Key, Itens: s.Value, Toca: i == 0)).ToList();
+        if (repetir) aEscrever.Add((aEscrever[0].Faixa, aEscrever[0].Itens, false));
+        foreach (var (faixa, itens, toca) in aEscrever)
         {
             var descricaoSom = Caixa("mp4a", new byte[6], N16(1), new byte[8], N16(2, 16, 0, 0), N32((uint)Misturador.Taxa << 16),
                 Caixa("esds", N32(0), Esds()));
@@ -257,7 +262,7 @@ internal sealed class EscritorMp4 : IDisposable
                 N32(0, 2, (uint)atraso, uint.MaxValue), N16(1, 0), N32((uint)duracao, 0), N16(1, 0)));
             trilhas.Add(Trilha(numero++, false, formato, (uint)(atraso + duracao), Misturador.Taxa, (uint)((long)itens.Count * 1024), descricaoSom,
                 Caixa("stts", N32(0, 1, (uint)itens.Count, 1024)), null, itens, edicao,
-                nomes.GetValueOrDefault(faixa, "Som"), tocar: faixa == trilhasDeSom[0].Key));
+                nomes.GetValueOrDefault(faixa, "Som"), tocar: toca));
         }
 
         arquivo.Write(Caixa("moov", trilhas.ToArray()));
