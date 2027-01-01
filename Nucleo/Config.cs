@@ -48,6 +48,7 @@ public sealed class Config
     public Dictionary<string, int?> CapturaAnterior { get; set; } = new();
     public List<string> GpuAplicada { get; set; } = new();
     public List<string> TelaCheiaAplicada { get; set; } = new();
+    public Gravacao.OpcoesGravador Gravador { get; set; } = new();
 
     public PerfilJogo Perfil(string jogoId)
     {

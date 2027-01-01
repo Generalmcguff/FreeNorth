@@ -3,6 +3,16 @@
 <!-- Antes de publicar uma versao, escreva aqui o que mudou: "## 1.3.0 - data" e uma linha com "- " para cada item.
      O programa mostra este texto depois de atualizar, e o GitHub usa como descricao da versao. -->
 
+## 1.4.0 - 01/01/2027
+- Novo: gravador de tela do próprio Free North, na aba Gravador. Não precisa do Xbox Game Bar.
+- Grava em até 1080p e 80 fps usando a placa de vídeo, para não pesar no jogo.
+- Clipes rápidos: guarda de 1 minuto até 1 hora para trás e salva quando você aperta o atalho.
+- Grava só o jogo ou uma tela, com o som do jogo ou de tudo, com ou sem microfone.
+- Atalhos que você escolhe: Ctrl+Alt+R grava, Ctrl+Alt+S salva o clipe, Ctrl+Alt+V abre as opções por cima do jogo.
+- Os vídeos aparecem e tocam dentro do programa.
+- Ícone novo.
+- A barrinha do jogo não aparece mais nas gravações.
+
 ## 1.3.0 - 31/12/2026
 - Congelar agora libera boa parte da memória RAM dos apps parados. Eles voltam abertos, do jeito que estavam.
 - Mostra quanto de memória foi liberado, no Painel e na barrinha do jogo.

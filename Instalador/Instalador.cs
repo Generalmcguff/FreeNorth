@@ -87,7 +87,7 @@ namespace FreeNorthInstalador
             return rotulo;
         }
 
-        // A logo: triângulo com uma estrela de quatro pontas.
+        // A logo: um "N" cortado pela agulha de uma bússola, apontando para o norte.
         protected override void OnPaint(PaintEventArgs e)
         {
             base.OnPaint(e);
@@ -95,22 +95,20 @@ namespace FreeNorthInstalador
             g.SmoothingMode = SmoothingMode.AntiAlias;
             var escala = DeviceDpi / 96f;
             g.ScaleTransform(escala, escala);
-            g.TranslateTransform(120, 55);
-            g.ScaleTransform(3f, 3f);
-            using (var caneta = new Pen(Color.FromArgb(110, 155, 255), 2.8f))
+            g.TranslateTransform(180, 115);
+            g.TranslateTransform(-76.4f, -73.7f);
+            using (var forma = new GraphicsPath(FillMode.Alternate))
             {
-                caneta.LineJoin = LineJoin.Round;
-                g.DrawPolygon(caneta, new[] { new PointF(20, 4), new PointF(37, 34), new PointF(3, 34) });
-            }
-            using (var estrela = new GraphicsPath())
-            {
-                estrela.AddBezier(20, 15, 20.8f, 20.7f, 22.3f, 22.3f, 27, 23.5f);
-                estrela.AddBezier(27, 23.5f, 22.3f, 24.7f, 20.8f, 26.3f, 20, 31.5f);
-                estrela.AddBezier(20, 31.5f, 19.2f, 26.3f, 17.7f, 24.7f, 13, 23.5f);
-                estrela.AddBezier(13, 23.5f, 17.7f, 22.3f, 19.2f, 20.7f, 20, 15);
-                g.FillPath(Brushes.White, estrela);
+                forma.AddPolygon(new[] { P(76.4, 13.1), P(88.9, 45.7), P(76.4, 39.1), P(64, 45.7) });
+                forma.AddPolygon(new[] {
+                    P(42.4, 47.7), P(70, 74), P(76.4, 45.3), P(85.4, 87.4), P(96.4, 97.9), P(96.4, 60.7), P(110.4, 47.7),
+                    P(110.4, 128.3), P(83.4, 102.6), P(76.4, 134.3), P(67.1, 87.7), P(56.1, 78.3), P(56.1, 115.4), P(42.4, 128.3) });
+                forma.AddEllipse(71.3f, 83f, 10.2f, 10.2f);
+                g.FillPath(Brushes.White, forma);
             }
         }
+
+        private static PointF P(double x, double y) { return new PointF((float)x, (float)y); }
 
         protected override async void OnShown(EventArgs e)
         {

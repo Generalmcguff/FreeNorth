@@ -21,7 +21,9 @@ public partial class App : System.Windows.Application
     public Motor Motor { get; private set; } = null!;
     public Bandeja Bandeja { get; private set; } = null!;
     public Barra Barra { get; private set; } = null!;
+    public Gravacao.ControleGravador Gravador { get; private set; } = null!;
     private MainWindow? janela;
+    private PainelDoGravador? painel;
 
     protected override async void OnStartup(StartupEventArgs e)
     {
@@ -72,11 +74,29 @@ public partial class App : System.Windows.Application
     {
         Motor = new Motor(Config);
         Bandeja = new Bandeja(Mostrar, () => Motor.Desfazer(), Sair);
+        Gravador = new Gravacao.ControleGravador(Config);
         janela = new MainWindow(this);
         new WindowInteropHelper(janela).EnsureHandle();   // os atalhos valem mesmo com a janela escondida
         Barra = new Barra(this);
 
-        Motor.Atualizado += foto => Dispatcher.BeginInvoke(() => janela.Receber(foto));
+        var indicador = new Indicador(Gravador);
+        Gravador.Avisou += texto =>
+        {
+            indicador.Avisar(texto);
+            if (janela.IsVisible) janela.Avisar(texto);
+        };
+        Gravador.Salvou += (_, clipe) =>
+        {
+            var texto = clipe ? "Clipe salvo" : "Vídeo salvo";
+            indicador.Avisar(texto);
+            if (janela.IsVisible) janela.Avisar(texto);
+        };
+
+        Motor.Atualizado += foto => Dispatcher.BeginInvoke(() =>
+        {
+            Gravador.AoMedir(foto);
+            janela.Receber(foto);
+        });
         Motor.JogoAberto += jogo => Dispatcher.BeginInvoke(() =>
         {
             Barra.Escondida = false;
@@ -106,6 +126,7 @@ public partial class App : System.Windows.Application
             await Atualizador.Baixar(novidade, new Progress<double>(v => abertura?.Progresso(v)));
             abertura?.Dizer("Instalando e reiniciando...");
             Motor?.Desfazer();
+            Gravador?.Dispose();
             Atualizador.Aplicar(naBandeja);
             Sair();
             return true;
@@ -117,6 +138,26 @@ public partial class App : System.Windows.Application
             if (abertura is not null) await Task.Delay(1500);
             return false;
         }
+    }
+
+    // A janelinha de opções do gravador, aberta pelo atalho por cima do jogo.
+    public void PainelRapido()
+    {
+        if (painel is not null)
+        {
+            painel.Close();
+            return;
+        }
+        painel = new PainelDoGravador(this);
+        painel.Closed += (_, _) => painel = null;
+        painel.Show();
+        painel.Activate();
+    }
+
+    public void AbrirGravador()
+    {
+        Mostrar();
+        janela?.Ir("gravador");
     }
 
     public void Mostrar()
@@ -151,6 +192,7 @@ public partial class App : System.Windows.Application
 
     protected override void OnExit(ExitEventArgs e)
     {
+        Gravador?.Dispose();        // salva o que estiver gravando
         Motor?.Dispose();
         Bandeja?.Dispose();
         base.OnExit(e);

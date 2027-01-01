@@ -32,6 +32,9 @@ public static class Program
             return 0;
         }
 
+        // O gravador, num processo à parte, já herda a permissão do programa principal.
+        if (args.Length >= 1 && args[0] == "--gravador") return Gravacao.ProcessoGravador.Rodar();
+
         var pedirPermissao = !Elevacao.Sou;
 #if AUTOTESTE
         // Os testes de tela rodam sem administrador; o --teste-admin passa pelo pedido de verdade.

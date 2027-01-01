@@ -1,0 +1,548 @@
+using System;
+using System.Collections.Concurrent;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Runtime.InteropServices;
+using System.Threading;
+using System.Threading.Tasks;
+using FreeNorth.Nucleo;
+using SharpGen.Runtime;
+using Vortice;
+using Vortice.Direct3D11;
+
+namespace FreeNorth.Gravacao;
+
+// Uma "ligada" do gravador: captura, codifica e entrega para a reserva e/ou para o arquivo.
+internal sealed class Sessao : IDisposable
+{
+    private readonly OpcoesGravador opcoes;
+    private readonly Action<Resposta> responder;
+    private readonly BlockingCollection<object> fila = new();     // Pacote ou Action
+    private readonly ManualResetEventSlim parar = new();
+    private readonly string pasta;
+    private readonly long inicio;
+    private readonly bool guardarReserva;
+
+    private readonly Captura captura;
+    private readonly CodificadorDeVideo video;
+    private readonly CodificadorDeSom? codificadorSom;
+    private readonly Misturador misturador = new();
+    private FonteDeSom? somPrincipal, somMicrofone;
+    private Reserva? reserva;
+
+    private Thread? linhaVideo, linhaSom, linhaGravar;
+
+    // o alvo da gravação (janela do jogo) muda sem reiniciar
+    private long janela;
+    private int pidJogo;
+    private string jogo = "";
+
+    // tudo daqui para baixo é só da linha que grava
+    private EscritorMp4? gravacao;
+    private bool querGravar;
+    private long inicioGravacao, fimGravacao = -1, prazoFim;
+    private string nomeDaGravacao = "";
+    private long ultimoSom, ultimoVideo;
+    private int copiando;
+    private readonly List<(long Ate, long Prazo, int Minutos, string Nome)> clipes = new();
+
+    private long perdidos, quadros;
+    private double fpsMedido;
+
+    public Sessao(Pedido pedido, Action<Resposta> responder)
+    {
+        opcoes = pedido.Opcoes;
+        this.responder = responder;
+        (janela, pidJogo, jogo) = (pedido.Janela, pedido.PidJogo, pedido.Jogo);
+        guardarReserva = pedido.Reserva;
+        pasta = opcoes.PastaEfetiva;
+        Directory.CreateDirectory(pasta);
+
+        var altura = opcoes.Altura <= 720 ? 720 : 1080;
+        var largura = altura * 16 / 9;
+        var fps = Math.Clamp(opcoes.Fps, 24, 80);
+        var bitrate = OpcoesGravador.Bitrate(largura, altura, fps, opcoes.Qualidade);
+
+        foreach (var recuperado in EscritorMp4.Recuperar(pasta))
+            responder(new Resposta { Tipo = "recuperado", Texto = recuperado });
+
+        if (guardarReserva)
+        {
+            var preciso = (long)((bitrate + OpcoesGravador.SomBitsPorSegundo) / 8.0 * opcoes.MinutosDoClipe * 60);
+            ExigirEspaco(preciso + (2L << 30), $"Para guardar {opcoes.MinutosDoClipe} min de clipe");
+        }
+        else ExigirEspaco(1L << 30, "Para gravar");
+
+        var tela = opcoes.Fonte == FonteVideo.Jogo && janela != 0 ? MonitorDe((IntPtr)janela) : opcoes.Tela;
+        captura = new Captura(tela, largura, altura, fps);
+        inicio = Relogio.Agora();
+        video = new CodificadorDeVideo(captura.Aparelho, largura, altura, fps, bitrate, fila.Add);
+
+        if (opcoes.Som != OrigemSom.Nenhum || opcoes.Microfone)
+        {
+            codificadorSom = new CodificadorDeSom(fila.Add);
+            AbrirSomPrincipal();
+            if (opcoes.Microfone)
+            {
+                try { somMicrofone = FonteDeSom.Microfone(opcoes.MicrofoneId, misturador, inicio); }
+                catch (Exception e) when (e is InvalidOperationException)
+                {
+                    Avisar("Não consegui abrir o microfone. Gravando sem ele.", e);
+                }
+            }
+        }
+
+        if (guardarReserva) reserva = new Reserva(pasta, opcoes.MinutosDoClipe);
+
+        linhaGravar = new Thread(Gravar) { IsBackground = true, Name = "Gravar" };
+        linhaVideo = new Thread(Filmar) { IsBackground = true, Name = "Filmar", Priority = ThreadPriority.Highest };
+        linhaGravar.Start();
+        linhaVideo.Start();
+        if (codificadorSom is not null)
+        {
+            linhaSom = new Thread(Escutar) { IsBackground = true, Name = "Som", Priority = ThreadPriority.AboveNormal };
+            linhaSom.Start();
+        }
+    }
+
+    private bool TemSom => codificadorSom is not null;
+
+    private void Avisar(string texto, Exception? e = null)
+    {
+        if (e is not null) Registro.Anotar($"Gravador: {texto} {e.Message}");
+        responder(new Resposta { Tipo = "aviso", Texto = texto });
+    }
+
+    private void AbrirSomPrincipal()
+    {
+        somPrincipal?.Dispose();
+        somPrincipal = null;
+        if (opcoes.Som == OrigemSom.Nenhum) return;
+        try
+        {
+            if (opcoes.Som == OrigemSom.Jogo && pidJogo > 0)
+            {
+                try
+                {
+                    somPrincipal = FonteDeSom.Processo(pidJogo, misturador, inicio);
+                    return;
+                }
+                catch (InvalidOperationException e)
+                {
+                    Avisar("Este Windows não deixou separar o som do jogo. Gravando o som do PC.", e);
+                }
+            }
+            somPrincipal = FonteDeSom.Sistema(misturador, inicio);
+        }
+        catch (InvalidOperationException e)
+        {
+            Avisar("Não consegui abrir o som. Gravando sem ele.", e);
+        }
+    }
+
+    public void MudarAlvo(long novaJanela, int novoPid, string novoJogo)
+    {
+        var mudouPid = novoPid != pidJogo;
+        Interlocked.Exchange(ref janela, novaJanela);
+        pidJogo = novoPid;
+        jogo = novoJogo;
+        if (mudouPid && TemSom && opcoes.Som == OrigemSom.Jogo) AbrirSomPrincipal();
+    }
+
+    // ---- imagem ----
+
+    private void Filmar()
+    {
+        var fps = Math.Clamp(opcoes.Fps, 24, 80);
+        var periodo = Relogio.Segundo / fps;
+        var texturas = new ID3D11Texture2D[12];
+        var enviadoEm = new long[texturas.Length];
+        using var relogio = new Temporizador();
+        try
+        {
+            for (var i = 0; i < texturas.Length; i++) texturas[i] = captura.CriarDestino();
+
+            var atual = -1;
+            var pendente = true;
+            var origemAtual = new RawRect();
+            long proximo = Relogio.Agora() - inicio, marca = proximo, naMarca = 0;
+
+            while (!parar.IsSet)
+            {
+                relogio.Esperar(inicio + proximo - Relogio.Agora());
+                var atraso = Relogio.Agora() - inicio - proximo;
+                if (atraso > periodo * 3)
+                {
+                    var pulos = atraso / periodo;
+                    Interlocked.Add(ref perdidos, pulos);
+                    proximo += pulos * periodo;
+                }
+
+                var (origem, visivel) = Origem();
+                if (visivel && captura.Atualizar(opcoes.Cursor)) pendente = true;
+                if (visivel && !origem.Equals(origemAtual))
+                {
+                    origemAtual = origem;
+                    pendente = true;
+                }
+
+                if (captura.TemImagem && origemAtual.Right > origemAtual.Left)
+                {
+                    if (!video.Esperar((int)(periodo * 8 / 100_000))) Interlocked.Increment(ref perdidos);
+                    else
+                    {
+                        if (pendente || atual < 0)
+                        {
+                            // um quadro que o codificador já devolveu
+                            for (var passo = 1; passo <= texturas.Length; passo++)
+                            {
+                                var j = (Math.Max(0, atual) + passo) % texturas.Length;
+                                if (j == atual || enviadoEm[j] > video.Produzidos) continue;
+                                captura.Converter(texturas[j], origemAtual);
+                                atual = j;
+                                pendente = false;
+                                break;
+                            }
+                        }
+                        if (atual >= 0)
+                        {
+                            video.Enviar(texturas[atual], proximo, periodo);
+                            enviadoEm[atual] = video.Enviados;
+                            Interlocked.Increment(ref quadros);
+                        }
+                    }
+                }
+
+                if (video.Falha is { } falha) throw new InvalidOperationException("O codificador de vídeo parou.", falha);
+
+                if (proximo - marca >= Relogio.Segundo)
+                {
+                    var agora = Interlocked.Read(ref quadros);
+                    fpsMedido = (agora - naMarca) * (double)Relogio.Segundo / (proximo - marca);
+                    (marca, naMarca) = (proximo, agora);
+                }
+                proximo += periodo;
+            }
+        }
+        catch (Exception e) when (e is SharpGenException or COMException or InvalidOperationException)
+        {
+            if (!parar.IsSet)
+            {
+                Registro.Anotar("Filmar: " + e);
+                responder(new Resposta { Tipo = "falha", Texto = "A gravação parou: " + e.Message });
+            }
+        }
+        finally
+        {
+            foreach (var textura in texturas) textura?.Dispose();
+        }
+    }
+
+    // Que pedaço do monitor vai para o vídeo. visivel = false mantém o último quadro.
+    private (RawRect, bool) Origem()
+    {
+        var inteiro = new RawRect(0, 0, captura.LarguraMonitor, captura.AlturaMonitor);
+        var alvo = (IntPtr)Interlocked.Read(ref janela);
+        if (opcoes.Fonte != FonteVideo.Jogo || alvo == IntPtr.Zero) return (inteiro, true);
+        if (!IsWindow(alvo)) return (inteiro, false);     // o jogo está fechando: não mostra a área de trabalho
+
+        // Alt+Tab: não grava o que está por cima do jogo.
+        GetWindowThreadProcessId(GetForegroundWindow(), out var pidNaFrente);
+        GetWindowThreadProcessId(alvo, out var pidAlvo);
+        if (IsIconic(alvo) || pidNaFrente != pidAlvo) return (inteiro, false);
+
+        var ponto = new Ponto();
+        if (!GetClientRect(alvo, out var cliente) || !ClientToScreen(alvo, ref ponto)) return (inteiro, true);
+        var esquerda = Math.Clamp(ponto.X - captura.Esquerda, 0, captura.LarguraMonitor);
+        var topo = Math.Clamp(ponto.Y - captura.Topo, 0, captura.AlturaMonitor);
+        var direita = Math.Clamp(ponto.X + cliente.Right - captura.Esquerda, 0, captura.LarguraMonitor);
+        var base_ = Math.Clamp(ponto.Y + cliente.Bottom - captura.Topo, 0, captura.AlturaMonitor);
+        return direita - esquerda < 64 || base_ - topo < 64 ? (inteiro, false) : (new RawRect(esquerda, topo, direita, base_), true);
+    }
+
+    // ---- som ----
+
+    private void Escutar()
+    {
+        try
+        {
+            while (!parar.IsSet)
+            {
+                Thread.Sleep(20);
+                // 150 ms de folga para as fontes atrasadas chegarem antes de fechar o pedaço
+                var ate = (Relogio.Agora() - inicio - Relogio.Segundo * 15 / 100) * Misturador.Taxa / Relogio.Segundo;
+                codificadorSom!.Codificar(misturador.Retirar(ate));
+            }
+        }
+        catch (Exception e) when (e is SharpGenException or COMException)
+        {
+            if (!parar.IsSet) Avisar("O som parou de gravar.", e);
+        }
+    }
+
+    // ---- gravar ----
+
+    public void Iniciar(string nomeJogo) => fila.Add((Action)(() =>
+    {
+        if (gravacao is not null || querGravar) return;
+        querGravar = true;
+        nomeDaGravacao = NovoNome(nomeJogo.Length > 0 ? nomeJogo : "Tela");
+        video.PedirQuadroChave();
+    }));
+
+    public void Parar() => fila.Add((Action)(() =>
+    {
+        querGravar = false;
+        if (gravacao is null) return;
+        fimGravacao = Relogio.Agora() - inicio;
+        prazoFim = Relogio.Agora() + Relogio.Segundo;
+    }));
+
+    public void SalvarClipe(int minutos, string nomeJogo) => fila.Add((Action)(() =>
+    {
+        if (reserva is null)
+        {
+            Avisar("Os clipes estão desligados.");
+            return;
+        }
+        var agora = Relogio.Agora();
+        clipes.Add((agora - inicio, agora + Relogio.Segundo * 6 / 10, minutos, NovoNome("Clipe " + (nomeJogo.Length > 0 ? nomeJogo : "Tela"))));
+    }));
+
+    private string NovoNome(string titulo)
+    {
+        // "CS2 / CSGO" vira "CS2 CSGO": sem a barra não pode sobrar espaço dobrado
+        var limpo = string.Join(" ", string.Concat(titulo.Split(Path.GetInvalidFileNameChars())).Split(' ', StringSplitOptions.RemoveEmptyEntries));
+        var baseNome = $"{limpo} {DateTime.Now:yyyy-MM-dd HH-mm-ss}";
+        var caminho = Path.Combine(pasta, baseNome + ".mp4");
+        for (var i = 2; File.Exists(caminho) || File.Exists(caminho + ".parcial") || clipes.Any(c => c.Nome == caminho); i++)
+            caminho = Path.Combine(pasta, $"{baseNome} ({i}).mp4");
+        return caminho;
+    }
+
+    private FormatoDoVideo Formato() => new()
+    {
+        Largura = captura.LarguraSaida, Altura = captura.AlturaSaida, Fps = Math.Clamp(opcoes.Fps, 24, 80),
+        Sps = video.Sps!, Pps = video.Pps!, Som = TemSom,
+    };
+
+    private void Gravar()
+    {
+        var proximoEstado = 0L;
+        var proximoEspaco = 0L;
+        try
+        {
+            while (!fila.IsCompleted)
+            {
+                if (fila.TryTake(out var item, 50))
+                {
+                    if (item is Pacote pacote) Receber(pacote);
+                    else ((Action)item)();
+                }
+
+                var agora = Relogio.Agora();
+                if (fimGravacao >= 0 && (agora >= prazoFim || !TemSom && ultimoVideo >= fimGravacao || TemSom && ultimoSom >= fimGravacao)) Concluir();
+
+                for (var i = clipes.Count - 1; i >= 0; i--)
+                {
+                    var (ate, prazo, minutos, nome) = clipes[i];
+                    if (agora < prazo && !(TemSom && ultimoSom >= ate)) continue;
+                    clipes.RemoveAt(i);
+                    Copiar(ate, minutos, nome);
+                }
+
+                if (gravacao is not null && agora >= proximoEspaco)
+                {
+                    proximoEspaco = agora + 5 * Relogio.Segundo;
+                    if (Livre() < 1L << 30)
+                    {
+                        Avisar("O disco está quase cheio. Gravação encerrada.");
+                        Concluir();
+                    }
+                }
+
+                if (agora >= proximoEstado)
+                {
+                    proximoEstado = agora + Relogio.Segundo / 2;
+                    responder(Estado());
+                }
+            }
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException)
+        {
+            if (!parar.IsSet)
+            {
+                Registro.Anotar("Gravar: " + e);
+                responder(new Resposta { Tipo = "falha", Texto = "Não consegui escrever o vídeo: " + e.Message });
+            }
+        }
+    }
+
+    private void Receber(Pacote pacote)
+    {
+        if (pacote.Video) ultimoVideo = pacote.Tempo;
+        else ultimoSom = pacote.Tempo;
+
+        reserva?.Juntar(pacote);
+
+        if (querGravar && pacote.Video && pacote.Chave && video.Sps is not null && video.Pps is not null)
+        {
+            querGravar = false;
+            gravacao = new EscritorMp4(nomeDaGravacao, Formato(), true);
+            inicioGravacao = pacote.Tempo;
+            fimGravacao = -1;
+        }
+        if (gravacao is not null && pacote.Tempo >= inicioGravacao && (fimGravacao < 0 || pacote.Tempo <= fimGravacao))
+            gravacao.Escrever(pacote.Video, pacote.Tempo - inicioGravacao, pacote.Chave, pacote.Dados);
+    }
+
+    private void Concluir()
+    {
+        var pronto = gravacao;
+        gravacao = null;
+        fimGravacao = -1;
+        if (pronto is null) return;
+        if (pronto.Fechar()) responder(new Resposta { Tipo = "salvo", Texto = pronto.Caminho });
+        responder(Estado());
+    }
+
+    private void Copiar(long ate, int minutos, string nome)
+    {
+        var recorte = reserva!.Recortar(ate - minutos * 60 * Relogio.Segundo, ate);
+        if (recorte is null || video.Sps is null || video.Pps is null)
+        {
+            Avisar("Ainda não há nada guardado para salvar.");
+            return;
+        }
+        var formato = Formato();
+        Interlocked.Increment(ref copiando);
+        Task.Run(() =>
+        {
+            try
+            {
+                var mp4 = new EscritorMp4(nome, formato, false);
+                recorte.Copiar!(mp4);
+                if (mp4.Fechar()) responder(new Resposta { Tipo = "salvo", Texto = nome, Clipe = true });
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                Avisar("Não consegui salvar o clipe: " + e.Message, e);
+            }
+            finally
+            {
+                recorte.Soltar!();
+                Interlocked.Decrement(ref copiando);
+            }
+        });
+    }
+
+    private Resposta Estado() => new()
+    {
+        Tipo = "estado",
+        Ligado = true,
+        Gravando = gravacao is not null || querGravar,
+        SegundosGravados = gravacao?.Segundos ?? 0,
+        SegundosGuardados = reserva?.Segundos ?? 0,
+        BytesReserva = reserva?.Bytes ?? 0,
+        Fps = fpsMedido,
+        Perdidos = Interlocked.Read(ref perdidos),
+        Largura = captura.LarguraSaida,
+        Altura = captura.AlturaSaida,
+        Salvando = Volatile.Read(ref copiando) > 0 || clipes.Count > 0,
+    };
+
+    private long Livre()
+    {
+        try { return new DriveInfo(Path.GetPathRoot(Path.GetFullPath(pasta))!).AvailableFreeSpace; }
+        catch (Exception e) when (e is ArgumentException or IOException) { return long.MaxValue; }   // pasta de rede
+    }
+
+    private void ExigirEspaco(long preciso, string para)
+    {
+        var livre = Livre();
+        if (livre < preciso)
+            throw new InvalidOperationException($"{para} faltam {(preciso - livre) / 1073741824.0:0.0} GB no disco. Escolha outra pasta ou um tempo menor.");
+    }
+
+    private static string MonitorDe(IntPtr janela)
+    {
+        var info = new InfoMonitor { Tamanho = Marshal.SizeOf<InfoMonitor>(), Nome = "" };
+        return GetMonitorInfo(MonitorFromWindow(janela, 2), ref info) ? info.Nome : "";
+    }
+
+    // Fecha na ordem: imagem e som param, o que falta é escrito, e só então os arquivos fecham.
+    public void Dispose()
+    {
+        // uma gravação em andamento é salva antes de desligar
+        if (linhaGravar is not null && !fila.IsAddingCompleted)
+        {
+            Parar();
+            var limite = Relogio.Agora() + 2 * Relogio.Segundo;
+            while ((gravacao is not null || clipes.Count > 0 || Volatile.Read(ref copiando) > 0) && Relogio.Agora() < limite + 60 * Relogio.Segundo)
+            {
+                if (gravacao is null && clipes.Count == 0 && Volatile.Read(ref copiando) == 0) break;
+                Thread.Sleep(50);
+            }
+        }
+        parar.Set();
+        linhaVideo?.Join(3000);
+        linhaSom?.Join(2000);
+        somPrincipal?.Dispose();
+        somMicrofone?.Dispose();
+        video.Dispose();
+        fila.CompleteAdding();
+        linhaGravar?.Join(5000);
+        gravacao?.Dispose();
+        reserva?.Dispose();
+        codificadorSom?.Dispose();
+        captura.Dispose();
+    }
+
+    // Espera com precisão de milissegundo sem gastar processador.
+    private sealed class Temporizador : IDisposable
+    {
+        private readonly IntPtr alca = CreateWaitableTimerEx(IntPtr.Zero, null, 2 /* alta resolução */, 0x1F0003);
+
+        public void Esperar(long duracao)
+        {
+            if (duracao <= 0) return;
+            var quando = -duracao;
+            if (alca != IntPtr.Zero && SetWaitableTimer(alca, ref quando, 0, IntPtr.Zero, IntPtr.Zero, false))
+                WaitForSingleObject(alca, 1000);
+            else Thread.Sleep((int)(duracao / 10_000));
+        }
+
+        public void Dispose()
+        {
+            if (alca != IntPtr.Zero) CloseHandle(alca);
+        }
+
+        [DllImport("kernel32.dll", EntryPoint = "CreateWaitableTimerExW", CharSet = CharSet.Unicode)]
+        private static extern IntPtr CreateWaitableTimerEx(IntPtr seguranca, string? nome, uint opcoes, uint acesso);
+        [DllImport("kernel32.dll")] private static extern bool SetWaitableTimer(IntPtr alca, ref long quando, int periodo, IntPtr rotina, IntPtr argumento, bool acordar);
+        [DllImport("kernel32.dll")] private static extern uint WaitForSingleObject(IntPtr alca, uint milissegundos);
+        [DllImport("kernel32.dll")] private static extern bool CloseHandle(IntPtr alca);
+    }
+
+    [StructLayout(LayoutKind.Sequential)] private struct Ponto { public int X, Y; }
+    [StructLayout(LayoutKind.Sequential)] private struct Retangulo { public int Left, Top, Right, Bottom; }
+
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    private struct InfoMonitor
+    {
+        public int Tamanho;
+        public Retangulo Area, Util;
+        public int Opcoes;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string Nome;
+    }
+
+    [DllImport("user32.dll")] private static extern bool IsWindow(IntPtr janela);
+    [DllImport("user32.dll")] private static extern bool IsIconic(IntPtr janela);
+    [DllImport("user32.dll")] private static extern IntPtr GetForegroundWindow();
+    [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr janela, out int pid);
+    [DllImport("user32.dll")] private static extern bool GetClientRect(IntPtr janela, out Retangulo area);
+    [DllImport("user32.dll")] private static extern bool ClientToScreen(IntPtr janela, ref Ponto ponto);
+    [DllImport("user32.dll")] private static extern IntPtr MonitorFromWindow(IntPtr janela, uint opcoes);
+    [DllImport("user32.dll", EntryPoint = "GetMonitorInfoW", CharSet = CharSet.Unicode)] private static extern bool GetMonitorInfo(IntPtr monitor, ref InfoMonitor info);
+}

@@ -1,6 +1,6 @@
 # Free North
 
-Otimizador de jogos para Windows 10 e 11: reconhece o jogo aberto, congela os outros aplicativos, mostra FPS, ping e processador numa barra no topo e guarda o histórico de cada partida.
+Otimizador de jogos para Windows 10 e 11: reconhece o jogo aberto, congela os outros aplicativos, mostra FPS, ping e processador numa barra no topo, grava a tela e salva clipes e guarda o histórico de cada partida.
 
 **[Baixar o instalador](../../releases/latest/download/FreeNorthSetup.exe)**
 
@@ -17,6 +17,15 @@ Como o executável não tem assinatura digital paga, o Windows pode mostrar "O W
 - Windows, anti-cheat, drivers e tudo que roda como administrador ou como o sistema nunca é congelado.
 - O FPS vem dos eventos que o Windows publica (ETW).
 
+## Gravador
+
+- Grava em até 1080p e 80 fps. A imagem é codificada pela placa de vídeo (H.264), então pesa pouco no processador.
+- Clipes: com eles ligados, os últimos minutos (de 1 min a 1 hora) ficam numa pasta temporária `.reserva` dentro da pasta dos vídeos e são apagados sozinhos.
+- Grava só o jogo ou uma tela inteira; som do jogo, de tudo ou nenhum; microfone opcional.
+- Atalhos padrão, que dá para trocar: Ctrl+Alt+R grava, Ctrl+Alt+S salva o clipe, Ctrl+Alt+V abre as opções.
+- A barrinha, o aviso de gravação e as opções rápidas não saem no vídeo.
+- Em jogo em tela cheia exclusiva o aviso não aparece por cima; um som avisa.
+
 ## Para quem programa
 
 ```powershell
@@ -26,5 +35,5 @@ dotnet build -c Release
 Lançar uma versão nova: escreva o que mudou em [NOVIDADES.md](NOVIDADES.md) e rode (o GitHub compila e publica sozinho):
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\publicar.ps1 1.3.0
+powershell -ExecutionPolicy Bypass -File .\publicar.ps1 1.4.0
 ```

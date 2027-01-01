@@ -36,8 +36,6 @@ public sealed class Barra : Window
         this.app = app;
         Title = "Free North - barra do jogo";
         WindowStyle = WindowStyle.None;
-        AllowsTransparency = true;
-        Background = Brushes.Transparent;
         ResizeMode = ResizeMode.NoResize;
         SizeToContent = SizeToContent.WidthAndHeight;
         ShowInTaskbar = false;
@@ -71,8 +69,9 @@ public sealed class Barra : Window
         var fundo = new Border
         {
             CornerRadius = new CornerRadius(14), BorderThickness = new Thickness(1), Padding = new Thickness(12, 6, 8, 6),
-            Background = new SolidColorBrush(Color.FromArgb(0xE8, 0x0B, 0x10, 0x22)), Child = linha,
+            Child = linha,
         };
+        SobreOJogo.CantosRedondos(this, 14);
         fundo.SetResourceReference(Border.BorderBrushProperty, "BordaVidro");
         Content = fundo;
 
@@ -201,6 +200,7 @@ public sealed class Barra : Window
         alca = new WindowInteropHelper(this).Handle;
         // não recebe foco e não aparece no Alt+Tab
         SetWindowLongPtr(alca, -20, new IntPtr(GetWindowLongPtr(alca, -20).ToInt64() | 0x08000000 | 0x80));
+        SobreOJogo.EsconderDasGravacoes(this);      // a barrinha não sai nos vídeos
         HwndSource.FromHwnd(alca)?.AddHook((IntPtr _, int mensagem, IntPtr _, IntPtr _, ref bool tratada) =>
         {
             if (mensagem != 0x21 /* WM_MOUSEACTIVATE */) return IntPtr.Zero;

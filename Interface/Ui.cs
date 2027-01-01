@@ -181,18 +181,17 @@ public static class Ui
 
     public static string Memoria(double mb) => mb >= 1024 ? $"{mb / 1024:0.0} GB" : $"{mb:0} MB";
 
+    // A logo: um "N" cortado pela agulha de uma bússola, apontando para o norte.
+    private static readonly Geometry FormaDaLogo = Geometry.Parse(
+        "F0 M 76.4,13.1 L 88.9,45.7 L 76.4,39.1 L 64,45.7 Z " +
+        "M 42.4,47.7 L 70,74 L 76.4,45.3 L 85.4,87.4 L 96.4,97.9 L 96.4,60.7 L 110.4,47.7 L 110.4,128.3 " +
+        "L 83.4,102.6 L 76.4,134.3 L 67.1,87.7 L 56.1,78.3 L 56.1,115.4 L 42.4,128.3 Z " +
+        "M 71.3,88.1 A 5.1,5.1 0 1 0 81.5,88.1 A 5.1,5.1 0 1 0 71.3,88.1 Z");
+
     public static FrameworkElement Logo(double tamanho)
     {
-        var tela = new Canvas { Width = 40, Height = 40 };
-        var triangulo = new Path { Data = Geometry.Parse("M 20,4 L 37,34 L 3,34 Z"), StrokeThickness = 2.8, StrokeLineJoin = PenLineJoin.Round };
-        triangulo.SetResourceReference(Shape.StrokeProperty, "Destaque");
-        var estrela = new Path
-        {
-            Data = Geometry.Parse("M 20,15 Q 21.2,21.8 27,23.5 Q 21.2,25.2 20,31.5 Q 18.8,25.2 13,23.5 Q 18.8,21.8 20,15 Z"),
-            Fill = Brushes.White,
-        };
-        tela.Children.Add(triangulo);
-        tela.Children.Add(estrela);
-        return new Viewbox { Width = tamanho, Height = tamanho, Child = tela };
+        var forma = new Path { Data = FormaDaLogo, Stretch = Stretch.Uniform, Width = tamanho, Height = tamanho };
+        forma.SetResourceReference(Shape.FillProperty, "Texto");
+        return forma;
     }
 }

@@ -10,7 +10,7 @@
     <RootNamespace>FreeNorth</RootNamespace>
     <AssemblyTitle>Free North</AssemblyTitle>
     <Product>Free North</Product>
-    <Version>1.3.0</Version>
+    <Version>1.4.0</Version>
     <!-- roda como administrador: variáveis de ambiente não podem injetar código nele -->
     <StartupHookSupport>false</StartupHookSupport>
     <ApplicationManifest>app.manifest</ApplicationManifest>
@@ -20,6 +20,12 @@
     <!-- -p:Autoteste=sim liga os testes de linha de comando; a versão normal não os leva -->
     <DefineConstants Condition="'$(Autoteste)'=='sim'">$(DefineConstants);AUTOTESTE</DefineConstants>
   </PropertyGroup>
+  <!-- gravador de tela: captura e codificação pela placa de vídeo (bibliotecas MIT) -->
+  <ItemGroup>
+    <PackageReference Include="Vortice.Direct3D11" Version="3.9.0" />
+    <PackageReference Include="Vortice.DXGI" Version="3.9.0" />
+    <PackageReference Include="Vortice.MediaFoundation" Version="3.9.0" />
+  </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Include="NOVIDADES.md" LogicalName="NOVIDADES.md" />
   </ItemGroup>

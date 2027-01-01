@@ -42,6 +42,7 @@ public partial class MainWindow : Window
         Item("painel", "\uE80F", "Painel", () => new PaginaPainel(this));
         Item("jogos", "\uE7FC", "Jogos", () => new PaginaJogos(this));
         Item("otimizar", "\uE945", "Otimizar", () => new PaginaOtimizar(this));
+        Item("gravador", "\uE714", "Gravador", () => new PaginaGravador(this));
         Item("analises", "\uE9D2", "Análises", () => new PaginaAnalises(this));
         Item("apps", "\uE71D", "Aplicativos", () => new PaginaApps(this));
         Item("temas", "\uE790", "Temas", () => new PaginaTemas(this));
@@ -184,6 +185,17 @@ public partial class MainWindow : Window
         app.Config.Salvar();
     }
 
+    public void Tocar(Gravacao.Video video)
+    {
+        VeuTocador.Children.Clear();
+        VeuTocador.Children.Add(new Tocador(video, () =>
+        {
+            VeuTocador.Children.Clear();
+            VeuTocador.Visibility = Visibility.Collapsed;
+        }));
+        VeuTocador.Visibility = Visibility.Visible;
+    }
+
     public void Confirmar(string titulo,string texto, string botao, Action sim, Action? nao = null)
     {
         VeuTitulo.Text = titulo;
@@ -215,7 +227,32 @@ public partial class MainWindow : Window
         AtalhoAtivo = Nativo.RegisterHotKey(alca, 1, 0x1 | 0x2 | 0x4000, 0x7A);
         Nativo.RegisterHotKey(alca, 2, 0x1 | 0x2 | 0x4000, 0x79);
         Nativo.RegisterHotKey(alca, 3, 0x1 | 0x2 | 0x4000, 0x78);
+        RegistrarAtalhos();
     }
+
+    // Os atalhos do gravador, que a pessoa pode trocar. false = outro programa já usa a combinação.
+    public bool[] AtalhosDoGravador { get; } = new bool[3];
+
+    public void RegistrarAtalhos()
+    {
+        var alca = new WindowInteropHelper(this).Handle;
+        var opcoes = app.Config.Gravador;
+        var teclas = new[] { opcoes.AtalhoGravar, opcoes.AtalhoClipe, opcoes.AtalhoPainel };
+        SoltarAtalhos();
+        for (var i = 0; i < teclas.Length; i++)
+            AtalhosDoGravador[i] = teclas[i].Tecla != 0
+                && Nativo.RegisterHotKey(alca, 4 + i, teclas[i].Modificadores | 0x4000, teclas[i].Tecla);
+    }
+
+    // Enquanto a pessoa escolhe uma tecla nova os atalhos ficam desligados.
+    public void SoltarAtalhos()
+    {
+        var alca = new WindowInteropHelper(this).Handle;
+        for (var i = 0; i < 3; i++) UnregisterHotKey(alca, 4 + i);
+    }
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern bool UnregisterHotKey(IntPtr janela, int id);
 
     private IntPtr Mensagens(IntPtr janela, int mensagem, IntPtr w, IntPtr l, ref bool tratada)
     {
@@ -232,6 +269,15 @@ public partial class MainWindow : Window
                     break;
                 case 3:
                     app.Barra.Escondida = !app.Barra.Escondida;
+                    break;
+                case 4:
+                    app.Gravador.AlternarGravacao();
+                    break;
+                case 5:
+                    app.Gravador.SalvarClipe();
+                    break;
+                case 6:
+                    app.PainelRapido();
                     break;
             }
             tratada = true;
