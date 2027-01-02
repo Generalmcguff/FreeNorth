@@ -36,6 +36,7 @@ public static class Desinstalar
         var config = Config.Carregar();
         Otimizador.VoltarDns(config);
         config.RobloxFps = false;
+        config.RobloxAjustes = new();
         Roblox.Aplicar(config);
         foreach (var jogo in config.GpuAplicada.ToList()) PorJogo.PlacaDeVideo(jogo, false, config);
         foreach (var jogo in config.TelaCheiaAplicada.ToList()) PorJogo.TelaCheia(jogo, false, config);

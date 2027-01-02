@@ -18,32 +18,35 @@ internal sealed class Captura : IDisposable
 {
     public ID3D11Device Aparelho { get; }
     public string Tela { get; }
-    public int Esquerda { get; }
-    public int Topo { get; }
-    public int LarguraMonitor { get; }
-    public int AlturaMonitor { get; }
+    public int Esquerda { get; private set; }
+    public int Topo { get; private set; }
+    public int LarguraMonitor { get; private set; }
+    public int AlturaMonitor { get; private set; }
     public int LarguraSaida { get; }
     public int AlturaSaida { get; }
     public bool TemImagem { get; private set; }
 
     private readonly IDXGIAdapter1 adaptador;
-    private readonly IDXGIOutput1 monitor;
+    private IDXGIOutput1 monitor;
     private readonly ID3D11DeviceContext contexto;
     private IDXGIOutputDuplication? duplicacao;
     private readonly ID3D11VideoDevice video;
     private readonly ID3D11VideoContext1 contextoVideo;
-    private readonly ID3D11VideoProcessorEnumerator enumerador;
-    private readonly ID3D11VideoProcessor processador;
-    private readonly ID3D11Texture2D tela;                   // cópia da imagem, só quando não dá para converter na hora
-    private readonly ID3D11VideoProcessorInputView vistaTela;
+    // tudo o que depende do tamanho da tela: refeito quando ela muda (ver Montar)
+    private ID3D11VideoProcessorEnumerator enumerador = null!;
+    private ID3D11VideoProcessor processador = null!;
+    private ID3D11Texture2D tela = null!;                    // cópia da imagem, só quando não dá para converter na hora
+    private ID3D11VideoProcessorInputView vistaTela = null!;
     private readonly Dictionary<IntPtr, ID3D11VideoProcessorInputView> fontes = new();
     private readonly Ponteiro ponteiro;
     private readonly uint esperaPorImagem;
     private readonly Dictionary<IntPtr, ID3D11VideoProcessorOutputView> destinos = new();
-    private readonly int larguraImagem, alturaImagem;
+    private int larguraImagem, alturaImagem;
+    private readonly int fps;
     private readonly ModeRotation rotacao;
 
     private long proximaTentativa;
+    private int falhasAoDuplicar;
     private ID3D11Texture2D? quadro;        // a imagem do monitor, emprestada pelo Windows até Soltar()
     private bool emprestado;                // há um empréstimo para devolver
     private bool novaSemUso;                // chegou imagem nova que ainda não foi para o vídeo
@@ -73,13 +76,25 @@ internal sealed class Captura : IDisposable
         // Prioridade na placa: o jogo não deixa o gravador esperando.
         using (var dxgi = Aparelho.QueryInterface<IDXGIDevice>()) dxgi.SetGPUThreadPriority(5);
 
-        tela = Textura();
         ponteiro = new Ponteiro(Aparelho);
         // metade do tempo entre dois quadros, no máximo 5 ms
         esperaPorImagem = (uint)Math.Clamp(500 / fps, 1, 5);
+        this.fps = fps;
 
         video = Aparelho.QueryInterface<ID3D11VideoDevice>();
         contextoVideo = contexto.QueryInterface<ID3D11VideoContext1>();
+        Montar();
+
+#if AUTOTESTE
+        if (TelaDeTeste is not null) return;
+#endif
+        Duplicar();
+    }
+
+    // A entrada do conversor, no tamanho atual da imagem da tela.
+    private void Montar()
+    {
+        tela = Textura();
         var conteudo = new VideoProcessorContentDescription
         {
             InputFrameFormat = VideoFrameFormat.Progressive,
@@ -87,8 +102,8 @@ internal sealed class Captura : IDisposable
             InputWidth = (uint)larguraImagem,
             InputHeight = (uint)alturaImagem,
             OutputFrameRate = new Rational((uint)fps, 1),
-            OutputWidth = (uint)larguraSaida,
-            OutputHeight = (uint)alturaSaida,
+            OutputWidth = (uint)LarguraSaida,
+            OutputHeight = (uint)AlturaSaida,
             Usage = VideoUsage.PlaybackNormal,
         };
         video.CreateVideoProcessorEnumerator(conteudo, out ID3D11VideoProcessorEnumerator lista).CheckError();
@@ -110,11 +125,32 @@ internal sealed class Captura : IDisposable
                 ModeRotation.Rotate180 => VideoProcessorRotation.Rotation180,
                 _ => VideoProcessorRotation.Rotation270,
             });
+    }
 
-#if AUTOTESTE
-        if (TelaDeTeste is not null) return;
-#endif
-        Duplicar();
+    private void Desmontar()
+    {
+        foreach (var vista in fontes.Values) vista.Dispose();
+        fontes.Clear();
+        foreach (var vista in destinos.Values) vista.Dispose();
+        destinos.Clear();
+        vistaTela.Dispose();
+        processador.Dispose();
+        enumerador.Dispose();
+        tela.Dispose();
+    }
+
+    // Um jogo trocou a resolução da tela (a "esticada" 4:3, por exemplo). O vídeo continua do mesmo tamanho:
+    // só a entrada é refeita, e o que não couber no formato vira faixa preta.
+    private void Redimensionar(int largura, int altura)
+    {
+        Desmontar();
+        (larguraImagem, alturaImagem) = (largura, altura);
+        var deitada = rotacao is ModeRotation.Rotate90 or ModeRotation.Rotate270;
+        (LarguraMonitor, AlturaMonitor) = deitada ? (altura, largura) : (largura, altura);
+        var area = monitor.Description.DesktopCoordinates;
+        (Esquerda, Topo) = (area.Left, area.Top);
+        Montar();
+        TemImagem = copiaValida = novaSemUso = false;
     }
 
     // O monitor pedido; sem pedido (ou se ele sumiu), o principal.
@@ -153,6 +189,7 @@ internal sealed class Captura : IDisposable
         try
         {
             duplicacao = monitor.DuplicateOutput(Aparelho);
+            falhasAoDuplicar = 0;
             return true;
         }
         catch (SharpGenException e)
@@ -160,7 +197,28 @@ internal sealed class Captura : IDisposable
             // tela bloqueada, pedido de permissão aberto, troca de resolução: tenta de novo já já
             proximaTentativa = Relogio.Agora() + Relogio.Segundo / 2;
             Registro.Anotar("Capturar a tela: " + e.Message);
+            if (++falhasAoDuplicar == 4) Reencontrar();
             return false;
+        }
+    }
+
+    // Depois de uma troca de modo o Windows pode não aceitar mais o monitor de antes: pega o de agora.
+    private void Reencontrar()
+    {
+        try
+        {
+            var (placa, saida) = Escolher(Tela);
+            if (placa.Description1.Luid.Equals(adaptador.Description1.Luid))
+            {
+                monitor.Dispose();
+                monitor = saida;
+            }
+            else saida.Dispose();
+            placa.Dispose();
+        }
+        catch (Exception e) when (e is SharpGenException or InvalidOperationException)
+        {
+            Registro.Anotar("Procurar o monitor de novo: " + e.Message);
         }
     }
 
@@ -184,9 +242,8 @@ internal sealed class Captura : IDisposable
         {
             emprestado = true;
             using (recurso) quadro = recurso.QueryInterface<ID3D11Texture2D>();
-            var medida = quadro.Description;
-            if (medida.Width != larguraImagem || medida.Height != alturaImagem) SoltarQuadro();
-            else if (info.LastPresentTime != 0 || !TemImagem)
+            Conferir();
+            if (info.LastPresentTime != 0 || !TemImagem)
             {
                 nova = novaSemUso = TemImagem = true;
                 copiaValida = false;
@@ -213,6 +270,33 @@ internal sealed class Captura : IDisposable
         duplicacao?.ReleaseFrame();
         emprestado = false;
     }
+
+    // O quadro emprestado chegou: se a tela mudou de tamanho, a entrada acompanha.
+    private void Conferir()
+    {
+        var medida = quadro!.Description;
+        if (medida.Width != larguraImagem || medida.Height != alturaImagem) Redimensionar((int)medida.Width, (int)medida.Height);
+    }
+
+#if AUTOTESTE
+    internal (int Largura, int Altura) TamanhoDaImagem => (larguraImagem, alturaImagem);
+
+    // Um quadro "emprestado" de mentira, de qualquer tamanho: passa pela mesma conferência do de verdade.
+    internal void QuadroTeste(byte[] bgra, int largura, int altura)
+    {
+        var textura = Aparelho.CreateTexture2D(new Texture2DDescription
+        {
+            Width = (uint)largura, Height = (uint)altura, MipLevels = 1, ArraySize = 1, Format = Format.B8G8R8A8_UNorm,
+            SampleDescription = new SampleDescription(1, 0), Usage = ResourceUsage.Default, BindFlags = BindFlags.RenderTarget | BindFlags.ShaderResource,
+        });
+        contexto.UpdateSubresource(bgra, textura, 0, (uint)(largura * 4));
+        SoltarQuadro();
+        quadro = textura;
+        Conferir();
+        TemImagem = true;
+        copiaValida = false;
+    }
+#endif
 
     private void SoltarQuadro()
     {
@@ -342,6 +426,12 @@ internal sealed class Captura : IDisposable
 
         if (rotacao is not (ModeRotation.Identity or ModeRotation.Unspecified))
             origem = new RawRect(0, 0, larguraImagem, alturaImagem);
+        else
+        {
+            // quem chamou pode ter medido antes de a tela encolher
+            origem = new RawRect(Math.Max(0, origem.Left), Math.Max(0, origem.Top), Math.Min(larguraImagem, origem.Right), Math.Min(alturaImagem, origem.Bottom));
+            if (origem.Right <= origem.Left || origem.Bottom <= origem.Top) return false;
+        }
 
         var area = Encaixar(origem.Right - origem.Left, origem.Bottom - origem.Top);
         contextoVideo.VideoProcessorSetStreamSourceRect(processador, 0, true, origem);
@@ -367,14 +457,10 @@ internal sealed class Captura : IDisposable
     public void Dispose()
     {
         FecharDuplicacao();
-        foreach (var vista in destinos.Values) vista.Dispose();
+        Desmontar();
         ponteiro.Dispose();
-        vistaTela.Dispose();
-        processador.Dispose();
-        enumerador.Dispose();
         contextoVideo.Dispose();
         video.Dispose();
-        tela.Dispose();
         contexto.Dispose();
         Aparelho.Dispose();
         monitor.Dispose();

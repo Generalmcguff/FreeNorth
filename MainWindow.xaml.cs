@@ -40,6 +40,7 @@ public partial class MainWindow : Window
     {
         this.app = app;
         InitializeComponent();
+        CaberNaTela(SystemParameters.WorkArea.Width, SystemParameters.WorkArea.Height);
 
         Raiz.Children.Insert(0, cenario);
         Marca.Children.Insert(0, Ui.Logo(34));
@@ -47,6 +48,7 @@ public partial class MainWindow : Window
         Item("painel", "\uE80F", "Painel", () => new PaginaPainel(this));
         Item("jogos", "\uE7FC", "Jogos", () => new PaginaJogos(this));
         Item("otimizar", "\uE945", "Otimizar", () => new PaginaOtimizar(this));
+        Item("limpeza", "\uE74D", "Limpeza", () => new PaginaLimpeza(this));
         Item("gravador", "\uE714", "Gravador", () => new PaginaGravador(this));
         Item("analises", "\uE9D2", "Análises", () => new PaginaAnalises(this));
         Item("rede", "\uE701", "Rede", () => new PaginaRede(this));
@@ -146,6 +148,15 @@ public partial class MainWindow : Window
         if (app.Config.Animacoes) Entrar(pagina);
     }
 
+    // Telas pequenas ou com escala alta (notebook 1366×768 a 125%): a janela encolhe para caber.
+    internal void CaberNaTela(double largura, double altura)
+    {
+        MinWidth = Math.Min(MinWidth, largura);
+        MinHeight = Math.Min(MinHeight, altura);
+        Width = Math.Min(Width, largura);
+        Height = Math.Min(Height, altura);
+    }
+
     private static void Entrar(FrameworkElement elemento)
     {
         var mover = new TranslateTransform();
@@ -154,6 +165,13 @@ public partial class MainWindow : Window
         var suave = new CubicEase { EasingMode = EasingMode.EaseOut };
         elemento.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, tempo) { EasingFunction = suave });
         mover.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(16, 0, tempo) { EasingFunction = suave });
+    }
+
+    // Depois de mudar ajustes de várias abas de uma vez: as já montadas são refeitas na próxima visita.
+    public void Refazer(params string[] ids)
+    {
+        foreach (var id in ids)
+            if (paginas.Remove(id, out var pagina)) pagina.Descartar();
     }
 
     public void AtualizarTema()
@@ -253,7 +271,8 @@ public partial class MainWindow : Window
         var visivel = IsVisible && WindowState != WindowState.Minimized;
         app.Motor.JanelaVisivel = visivel;
         // com o editor aberto o fundo animado fica quase todo coberto: parado, sobra máquina para o vídeo
-        cenario.Pausado = !visivel || Foto.Jogo is not null || telaFocus || tocador is not null;
+        // atrás de outra janela ninguém está olhando: o desenho fica parado até voltar para a frente
+        cenario.Pausado = !visivel || !IsActive || Foto.Jogo is not null || telaFocus || tocador is not null;
         if (nebulosa is not null) nebulosa.Parada = !visivel || !IsActive || tocador is not null;
     }
 
@@ -430,7 +449,7 @@ public partial class MainWindow : Window
                     app.Bandeja.Avisar(T("Apps descongelados."));
                     break;
                 case 2:
-                    app.Bandeja.Avisar(F($"{app.Motor.CongelarAgora()} processos congelados. Ctrl+Alt+F11 solta."));
+                    CongelarPeloAtalho();
                     break;
                 case 3:
                     app.Barra.Escondida = !app.Barra.Escondida;
@@ -451,6 +470,12 @@ public partial class MainWindow : Window
             tratada = true;
         }
         return IntPtr.Zero;
+    }
+
+    private async void CongelarPeloAtalho()
+    {
+        var quantos = await app.Motor.CongelarAgoraAsync();
+        app.Bandeja.Avisar(F($"{quantos} processos congelados. Ctrl+Alt+F11 solta."));
     }
 
     private void Minimizar(object sender, RoutedEventArgs e) => SystemCommands.MinimizeWindow(this);

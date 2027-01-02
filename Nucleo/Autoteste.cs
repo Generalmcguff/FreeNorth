@@ -21,6 +21,13 @@ internal static class Autoteste
             return Gravacao.TesteDeQualidade.Rodar(args[1], Enum.Parse<Gravacao.Qualidade>(args[2]), int.Parse(args[3]));
         if (args[0] == "--teste-teclado") return Gravacao.TesteDoTeclado.Rodar(args[1]);
         if (args[0] == "--teste-cursor") return Gravacao.TesteDeQualidade.Cursores(args[1]);
+        if (args[0] == "--teste-resolucao") return Gravacao.TesteDeQualidade.Resolucao(args[1]);
+        if (args[0] == "--teste-falhas") return Gravacao.TesteDeQualidade.Falhas(args[1]);
+        if (args[0] == "--teste-faxina") return TesteDaFaxina.Rodar(args[1]);
+        if (args[0] == "--teste-faxina-tela") return TesteDaFaxina.Tela(args[1]);
+        if (args[0] == "--teste-pc") return TesteDaFaxina.Computador(args[1]);
+        // <arquivo de um drive sem Lixeira> <relato>: excluir tem de perguntar antes de apagar de vez
+        if (args[0] == "--teste-excluir") return TesteExcluir(args[1], args[2]);
         if (args[0] == "--teste-codificador")
             return Gravacao.TesteDeQualidade.Capacidade(args[1], int.Parse(args[2]), int.Parse(args[3]), int.Parse(args[4]), int.Parse(args[5]));
         if (args[0] == "--teste-fps") return TesteFps(args[1]);
@@ -35,6 +42,7 @@ internal static class Autoteste
             return Gravacao.TesteDeTrilhas.Gerar(args[1], int.Parse(args[2]), int.Parse(args[3]), args.Length > 4 && int.TryParse(args[4], out var fps) ? fps : 144);
         if (args[0] == "--teste-discord") return Gravacao.TesteDeTrilhas.Discord(args[1], args[2]);
         if (args[0] == "--teste-barra") return Interface.TesteDaBarra.Rodar(args[1]);
+        if (args[0] == "--teste-peso") return Interface.TesteDoPeso.Rodar(args[1]);
         if (args[0] == "--teste-rede") return Interface.TesteDaRede.Rodar(args[1]);
         if (args[0] == "--teste-idioma") return Interface.TesteDeIdioma.Rodar(args[1], args[2]);
         if (args[0] == "--teste-busca") return Interface.TesteDaTela.Busca(args[1], args[2]);
@@ -49,7 +57,7 @@ internal static class Autoteste
         if (args[0] == "--teste-roblox")
         {
             if (Environment.GetEnvironmentVariable("FN_ROBLOX") is null) return 1;
-            var config = new Config { RobloxFps = true };
+            var config = new Config { RobloxFps = true, RobloxAjustes = new() { "grama", "texturas" } };
             var relato = new StringBuilder();
             void Relatar(string quando)
             {
@@ -65,8 +73,13 @@ internal static class Autoteste
             Relatar("ligado");
             config.RobloxLimite = 360;
             Relatar("trocou para 360");
+            config.RobloxAjustes = new() { "bordas" };
+            Relatar("outros ajustes");
             config.RobloxFps = false;
-            Relatar("desligado");
+            Relatar("FPS desligado");
+            config.RobloxAjustes = new();
+            Relatar("tudo desligado");
+            relato.AppendLine($"guardados={config.RobloxAntes.Count} limiteAntes={config.RobloxLimiteAntes}");
             File.WriteAllText(args[1], relato.ToString());
             return 0;
         }
@@ -84,6 +97,8 @@ internal static class Autoteste
             Atualizador.LimparSobras();
             return 0;
         }
+        // um servidor só deste PC manda o começo do arquivo e para: o download tem de desistir sozinho
+        if (args[0] == "--teste-download") return TesteDownload(args[1]);
         if (args[0] == "--teste-admin") return TesteAdmin(args[1], int.Parse(args[2]), args[3]);
 
         if (args[0] == "--teste-guardiao")
@@ -317,6 +332,100 @@ internal static class Autoteste
         File.WriteAllText(saida, texto.ToString());
         return 0;
     }
+
+    // Anota cada janela que o próprio teste abrir (o aviso do Windows) e responde "não".
+    private static int TesteDownload(string saida)
+    {
+        var ouvinte = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
+        ouvinte.Start();
+        var porta = ((System.Net.IPEndPoint)ouvinte.LocalEndpoint).Port;
+        System.Net.Sockets.TcpClient? cliente = null;
+        var servidor = System.Threading.Tasks.Task.Run(async () =>
+        {
+            cliente = await ouvinte.AcceptTcpClientAsync();
+            var fio = cliente.GetStream();
+            await fio.ReadAtLeastAsync(new byte[4096], 1);
+            await fio.WriteAsync(Encoding.ASCII.GetBytes("HTTP/1.1 200 OK\r\nContent-Length: 100000\r\n\r\n"));
+            await fio.WriteAsync(new byte[1000]);       // e nunca mais
+        });
+
+        var novidade = new Novidade(new Version(9, 9, 9), $"http://127.0.0.1:{porta}/FreeNorth.exe", 100000, null);
+        var relogio = Stopwatch.StartNew();
+        var download = System.Threading.Tasks.Task.Run(() => Atualizador.Baixar(novidade, new Progress<double>()));
+        var terminou = ((System.Threading.Tasks.Task)System.Threading.Tasks.Task.WhenAny(download, System.Threading.Tasks.Task.Delay(45000))).ContinueWith(_ => download.IsCompleted).GetAwaiter().GetResult();
+        var erro = !terminou ? "ainda esperando" : download.IsCanceled ? "cancelado" : download.Exception?.InnerException?.GetType().Name ?? "sem erro";
+        var certo = terminou && download.IsCanceled;
+        var relato = $"{(certo ? "OK  " : "ERRO")} download parado desiste sozinho ({erro}, {relogio.Elapsed.TotalSeconds:0} s)";
+        cliente?.Dispose();
+
+        // lento, mas chegando: passa dos 30 s no total e tem de terminar e conferir
+        var conteudo = new byte[40_000];
+        new Random(1).NextBytes(conteudo);
+        var lento = System.Threading.Tasks.Task.Run(async () =>
+        {
+            using var outro = await ouvinte.AcceptTcpClientAsync();
+            var fio = outro.GetStream();
+            await fio.ReadAtLeastAsync(new byte[4096], 1);
+            await fio.WriteAsync(Encoding.ASCII.GetBytes($"HTTP/1.1 200 OK\r\nContent-Length: {conteudo.Length}\r\nConnection: close\r\n\r\n"));
+            for (var parte = 0; parte < 4; parte++)
+            {
+                await System.Threading.Tasks.Task.Delay(9000);
+                await fio.WriteAsync(conteudo.AsMemory(parte * 10_000, 10_000));
+            }
+        });
+        var soma = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(conteudo));
+        relogio.Restart();
+        var inteiro = certo;
+        try
+        {
+            System.Threading.Tasks.Task.Run(() => Atualizador.Baixar(novidade with { Tamanho = conteudo.Length, Sha256 = soma }, new Progress<double>())).GetAwaiter().GetResult();
+            relato += $"\r\nOK   download lento termina e confere ({relogio.Elapsed.TotalSeconds:0} s)";
+        }
+        catch (Exception e)
+        {
+            inteiro = false;
+            relato += $"\r\nERRO download lento termina e confere ({e.GetType().Name}: {e.Message})";
+        }
+        Atualizador.LimparSobras();
+        ouvinte.Stop();
+        File.WriteAllText(saida, relato);
+        return inteiro ? 0 : 1;
+    }
+
+    private static int TesteExcluir(string arquivo, string saida)
+    {
+        var avisos = new List<string>();
+        var parar = new ManualResetEventSlim();
+        var vigia = new Thread(() =>
+        {
+            var vistas = new HashSet<IntPtr>();
+            while (!parar.Wait(100))
+                EnumWindows((janela, _) =>
+                {
+                    GetWindowThreadProcessId(janela, out var pid);
+                    if (pid != Environment.ProcessId || !IsWindowVisible(janela)) return true;
+                    var texto = new char[200];
+                    var titulo = new string(texto, 0, GetWindowText(janela, texto, texto.Length));
+                    if (vistas.Add(janela)) avisos.Add($"janela: '{titulo}'");
+                    PostMessage(janela, 0x0010 /* WM_CLOSE: fechar no X, que é o mesmo que "não" */, 0, IntPtr.Zero);
+                    return true;
+                }, IntPtr.Zero);
+        }) { IsBackground = true };
+        vigia.Start();
+        var resposta = Gravacao.Videos.Excluir(arquivo);
+        parar.Set();
+        vigia.Join();
+        File.WriteAllText(saida, $"resposta={resposta}\r\naindaExiste={File.Exists(arquivo)}\r\navisos={avisos.Count}\r\n{string.Join("\r\n", avisos)}");
+        return 0;
+    }
+
+    private delegate bool CadaJanela(IntPtr janela, IntPtr extra);
+    [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern bool EnumWindows(CadaJanela cada, IntPtr extra);
+    [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr janela, out int pid);
+    [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr janela);
+    [System.Runtime.InteropServices.DllImport("user32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+    private static extern int GetWindowText(IntPtr janela, [System.Runtime.InteropServices.Out] char[] texto, int maximo);
+    [System.Runtime.InteropServices.DllImport("user32.dll", EntryPoint = "PostMessageW")] private static extern bool PostMessage(IntPtr janela, uint mensagem, nint p1, nint p2);
 
     private static Proc Achar(int pid) => new Amostrador().Listar().First(p => p.Id == pid);
 

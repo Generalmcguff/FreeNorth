@@ -35,10 +35,13 @@
             </StackPanel>
           </Border>
 
-          <Grid VerticalAlignment="Top">
-            <StackPanel x:Name="Menu" />
-            <StackPanel x:Name="MenuFocus" Visibility="Collapsed" />
-          </Grid>
+          <!-- em tela pequena o menu rola em vez de sumir com os últimos itens -->
+          <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+            <Grid VerticalAlignment="Top">
+              <StackPanel x:Name="Menu" />
+              <StackPanel x:Name="MenuFocus" Visibility="Collapsed" />
+            </Grid>
+          </ScrollViewer>
         </DockPanel>
       </Border>
 

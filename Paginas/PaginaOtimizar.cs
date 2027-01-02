@@ -23,10 +23,23 @@ public sealed class PaginaOtimizar : Pagina
     private readonly TextBlock explicacao = Ui.Suave("", 12.5);
     private readonly StackPanel afetados = new();
     private readonly StackPanel windows = new();
-    private readonly StackPanel limpeza = new();
+    private readonly TextBlock oPc = Ui.Suave("", 12.5), porte = Ui.Texto("", 13.5, negrito: true);
+    private readonly Button usar;
+    private Pc? pc;
 
     public PaginaOtimizar(MainWindow janela) : base(janela, T("Otimizar"), T("Só o que tem efeito de verdade, e tudo pode ser desfeito."))
     {
+        usar = Ui.Botao(T("Ver o recomendado"), Recomendar, principal: false);
+        System.Windows.Automation.AutomationProperties.SetAutomationId(usar, "Otimizar_recomendado");
+        usar.IsEnabled = false;
+        oPc.TextWrapping = porte.TextWrapping = TextWrapping.Wrap;
+        var ficha = new DockPanel { Margin = new Thickness(0, 4, 0, 0) };
+        DockPanel.SetDock(usar, Dock.Right);
+        usar.Margin = new Thickness(16, 0, 0, 0);
+        ficha.Children.Add(usar);
+        ficha.Children.Add(Ui.Pilha(porte, oPc));
+        Conteudo.Children.Add(Ui.Cartao(Ui.Pilha(Ui.Titulo(T("Seu PC")), ficha)));
+
         MontarEscolha();
         Conteudo.Children.Add(Ui.Cartao(Ui.Pilha(
             Ui.Titulo(T("Apps em segundo plano quando um jogo abre")),
@@ -52,23 +65,57 @@ public sealed class PaginaOtimizar : Pagina
         Conteudo.Children.Add(Ui.Cartao(Ui.Pilha(lista, afetados)));
 
         Conteudo.Children.Add(Ui.Cartao(windows));
-        Conteudo.Children.Add(Ui.Cartao(limpeza));
-        MontarLimpeza();
 
         var fora = Ui.Pilha(Ui.Titulo(T("O que deixamos de fora, de propósito")));
         foreach (var (titulo, motivo) in new[]
         {
             (T("Esvaziar a RAM de apps funcionando"), T("Eles puxam tudo de volta na hora e isso causa travadas. Só sai da memória o que está congelado.")),
             (T("Ajuste de \"timer resolution\""), T("Desde o Windows 10 2004 um programa não muda mais o relógio dos outros.")),
-            (T("Listas de FastFlags \"mágicas\" do Roblox"), T("O jogo ignora o que não está na lista liberada por ele. O desbloqueio de FPS fica na aba Jogos.")),
+            (T("Listas de FastFlags \"mágicas\" do Roblox"), T("O jogo ignora o que não está na lista liberada por ele. As que ele libera estão na aba Jogos.")),
             (T("Truques de registro \"mágicos\""), T("Sem ganho comprovado e difíceis de desfazer.")),
         })
             fora.Children.Add(Ui.Linha(titulo, motivo, separar: false));
         Conteudo.Children.Add(Ui.Cartao(fora));
     }
 
+    private async void Examinar()
+    {
+        pc ??= await Task.Run(MeuPc.Examinar);
+        porte.Text = pc.Porte switch
+        {
+            Porte.Basico => T("PC básico"), Porte.Intermediario => T("PC intermediário"), _ => T("PC forte"),
+        };
+        oPc.Text = F($"{pc.Nucleos} núcleos  ·  {pc.MemoriaGb:0.0} GB de memória  ·  {pc.Placa}  ·  monitor {pc.TelaAltura}p {pc.TelaHz} Hz");
+        usar.IsEnabled = true;
+    }
+
+    // Mostra o que vai mudar e só muda se a pessoa confirmar.
+    private void Recomendar()
+    {
+        if (pc is null) return;
+        var r = MeuPc.Para(pc);
+        var roblox = r.AjustesRoblox.Length == 0 ? T("Nenhum") : r.AjustesRoblox == Roblox.Maximo ? T("Máximo de FPS") : T("Equilibrado");
+        var qualidade = r.Qualidade switch { Gravacao.Qualidade.Leve => T("Leve"), Gravacao.Qualidade.Boa => T("Boa"), _ => T("Alta") };
+        var linhas = string.Join("\n",
+            F($"Roblox, ajustes de FastFlags: {roblox}"),
+            F($"Gravador: {r.Altura}p, {r.Fps} fps, qualidade {qualidade}"),
+            r.Animacoes ? T("Animações do app: ligadas") : T("Animações do app: desligadas"),
+            r.SoltarCache ? T("Soltar o cache da memória: ligado") : T("Soltar o cache da memória: desligado"));
+        Janela.Confirmar(T("Usar o recomendado para este PC?"), linhas + "\n\n" + T("Você pode mudar cada um depois, na aba dele."), T("Usar"), () =>
+        {
+            var roblox = MeuPc.Aplicar(r, Config);
+            Aplicativo.Gravador.Aplicar();
+            Janela.AtualizarTema();
+            Janela.Refazer("limpeza", "temas");
+            Janela.Avisar(roblox == SituacaoRoblox.Falhou
+                ? T("Não consegui mudar os arquivos do Roblox. Detalhes em registro.txt.")
+                : T("Pronto: ajustes aplicados."));
+        });
+    }
+
     public override void AoMostrar()
     {
+        Examinar();
         MontarEscolha();
         MostrarAfetados();
         MontarWindows();
@@ -175,36 +222,5 @@ public sealed class PaginaOtimizar : Pagina
             Ui.Botao(T("Abrir"), () => AbrirNoWindows("ms-settings:display-advancedgraphics"), principal: false)));
         windows.Children.Add(Ui.Linha(T("Taxa de atualização do monitor"), T("Monitor de 144 Hz configurado em 60 Hz é mais comum do que parece."),
             Ui.Botao(T("Abrir"), () => AbrirNoWindows("ms-settings:display-advanced"), principal: false), separar: false));
-    }
-
-    private void MontarLimpeza()
-    {
-        var resultado = Ui.Suave(T("Arquivos temporários com mais de um dia. Libera espaço em disco; não aumenta o FPS."), 12);
-        Button botao = null!;
-        botao = Ui.Botao(T("Analisar"), async () =>
-        {
-            botao.IsEnabled = false;
-            resultado.Text = T("Analisando...");
-            var (arquivos, bytes) = await Task.Run(Limpeza.Analisar);
-            botao.IsEnabled = true;
-            resultado.Text = F($"{arquivos} arquivos, {Ui.Memoria(bytes / 1048576.0)}.");
-            if (arquivos == 0) return;
-            Janela.Confirmar(T("Apagar arquivos temporários?"),
-                F($"{arquivos} arquivos da sua pasta Temp ({Ui.Memoria(bytes / 1048576.0)}). Eles são apagados de vez, sem passar pela Lixeira."),
-                T("Apagar"), async () =>
-                {
-                    var (apagados, livres) = await Task.Run(Limpeza.Apagar);
-                    resultado.Text = F($"{apagados} arquivos apagados, {Ui.Memoria(livres / 1048576.0)} livres. O que estava em uso ficou.");
-                });
-        }, principal: false);
-
-        limpeza.Children.Add(Ui.Titulo(T("Limpeza")));
-        var linha = new DockPanel();
-        DockPanel.SetDock(botao, Dock.Right);
-        botao.Margin = new Thickness(16, 0, 0, 0);
-        linha.Children.Add(botao);
-        resultado.VerticalAlignment = VerticalAlignment.Center;
-        linha.Children.Add(resultado);
-        limpeza.Children.Add(linha);
     }
 }

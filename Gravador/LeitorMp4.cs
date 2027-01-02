@@ -57,7 +57,10 @@ internal sealed class LeitorMp4
                     foreach (var (tipo, trak) in Caixas(moov))
                         if (tipo == "trak" && LerTrilha(trak) is { } trilha && !lido.Repetida(trilha)) lido.Trilhas.Add(trilha);
                 }
-                catch (Exception e) when (e is ArgumentOutOfRangeException or IndexOutOfRangeException or ArgumentException)
+                // NullReference: falta uma caixa que o formato exige (arquivo de outro programa, ou estragado)
+                // Arithmetic e OutOfMemory: números absurdos no índice (escala zero, milhões de quadros)
+                catch (Exception e) when (e is ArgumentException or IndexOutOfRangeException or NullReferenceException
+                    or ArithmeticException or OutOfMemoryException)
                 {
                     throw new InvalidDataException(T("O índice deste vídeo está estragado."), e);
                 }

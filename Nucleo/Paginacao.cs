@@ -21,6 +21,17 @@ public static class Paginacao
         if (erro != 0) Registro.Anotar($"Gravar memória alterada: 0x{erro:X8}");
     }
 
+    // Devolve à lista de livres o cache que o Windows segurava. Nada se perde: o que for preciso é lido
+    // de novo do disco. Precisa de administrador.
+    public static bool SoltarEmEspera()
+    {
+        if (!LigarPrivilegio("SeProfileSingleProcessPrivilege")) return false;
+        var comando = 4;       // MemoryPurgeStandbyList
+        var erro = NtSetSystemInformation(80 /* SystemMemoryListInformation */, ref comando, sizeof(int));
+        if (erro != 0) Registro.Anotar($"Soltar o cache da memória: 0x{erro:X8}");
+        return erro == 0;
+    }
+
     private static bool LigarPrivilegio(string nome)
     {
         using var eu = Process.GetCurrentProcess();

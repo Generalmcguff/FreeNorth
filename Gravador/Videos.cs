@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -37,7 +38,20 @@ public static class Videos
     public static Video Um(string caminho) => De(new FileInfo(caminho));
 
     private static Video De(FileInfo f) => new(f.FullName, Path.GetFileNameWithoutExtension(f.Name), f.LastWriteTime, f.Length,
-        Duracao(f.FullName), Nucleo.Idioma.Variantes("Clipe ").Any(inicio => f.Name.StartsWith(inicio, StringComparison.OrdinalIgnoreCase)));
+        DuracaoGuardada(f), Nucleo.Idioma.Variantes("Clipe ").Any(inicio => f.Name.StartsWith(inicio, StringComparison.OrdinalIgnoreCase)));
+
+    // A aba redesenha a lista a cada opção mudada: o que já foi lido de um arquivo que não mudou fica guardado.
+    private static (string, long, long) Chave(FileInfo f) => (f.FullName, f.LastWriteTimeUtc.Ticks, f.Length);
+    private static readonly ConcurrentDictionary<(string, long, long), TimeSpan> duracoes = new();
+
+    private static TimeSpan DuracaoGuardada(FileInfo f)
+    {
+        var chave = Chave(f);
+        if (duracoes.TryGetValue(chave, out var guardada)) return guardada;
+        var lida = Duracao(f.FullName);
+        if (lida > TimeSpan.Zero) duracoes[chave] = lida;
+        return lida;
+    }
 
     // Lê só os cabeçalhos do MP4 até achar a duração.
     private static TimeSpan Duracao(string caminho)
@@ -84,47 +98,82 @@ public static class Videos
         return valor;
     }
 
-    // A miniatura que o próprio Windows faz. Roda fora da tela para não travar a aba.
+    // A miniatura que o próprio Windows faz. Uma linha só, em prioridade baixa, atende um pedido de cada vez
+    // (antes eram 24 de uma vez a cada redesenho da aba, e a tela engasgava).
+    private static readonly ConcurrentDictionary<(string, long, long), Task<BitmapSource?>> miniaturas = new();
+    private static readonly BlockingCollection<Action> pedidos = new();
+    private static Thread? atendente;
+
     public static Task<BitmapSource?> Miniatura(string caminho)
     {
-        var resultado = new TaskCompletionSource<BitmapSource?>();
-        var linha = new Thread(() =>
+        var info = new FileInfo(caminho);
+        if (!info.Exists) return Task.FromResult<BitmapSource?>(null);
+        var chave = Chave(info);
+        if (miniaturas.TryGetValue(chave, out var pronta)) return pronta;
+        if (miniaturas.Count > 60) miniaturas.Clear();
+
+        var resultado = new TaskCompletionSource<BitmapSource?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        miniaturas[chave] = resultado.Task;
+        lock (pedidos)
         {
+            if (atendente is null)
+            {
+                atendente = new Thread(() => { foreach (var pedido in pedidos.GetConsumingEnumerable()) pedido(); })
+                {
+                    IsBackground = true, Name = "Miniaturas dos vídeos", Priority = ThreadPriority.BelowNormal,
+                };
+                atendente.SetApartmentState(ApartmentState.STA);
+                atendente.Start();
+            }
+        }
+        pedidos.Add(() =>
+        {
+            var imagem = Extrair(caminho);
+            // falhou (arquivo ainda sendo escrito, por exemplo): tenta de novo na próxima vez
+            if (imagem is null) miniaturas.TryRemove(chave, out _);
+            resultado.SetResult(imagem);
+        });
+        return resultado.Task;
+    }
+
+    private static BitmapSource? Extrair(string caminho)
+    {
+        try
+        {
+            var id = typeof(IShellItemImageFactory).GUID;
+            SHCreateItemFromParsingName(caminho, IntPtr.Zero, ref id, out var item);
             try
             {
-                var id = typeof(IShellItemImageFactory).GUID;
-                SHCreateItemFromParsingName(caminho, IntPtr.Zero, ref id, out var item);
-                if (item.GetImage(new Tamanho { Largura = 384, Altura = 216 }, 0, out var figura) != 0)
-                {
-                    resultado.SetResult(null);
-                    return;
-                }
+                if (item.GetImage(new Tamanho { Largura = 384, Altura = 216 }, 0, out var figura) != 0) return null;
                 try
                 {
                     var imagem = Imaging.CreateBitmapSourceFromHBitmap(figura, IntPtr.Zero, Int32Rect.Empty, BitmapSizeOptions.FromEmptyOptions());
                     imagem.Freeze();
-                    resultado.SetResult(imagem);
+                    return imagem;
                 }
                 finally { DeleteObject(figura); }
             }
-            catch (Exception e) when (e is COMException or IOException or ArgumentException)
-            {
-                resultado.SetResult(null);
-            }
-        }) { IsBackground = true };
-        linha.SetApartmentState(ApartmentState.STA);
-        linha.Start();
-        return resultado.Task;
+            finally { Marshal.ReleaseComObject(item); }
+        }
+        catch (Exception e)
+        {
+            Nucleo.Registro.Anotar($"Miniatura de {Path.GetFileName(caminho)}: {e.Message}");
+            return null;
+        }
     }
 
-    // Vai para a Lixeira, de onde dá para recuperar.
+    // Vai para a Lixeira, de onde dá para recuperar. Quando não cabe nela (vídeo enorme, pendrive, pasta de
+    // rede), o Windows pergunta antes de apagar de vez. false = não deu para excluir.
     public static bool Excluir(string caminho)
     {
         var operacao = new Operacao
         {
-            Funcao = 3 /* apagar */, De = caminho + "\0\0", Opcoes = 0x40 /* lixeira */ | 0x10 /* sem perguntar */ | 0x400 | 0x4,
+            // sem o "não perguntar" (0x10): com ele o Windows apaga de vez calado
+            Funcao = 3 /* apagar */, De = caminho + "\0\0",
+            Opcoes = 0x40 /* lixeira */ | 0x4000 /* avisar se for apagar de vez */ | 0x400 | 0x4,
         };
-        return SHFileOperation(ref operacao) == 0 && !File.Exists(caminho);
+        var certo = SHFileOperation(ref operacao) == 0 && !File.Exists(caminho);
+        return certo || operacao.Abortada != 0;      // a pessoa disse "não": o vídeo fica e não há o que avisar
     }
 
     [StructLayout(LayoutKind.Sequential)]

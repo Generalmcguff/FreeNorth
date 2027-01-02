@@ -55,13 +55,19 @@ public static class Otimizador
             })!;
             var saida = processo.StandardOutput.ReadToEnd();
             processo.WaitForExit(3000);
-            var canal = Regex.Match(saida, @"(?m)^\s*(?:Channel|Canal)\s*:\s*(\d+)");
-            var sinal = Regex.Match(saida, @"(?m)^\s*(?:Signal|Sinal)\s*:\s*(\d+)\s*%");
-            if (!canal.Success || !sinal.Success) return null;
-            return new SinalWifi(int.Parse(canal.Groups[1].Value), int.Parse(sinal.Groups[1].Value),
-                Regex.Match(saida, @"802\.11\w+").Value);
+            return LerWifi(saida);
         }
         catch (Exception e) when (e is System.ComponentModel.Win32Exception or InvalidOperationException) { return null; }
+    }
+
+    // O netsh escreve no idioma do Windows (Channel, Canal, Kanal...). O sinal é a única linha em %.
+    internal static SinalWifi? LerWifi(string saida)
+    {
+        var canal = Regex.Match(saida, @"(?m)^\s*(?:Channel|[CK]ana\w*)\s*:\s*(\d+)");
+        var sinal = Regex.Match(saida, @"(?m)^[^:\r\n]+:\s*(\d+)\s*%");
+        if (!canal.Success || !sinal.Success) return null;
+        return new SinalWifi(int.Parse(canal.Groups[1].Value), int.Parse(sinal.Groups[1].Value),
+            Regex.Match(saida, @"802\.11\w+").Value);
     }
 
     // ---- DNS ----

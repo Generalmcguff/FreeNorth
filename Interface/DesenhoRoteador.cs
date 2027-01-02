@@ -96,11 +96,14 @@ public sealed class DesenhoRoteador : FrameworkElement
         ligado = false;
     }
 
-    // 30 quadros por segundo bastam, e nada é desenhado com a janela minimizada
+    // 30 quadros por segundo bastam, e o giro para com a janela minimizada ou atrás de outra
     private void Quadro(object? origem, EventArgs e)
     {
         var agora = relogio.Elapsed.TotalSeconds;
-        if (agora - ultimoQuadro < 0.030 || Window.GetWindow(this) is { WindowState: WindowState.Minimized }) return;
+        var janela = Window.GetWindow(this);
+        if (agora - ultimoQuadro < 0.030 || janela is { WindowState: WindowState.Minimized }) return;
+        // a apresentação vai até o fim; depois dela, só gira com a janela na frente
+        if (fase == Fase.Mostrando && Tempo > Apresentacao + 1 && janela is { IsActive: false }) return;
         ultimoQuadro = agora;
         InvalidateVisual();
     }

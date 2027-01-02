@@ -206,7 +206,8 @@ internal sealed class EscritorMp4 : IDisposable
                 else File.Delete(final + ".parcial");
                 File.Delete(caminhoIndice);
             }
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            // qualquer erro: um índice estragado não pode impedir o gravador de ligar
+            catch (Exception e)
             {
                 Registro.Anotar($"Recuperar {Path.GetFileName(final)}: {e.Message}");
             }

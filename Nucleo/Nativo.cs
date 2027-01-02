@@ -188,4 +188,14 @@ internal static class Nativo
 
     [DllImport("pdh.dll")]
     public static extern uint PdhCloseQuery(IntPtr consulta);
+
+    [StructLayout(LayoutKind.Sequential)]
+    public struct PdhValor
+    {
+        public uint Status;
+        public double Valor;
+    }
+
+    [DllImport("pdh.dll")]
+    public static extern uint PdhGetFormattedCounterValue(IntPtr contador, uint formato, IntPtr tipo, out PdhValor valor);
 }

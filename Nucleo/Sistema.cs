@@ -212,52 +212,6 @@ public static class Diagnostico
     }
 }
 
-public static class Limpeza
-{
-    private static IEnumerable<FileInfo> Antigos()
-    {
-        // Só a pasta Temp do próprio usuário, só o que tem mais de um dia, sem seguir atalhos de pasta.
-        var pasta = new DirectoryInfo(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Temp"));
-        if (!pasta.Exists) return Enumerable.Empty<FileInfo>();
-        var limite = DateTime.Now.AddDays(-1);
-        var opcoes = new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true, AttributesToSkip = FileAttributes.ReparsePoint };
-        return pasta.EnumerateFiles("*", opcoes).Where(a => a.LastWriteTime < limite && a.CreationTime < limite);
-    }
-
-    public static (int Arquivos, long Bytes) Analisar()
-    {
-        var quantos = 0;
-        long bytes = 0;
-        foreach (var arquivo in Antigos())
-        {
-            quantos++;
-            bytes += arquivo.Length;
-        }
-        return (quantos, bytes);
-    }
-
-    public static (int Arquivos, long Bytes) Apagar()
-    {
-        var quantos = 0;
-        long bytes = 0;
-        foreach (var arquivo in Antigos())
-        {
-            try
-            {
-                var tamanho = arquivo.Length;
-                arquivo.Delete();
-                quantos++;
-                bytes += tamanho;
-            }
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-            {
-                // em uso: fica
-            }
-        }
-        return (quantos, bytes);
-    }
-}
-
 // Abre junto com o Windows. Como o programa roda como administrador, o pedido de permissão
 // também aparece nessa hora.
 public static class AutoInicio

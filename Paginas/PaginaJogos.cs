@@ -141,12 +141,19 @@ public sealed class PaginaJogos : Pagina
             linha.Children.Add(Ui.Texto(dica, 13));
             dicas.Children.Add(linha);
         }
-        var nota = Ui.Suave(T("O Free North não mexe nos arquivos do jogo: faça estes ajustes no menu dele. É daqui que vem o maior ganho de FPS."), 11.5);
+        // no Roblox os cartões de cima mudam arquivos dele: a frase não pode dizer o contrário
+        var nota = Ui.Suave(jogo.Id == "roblox"
+            ? T("Estes ajustes são no menu do próprio jogo. É daqui que vem o maior ganho de FPS.")
+            : T("O Free North não mexe nos arquivos do jogo: faça estes ajustes no menu dele. É daqui que vem o maior ganho de FPS."), 11.5);
         nota.Margin = new Thickness(0, 8, 0, 0);
         dicas.Children.Add(nota);
 
         detalhe.Children.Clear();
-        if (jogo.Id == "roblox") detalhe.Children.Add(Ui.Cartao(FpsDoRoblox()));
+        if (jogo.Id == "roblox")
+        {
+            detalhe.Children.Add(Ui.Cartao(FpsDoRoblox()));
+            detalhe.Children.Add(AjustesDoRoblox());
+        }
         detalhe.Children.Add(Ui.Cartao(dicas));
         detalhe.Children.Add(Ui.Cartao(opcoes));
     }
@@ -181,11 +188,68 @@ public sealed class PaginaJogos : Pagina
         System.Windows.Automation.AutomationProperties.SetAutomationId(chave, "Jogos_robloxFps");
         var cartao = Ui.Pilha(
             Ui.Titulo(T("Desbloquear o FPS do Roblox")),
-            Ui.Linha(T("Passar do limite do Roblox"), T("Muda o limite de quadros nas configurações do próprio Roblox e grava a FastFlag de FPS. Nada é injetado no jogo. Com isto ligado, não mexa na Taxa máxima de quadros no menu dele."), chave),
+            Ui.Linha(T("Passar do limite do Roblox"), T("Muda o limite de quadros nas configurações do próprio Roblox. Nada é injetado no jogo. Com isto ligado, não mexa na Taxa máxima de quadros no menu dele."), chave),
             limite,
             situacao);
         Aplicar();
         return cartao;
+    }
+
+    // As FastFlags que o Roblox libera, em forma de chaves, com dois conjuntos prontos.
+    private ContentControl AjustesDoRoblox()
+    {
+        var cartao = Ui.Cartao(new StackPanel());
+        Preencher();
+        return cartao;
+
+        void Preencher()
+        {
+            var ajustes = new[]
+            {
+                ("grama", T("Sem grama"), T("Tira a grama do terreno.")),
+                ("texturas", T("Texturas leves"), T("Texturas em qualidade menor: usa menos memória de vídeo.")),
+                ("bordas", T("Sem suavizar as bordas"), T("Desliga o anti-aliasing. As bordas ficam serrilhadas.")),
+                ("detalhe", T("Peças com menos detalhe"), T("Peças unidas ficam mais simples quando estão longe.")),
+                ("qualidade", T("Gráficos no mínimo"), T("Trava a qualidade no nível 1, mesmo que o menu do jogo mostre outra.")),
+                ("ceu", T("Céu liso"), T("Troca o céu por um cinza liso.")),
+                ("luz", T("Luz parada"), T("A iluminação para de ser recalculada. Pode deixar sombras erradas em jogos com dia e noite.")),
+            };
+            bool E(string[] conjunto) => conjunto.Length == Config.RobloxAjustes.Count && conjunto.All(Config.RobloxAjustes.Contains);
+
+            var pilha = Ui.Pilha(
+                Ui.Titulo(T("Mais FPS no Roblox (FastFlags)")),
+                Ui.Suave(T("Só as FastFlags que o próprio Roblox libera: as outras ele ignora. Nada é injetado no jogo, e desligar devolve o que estava antes. O ganho depende do jogo e do PC."), 12));
+            var conjuntos = Ui.Segmentos(new[] { T("Nenhum"), T("Equilibrado"), T("Máximo de FPS") },
+                Config.RobloxAjustes.Count == 0 ? 0 : E(Roblox.Equilibrado) ? 1 : E(Roblox.Maximo) ? 2 : -1,
+                i => Escolher(i == 0 ? Array.Empty<string>() : i == 1 ? Roblox.Equilibrado : Roblox.Maximo));
+            conjuntos.Margin = new Thickness(0, 10, 0, 4);
+            for (var i = 0; i < conjuntos.Children.Count; i++) System.Windows.Automation.AutomationProperties.SetAutomationId(conjuntos.Children[i], "Jogos_conjunto_" + i);
+            pilha.Children.Add(conjuntos);
+
+            foreach (var (id, nome, descricao) in ajustes)
+            {
+                var chave = Ui.Chave(Config.RobloxAjustes.Contains(id),
+                    v => Escolher(v ? Config.RobloxAjustes.Append(id) : Config.RobloxAjustes.Where(x => x != id)));
+                System.Windows.Automation.AutomationProperties.SetAutomationId(chave, "Jogos_ajuste_" + id);
+                pilha.Children.Add(Ui.Linha(nome, descricao, chave));
+            }
+
+            var (texto, cor) = !Roblox.Instalado ? (T("Não achei o Roblox instalado neste usuário."), "Perigo")
+                : Config.RobloxAjustes.Count == 0 ? (T("Nenhum ajuste ligado."), "TextoSuave")
+                : (T("Vale da próxima vez que o Roblox abrir. Depois de uma atualização dele, pode ser preciso abrir duas vezes."), "Bom");
+            var situacao = Ui.Texto(texto, 12, cor);
+            situacao.Margin = new Thickness(0, 8, 0, 0);
+            pilha.Children.Add(situacao);
+            cartao.Content = pilha;
+        }
+
+        void Escolher(System.Collections.Generic.IEnumerable<string> ids)
+        {
+            Config.RobloxAjustes = ids.Distinct().ToList();
+            Config.Salvar();
+            if (Roblox.Aplicar(Config) == SituacaoRoblox.Falhou) Janela.Avisar(T("Não consegui mudar os arquivos do Roblox. Detalhes em registro.txt."));
+            Preencher();
+        }
     }
 
     private void Adicionar()

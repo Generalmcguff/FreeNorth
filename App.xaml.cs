@@ -25,6 +25,7 @@ public partial class App : System.Windows.Application
     public Barra Barra { get; private set; } = null!;
     public TecladoNaTela TecladoNaTela { get; private set; } = null!;
     public Gravacao.ControleGravador Gravador { get; private set; } = null!;
+    public Zelador Zelador { get; private set; } = null!;
     private MainWindow? janela;
     private PainelDoGravador? painel;
 
@@ -93,6 +94,7 @@ public partial class App : System.Windows.Application
         Motor = new Motor(Config);
         Bandeja = new Bandeja(Mostrar, () => Motor.Desfazer(), Sair);
         Gravador = new Gravacao.ControleGravador(Config);
+        Zelador = new Zelador(Config, () => Motor.Ultimo.Jogo is not null, () => Gravador.Gravando);
         janela = new MainWindow(this);
         new WindowInteropHelper(janela).EnsureHandle();   // os atalhos valem mesmo com a janela escondida
         Barra = new Barra(this);
@@ -245,6 +247,7 @@ public partial class App : System.Windows.Application
 
     protected override void OnExit(ExitEventArgs e)
     {
+        Zelador?.Dispose();
         Gravador?.Dispose();        // salva o que estiver gravando
         Reversivel.SoltarMicrofone();
         Motor?.Dispose();

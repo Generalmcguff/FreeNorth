@@ -115,16 +115,20 @@ public static class Atualizador
 
     public static async Task Baixar(Novidade novidade, IProgress<double> andamento)
     {
-        using var resposta = await Http.GetAsync(novidade.Endereco, HttpCompletionOption.ResponseHeadersRead);
+        // Conexão que parou no meio desiste (e o programa abre na versão atual); conexão lenta continua.
+        var semResposta = TimeSpan.FromSeconds(30);
+        using var parado = new CancellationTokenSource(semResposta);
+        using var resposta = await Http.GetAsync(novidade.Endereco, HttpCompletionOption.ResponseHeadersRead, parado.Token);
         resposta.EnsureSuccessStatusCode();
-        await using (var origem = await resposta.Content.ReadAsStreamAsync())
+        await using (var origem = await resposta.Content.ReadAsStreamAsync(parado.Token))
         await using (var destino = File.Create(Novo))
         {
             var bloco = new byte[32768];
             long total = 0;
             int lidos;
-            while ((lidos = await origem.ReadAsync(bloco)) > 0)
+            while ((lidos = await origem.ReadAsync(bloco, parado.Token)) > 0)
             {
+                parado.CancelAfter(semResposta);
                 await destino.WriteAsync(bloco.AsMemory(0, lidos));
                 total += lidos;
                 andamento.Report(Math.Min(1, total / (double)Math.Max(1, novidade.Tamanho)));

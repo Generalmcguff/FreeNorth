@@ -114,6 +114,11 @@ internal sealed class Sessao : IDisposable
 
     public void MudarMicrofone(bool mudo) => sons?.MudarMicrofone(mudo);
 
+#if AUTOTESTE
+    // como se o disco desse erro no meio da gravação
+    internal void FalharEscrita() => fila.Add((Action)(() => throw new IOException("disco cheio (teste)")));
+#endif
+
     // quem desenha o keypad é a linha que grava: ela troca no próximo quadro
     public void MudarTeclado(OpcoesTeclas novo) => Interlocked.Exchange(ref tecladoNovo, novo);
 
@@ -448,15 +453,18 @@ internal sealed class Sessao : IDisposable
         Interlocked.Increment(ref copiando);
         Task.Run(() =>
         {
+            EscritorMp4? mp4 = null;
             try
             {
-                var mp4 = new EscritorMp4(nome, formato, false);
+                mp4 = new EscritorMp4(nome, formato, false);
                 recorte.Copiar!(mp4);
                 if (mp4.Fechar()) responder(new Resposta { Tipo = "salvo", Texto = nome, Clipe = true });
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException)
             {
                 Avisar(T("Não consegui salvar o clipe: ") + e.Message, e);
+                try { mp4?.Abandonar(); }      // não deixa o pedaço ocupando o disco
+                catch (Exception f) when (f is IOException or UnauthorizedAccessException) { }
             }
             finally
             {
@@ -508,11 +516,10 @@ internal sealed class Sessao : IDisposable
         {
             Parar();
             var limite = Relogio.Agora() + 2 * Relogio.Segundo;
-            while ((gravacao is not null || clipes.Count > 0 || Volatile.Read(ref copiando) > 0) && Relogio.Agora() < limite + 60 * Relogio.Segundo)
-            {
-                if (gravacao is null && clipes.Count == 0 && Volatile.Read(ref copiando) == 0) break;
+            // se a linha que grava morreu (disco cheio, pendrive tirado), só falta esperar as cópias de clipe
+            while ((linhaGravar.IsAlive && (gravacao is not null || clipes.Count > 0) || Volatile.Read(ref copiando) > 0)
+                && Relogio.Agora() < limite + 60 * Relogio.Segundo)
                 Thread.Sleep(50);
-            }
         }
         parar.Set();
         linhaVideo?.Join(3000);

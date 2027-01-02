@@ -497,7 +497,7 @@ internal sealed class LinhaDoTempo : Grid, IDisposable
                     for (var x = caixa.X - caixa.Height; x < caixa.Right; x += 12)
                         d.DrawLine(Risco, new Point(x, caixa.Bottom), new Point(x + caixa.Height, caixa.Y));
                     d.Pop();
-                    var letras = Letras("apagado", Recurso("TextoSuave"));
+                    var letras = Letras(Idioma.T("apagado"), Recurso("TextoSuave"));      // aqui "T" é outra coisa
                     if (caixa.Width > letras.Width + 24)
                     {
                         var meio = new Point(caixa.X + (caixa.Width - letras.Width) / 2, caixa.Y + (caixa.Height - letras.Height) / 2);

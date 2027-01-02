@@ -6,6 +6,7 @@ using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Runtime.InteropServices;
 using System.Threading;
 using Vortice.Direct3D11;
@@ -167,6 +168,162 @@ internal static class TesteDeQualidade
         linha.Start();
         linha.Join();
         return 0;
+    }
+
+    // --teste-resolucao <pasta>: um jogo troca a resolução da tela (esticada 4:3) no meio da gravação.
+    public static int Resolucao(string pasta)
+    {
+        Directory.CreateDirectory(pasta);
+        var relato = new System.Text.StringBuilder();
+        var falhas = 0;
+        var linha = new Thread(() =>
+        {
+            try
+            {
+                Captura.TelaDeTeste = (l, a) => new byte[l * a * 4];     // não olha a tela de ninguém
+                using var captura = new Captura("", Largura, Altura, 60);
+                using var destino = captura.CriarDestino();
+
+                static byte[] Lisa(int l, int a, byte azul, byte verde, byte vermelho)
+                {
+                    var pontos = new byte[l * a * 4];
+                    for (var i = 0; i < pontos.Length; i += 4) (pontos[i], pontos[i + 1], pontos[i + 2], pontos[i + 3]) = (azul, verde, vermelho, 255);
+                    return pontos;
+                }
+
+                // brilho esperado no meio e perto da borda esquerda do vídeo
+                void Conferir(string quando, int l, int a, int meio, int borda)
+                {
+                    captura.Converter(destino, new Vortice.RawRect(0, 0, captura.LarguraMonitor, captura.AlturaMonitor));
+                    var nv12 = captura.LerTeste(destino);
+                    int noMeio = nv12[Altura / 2 * Largura + Largura / 2], naBorda = nv12[Altura / 2 * Largura + 60];
+                    var certo = captura.LarguraMonitor == l && captura.AlturaMonitor == a && Math.Abs(noMeio - meio) <= 4 && Math.Abs(naBorda - borda) <= 4;
+                    if (!certo) falhas++;
+                    relato.AppendLine($"{(certo ? "OK  " : "ERRO")} {quando}: tela {captura.LarguraMonitor}x{captura.AlturaMonitor}, meio {noMeio} (esperado {meio}), borda {naBorda} (esperado {borda})");
+                }
+
+                var (largura, altura) = captura.TamanhoDaImagem;
+                captura.CarregarTeste(Lisa(largura, altura, 255, 255, 255));
+                Conferir("tela cheia, branca", largura, altura, 235, 235);
+                captura.QuadroTeste(Lisa(1280, 960, 0, 0, 255), 1280, 960);
+                Conferir("virou 1280x960, vermelha (faixas pretas dos lados)", 1280, 960, 63, 16);
+                captura.QuadroTeste(Lisa(1920, 1080, 0, 255, 0), 1920, 1080);
+                Conferir("voltou para 1920x1080, verde", 1920, 1080, 173, 173);
+            }
+            catch (Exception e)
+            {
+                falhas++;
+                relato.AppendLine("ERRO " + e);
+            }
+            finally { Captura.TelaDeTeste = null; }
+        });
+        linha.SetApartmentState(ApartmentState.MTA);
+        linha.Start();
+        linha.Join();
+        File.WriteAllText(Path.Combine(pasta, "resolucao.txt"), relato.ToString());
+        return falhas;
+    }
+
+    // --teste-falhas <pasta>: arquivos estragados e erro de disco não podem derrubar nem travar o gravador.
+    public static int Falhas(string pasta)
+    {
+        Directory.CreateDirectory(pasta);
+        var relato = new System.Text.StringBuilder();
+        var falhas = 0;
+        void Conferir(string o, bool certo, string detalhe = "")
+        {
+            if (!certo) falhas++;
+            relato.AppendLine($"{(certo ? "OK  " : "ERRO")} {o} {detalhe}");
+        }
+
+        // 1) vídeo pela metade com o índice estragado
+        var quebrado = Path.Combine(pasta, "quebrado.mp4");
+        File.WriteAllBytes(quebrado + ".parcial", new byte[100]);
+        using (var indice = new BinaryWriter(File.Create(quebrado + ".indice")))
+        {
+            indice.Write("FNI2");
+            indice.Write(1920); indice.Write(1080); indice.Write(60);
+            indice.Write(false);
+            indice.Write(-5);           // tamanho impossível
+        }
+        try
+        {
+            var prontos = EscritorMp4.Recuperar(pasta);
+            Conferir("índice estragado não derruba a recuperação", prontos.Count == 0);
+        }
+        catch (Exception e) { Conferir("índice estragado não derruba a recuperação", false, e.GetType().Name); }
+        File.Delete(quebrado + ".parcial");
+        File.Delete(quebrado + ".indice");
+
+        // 2) um "mp4" sem as caixas que o formato exige
+        static byte[] Caixa(string tipo, params byte[][] dentro)
+        {
+            var corpo = dentro.SelectMany(d => d).ToArray();
+            var caixa = new byte[8 + corpo.Length];
+            System.Buffers.Binary.BinaryPrimitives.WriteUInt32BigEndian(caixa, (uint)caixa.Length);
+            System.Text.Encoding.ASCII.GetBytes(tipo).CopyTo(caixa, 4);
+            corpo.CopyTo(caixa, 8);
+            return caixa;
+        }
+        var estranho = Path.Combine(pasta, "estranho.mp4");
+        File.WriteAllBytes(estranho, Caixa("ftyp", new byte[8]).Concat(Caixa("moov", Caixa("trak", Caixa("tkhd", new byte[84]), Caixa("mdia")))).ToArray());
+        try
+        {
+            LeitorMp4.Abrir(estranho);
+            Conferir("vídeo sem as caixas obrigatórias é recusado", false, "abriu");
+        }
+        catch (InvalidDataException) { Conferir("vídeo sem as caixas obrigatórias é recusado", true); }
+        catch (Exception e) { Conferir("vídeo sem as caixas obrigatórias é recusado", false, e.GetType().Name); }
+
+        // 2b) números absurdos no índice (escala de tempo zero): recusa do mesmo jeito, sem outro erro
+        static byte[] N(params uint[] valores) => valores
+            .SelectMany(v => new[] { (byte)(v >> 24), (byte)(v >> 16), (byte)(v >> 8), (byte)v }).ToArray();
+        var semEscala = Path.Combine(pasta, "sem-escala.mp4");
+        var stbl = Caixa("stbl", Caixa("stsd", new byte[8]), Caixa("stsz", N(0, 10, 1)), Caixa("stco", N(0, 1, 40)),
+            Caixa("stsc", N(0, 1, 1, 1, 1)), Caixa("stts", N(0, 1, 1, 1024)));
+        var mdia = Caixa("mdia", Caixa("mdhd", N(0, 0, 0, 0, 0, 0)), Caixa("hdlr", N(0, 0), "soun"u8.ToArray(), new byte[14]), Caixa("minf", stbl));
+        File.WriteAllBytes(semEscala, Caixa("ftyp", new byte[8]).Concat(Caixa("moov", Caixa("trak", Caixa("tkhd", new byte[84]), mdia))).ToArray());
+        try
+        {
+            LeitorMp4.Abrir(semEscala);
+            Conferir("vídeo com escala de tempo zero é recusado", false, "abriu");
+        }
+        catch (InvalidDataException) { Conferir("vídeo com escala de tempo zero é recusado", true); }
+        catch (Exception e) { Conferir("vídeo com escala de tempo zero é recusado", false, e.GetType().Name); }
+
+        // 3) erro de disco no meio de uma gravação: desligar não pode ficar esperando
+        var linha = new Thread(() =>
+        {
+            try
+            {
+                Captura.TelaDeTeste = (l, a) => new byte[l * a * 4];
+                var onde = Path.Combine(pasta, "disco");
+                Directory.CreateDirectory(onde);
+                var pedido = new Pedido
+                {
+                    Opcoes = new OpcoesGravador { Fonte = FonteVideo.Tela, Altura = 720, Fps = 30, Som = OrigemSom.Nenhum, Microfone = false, Pasta = onde, Clipes = ModoClipes.Desligados },
+                };
+                var avisouFalha = false;
+                var sessao = new Sessao(pedido, r => { if (r.Tipo == "falha") avisouFalha = true; });
+                Thread.Sleep(300);
+                sessao.Iniciar("teste");
+                Thread.Sleep(1500);
+                sessao.FalharEscrita();
+                Thread.Sleep(500);
+                var relogio = System.Diagnostics.Stopwatch.StartNew();
+                sessao.Dispose();
+                Conferir("avisa que não conseguiu escrever", avisouFalha);
+                Conferir("desliga rápido depois do erro", relogio.Elapsed.TotalSeconds < 8, $"({relogio.Elapsed.TotalSeconds:0.0} s)");
+            }
+            catch (Exception e) { Conferir("erro de disco", false, e.ToString()); }
+            finally { Captura.TelaDeTeste = null; }
+        });
+        linha.SetApartmentState(ApartmentState.MTA);
+        linha.Start();
+        linha.Join();
+
+        File.WriteAllText(Path.Combine(pasta, "falhas.txt"), relato.ToString());
+        return falhas;
     }
 
     [DllImport("user32.dll", EntryPoint = "LoadCursorW")] private static extern IntPtr LoadCursor(IntPtr modulo, int qual);

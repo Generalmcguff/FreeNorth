@@ -49,7 +49,7 @@ public sealed class Barra : Window
         Topmost = true;
         FontFamily = new FontFamily("Segoe UI");
 
-        congelar = Acao(T("Congelar"), "Barra_congelar", true, () => app.Motor.CongelarAgora());
+        congelar = Acao(T("Congelar"), "Barra_congelar", true, () => _ = app.Motor.CongelarAgoraAsync());
         descongelar = Acao(T("Descongelar"), "Barra_descongelar", false, () => app.Motor.Desfazer());
         descongelar.Margin = new Thickness(6, 0, 0, 0);
 

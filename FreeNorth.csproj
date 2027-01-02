@@ -10,7 +10,7 @@
     <RootNamespace>FreeNorth</RootNamespace>
     <AssemblyTitle>Free North</AssemblyTitle>
     <Product>Free North</Product>
-    <Version>1.11.0</Version>
+    <Version>1.12.0</Version>
     <!-- roda como administrador: variáveis de ambiente não podem injetar código nele -->
     <StartupHookSupport>false</StartupHookSupport>
     <ApplicationManifest>app.manifest</ApplicationManifest>

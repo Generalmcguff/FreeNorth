@@ -127,6 +127,11 @@ public sealed class ControleGravador : IDisposable
         gravacaoDeJogo = Opcoes.Fonte == FonteVideo.Jogo && pid != 0;
         InicioGravacao = DateTime.Now;
         Ajustar();
+        if (!Gravando)
+        {
+            Mudou?.Invoke();         // o gravador nem abriu: o aviso do erro já saiu
+            return;
+        }
         Enviar(new Pedido { Tipo = "gravar", Jogo = jogo });
         Mudou?.Invoke();
         Avisou?.Invoke(Opcoes.Fonte == FonteVideo.Jogo && pid == 0 ? T("Nenhum jogo aberto: gravando a tela") : T("Gravando"));
@@ -204,7 +209,8 @@ public sealed class ControleGravador : IDisposable
     {
         Opcoes.PastaEfetiva, Opcoes.Fonte, Opcoes.Tela, Opcoes.Altura, Opcoes.Fps, Opcoes.Qualidade, Opcoes.Som,
         Opcoes.Microfone, Opcoes.MicrofoneId, Opcoes.Cursor, Opcoes.MinutosDoClipe, Opcoes.SepararSom, QuerReserva,
-        Opcoes.Fonte == FonteVideo.Jogo && janela != 0 ? MonitorFromWindow((IntPtr)janela, 2).ToInt64() : 0,
+        // pelo nome: o identificador do monitor muda quando um jogo troca a resolução, e religar perderia o guardado
+        Opcoes.Fonte == FonteVideo.Jogo && janela != 0 ? System.Windows.Forms.Screen.FromHandle((IntPtr)janela).DeviceName : "",
     });
 
     // Liga, desliga ou religa o gravador conforme o que é preciso agora.
@@ -356,5 +362,4 @@ public sealed class ControleGravador : IDisposable
 
     [StructLayout(LayoutKind.Sequential)] private struct Retangulo { public int Left, Top, Right, Bottom; }
     [DllImport("user32.dll")] private static extern bool GetClientRect(IntPtr janela, out Retangulo area);
-    [DllImport("user32.dll")] private static extern IntPtr MonitorFromWindow(IntPtr janela, uint opcoes);
 }

@@ -25,7 +25,7 @@ namespace FreeNorth.Interface;
 internal static class TesteDeIdioma
 {
     private static readonly string[] Abas =
-        { "painel", "jogos", "otimizar", "gravador", "analises", "rede", "apps", "temas", "novidades", "ajustes", "focus-analises", "focus" };
+        { "painel", "jogos", "otimizar", "limpeza", "gravador", "analises", "rede", "apps", "temas", "novidades", "ajustes", "focus-analises", "focus" };
 
     public static int Rodar(string video, string pasta)
     {
@@ -52,6 +52,7 @@ internal static class TesteDeIdioma
             .Select(p => (Portugues: Molde(p.Key), Outros: p.Value.Select(Molde).ToArray())).ToArray();
 
         var config = Config.Carregar();
+        config.Tema = Environment.GetEnvironmentVariable("FN_TEMA") ?? config.Tema;
         config.Gravador.Clipes = ModoClipes.Desligados;      // o teste não grava a tela de ninguém
         config.Gravador.Teclado.Modo = default;
         config.Notificar = false;
@@ -129,7 +130,7 @@ internal static class TesteDeIdioma
                         foreach (var aba in Abas)
                         {
                             janela.Ir(aba);
-                            await Task.Delay(aba == "rede" ? 1500 : 500);
+                            await Task.Delay(aba is "rede" or "limpeza" ? 1500 : 500);
                             if (aba == "rede")
                             {
                                 var analisar = Tudo<Button>(janela).FirstOrDefault(b => AutomationProperties.GetAutomationId(b) == "Rede_analisar");
@@ -236,7 +237,7 @@ internal static class TesteDeIdioma
         return falhas;
     }
 
-    private static void Tirar(Window janela, string caminho)
+    internal static void Tirar(Window janela, string caminho)
     {
         janela.UpdateLayout();
         var imagem = new RenderTargetBitmap((int)janela.ActualWidth, (int)janela.ActualHeight, 96, 96, PixelFormats.Pbgra32);
@@ -263,7 +264,7 @@ internal static class TesteDeIdioma
     }
 
     // a aba inteira, inclusive o que só aparece rolando
-    private static void Pagina(Window janela, string caminho)
+    internal static void Pagina(Window janela, string caminho)
     {
         janela.UpdateLayout();
         var aba = Tudo<Paginas.Pagina>(janela).FirstOrDefault();

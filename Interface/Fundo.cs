@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -8,17 +9,18 @@ using System.Windows.Threading;
 
 namespace FreeNorth.Interface;
 
-// O cenário animado atrás do programa. Para de animar quando um jogo está aberto.
+// O cenário animado atrás do programa. Para quando um jogo está aberto ou a janela não é a da frente.
 public sealed class Fundo : Canvas
 {
     private string tema = "liquid";
     private Color destaque = Colors.CornflowerBlue;
     private bool animar = true, pausado;
     private DispatcherTimer? cadente;
+    private readonly List<AnimationClock> relogios = new();
 
     public bool Miniatura { get; set; }
-    private bool Mexe => animar && !pausado;
 
+    // Pausar congela o desenho onde está; voltar continua dali, sem montar o cenário de novo.
     public bool Pausado
     {
         get => pausado;
@@ -26,7 +28,13 @@ public sealed class Fundo : Canvas
         {
             if (pausado == value) return;
             pausado = value;
-            Montar();
+            foreach (var relogio in relogios)
+            {
+                if (value) relogio.Controller!.Pause();
+                else relogio.Controller!.Resume();
+            }
+            if (value) cadente?.Stop();
+            else cadente?.Start();
         }
     }
 
@@ -36,7 +44,7 @@ public sealed class Fundo : Canvas
         IsHitTestVisible = false;
         SizeChanged += (_, _) => Montar();
         Unloaded += (_, _) => cadente?.Stop();
-        Loaded += (_, _) => cadente?.Start();
+        Loaded += (_, _) => { if (!pausado) cadente?.Start(); };
     }
 
     public void Configurar(string novoTema, Color novoDestaque, bool novoAnimar)
@@ -52,6 +60,8 @@ public sealed class Fundo : Canvas
         Children.Clear();
         cadente?.Stop();
         cadente = null;
+        foreach (var relogio in relogios) relogio.Controller!.Remove();
+        relogios.Clear();
         var largura = double.IsNaN(Width) ? ActualWidth : Width;
         var altura = double.IsNaN(Height) ? ActualHeight : Height;
         if (largura < 4 || altura < 4) return;
@@ -95,6 +105,15 @@ public sealed class Fundo : Canvas
         return animacao;
     }
 
+    private void Animar(IAnimatable alvo, DependencyProperty propriedade, AnimationTimeline animacao)
+    {
+        if (!animar) return;
+        var relogio = animacao.CreateClock();
+        alvo.ApplyAnimationClock(propriedade, relogio);
+        relogios.Add(relogio);
+        if (pausado) relogio.Controller!.Pause();
+    }
+
     private void Manchas(double largura, double altura)
     {
         var itens = new (Color Cor, double X, double Y, double Raio, double Dx, double Dy, double Tempo)[]
@@ -118,16 +137,37 @@ public sealed class Fundo : Canvas
             SetLeft(bola, x);
             SetTop(bola, y);
             Children.Add(bola);
-            if (!Mexe) continue;
-            bola.BeginAnimation(LeftProperty, Vaivem(x, x + m.Dx * largura, m.Tempo));
-            bola.BeginAnimation(TopProperty, Vaivem(y, y + m.Dy * altura, m.Tempo * 1.2));
+            Animar(bola, LeftProperty, Vaivem(x, x + m.Dx * largura, m.Tempo));
+            Animar(bola, TopProperty, Vaivem(y, y + m.Dy * altura, m.Tempo * 1.2));
         }
     }
 
+    // Nenhuma estrela tem transparência própria (cada uma viraria uma camada para a placa de vídeo): o
+    // brilho está no pincel. As que piscam dividem alguns pincéis animados, cada um no seu ritmo.
     private void Estrelas(double largura, double altura, Random sorte, int quantas)
     {
-        var azulada = new SolidColorBrush(Temas.Cor("#BFD4FF"));
+        var azul = Temas.Cor("#BFD4FF");
         var forma = Geometry.Parse("M 5,0 Q 5.6,4.4 10,5 Q 5.6,5.6 5,10 Q 4.4,5.6 0,5 Q 4.4,4.4 5,0 Z");
+
+        var ritmos = new SolidColorBrush[12];
+        for (var i = 0; i < ritmos.Length; i++)
+        {
+            ritmos[i] = new SolidColorBrush(i % 5 == 0 ? azul : Colors.White) { Opacity = 0.75 };
+            Animar(ritmos[i], Brush.OpacityProperty, Vaivem(0.1, 1, 1.1 + sorte.NextDouble() * 2.8, sorte.NextDouble() * 6));
+        }
+        var paradas = new Dictionary<(bool Azulada, int Nivel), SolidColorBrush>();
+        SolidColorBrush Parada(bool azulada, double brilho)
+        {
+            var nivel = (int)Math.Round(brilho * 10);
+            if (!paradas.TryGetValue((azulada, nivel), out var pincel))
+            {
+                paradas[(azulada, nivel)] = pincel = new SolidColorBrush(azulada ? azul : Colors.White) { Opacity = nivel / 10.0 };
+                pincel.Freeze();
+            }
+            return pincel;
+        }
+
+        var piscando = 0;
         for (var i = 0; i < quantas; i++)
         {
             var grande = i % 19 == 0;
@@ -135,25 +175,22 @@ public sealed class Fundo : Canvas
             var x = sorte.NextDouble() * largura;
             var y = sorte.NextDouble() * altura * 0.92;
             var brilho = 0.35 + sorte.NextDouble() * 0.6;
-            var pisca = sorte.NextDouble() < 0.6;
-            var tempo = 1.1 + sorte.NextDouble() * 2.8;
-            var fase = sorte.NextDouble() * 6;
+            var pisca = grande || sorte.NextDouble() < 0.6;
+            var cor = pisca && animar ? ritmos[piscando++ % ritmos.Length] : Parada(!grande && i % 5 == 0, brilho);
 
             Shape estrela = grande
-                ? new Path { Data = forma, Stretch = Stretch.Uniform, Width = tamanho, Height = tamanho, Fill = Brushes.White }
-                : new Ellipse { Width = tamanho, Height = tamanho, Fill = i % 5 == 0 ? azulada : Brushes.White };
-            estrela.Opacity = brilho;
+                ? new Path { Data = forma, Stretch = Stretch.Uniform, Width = tamanho, Height = tamanho, Fill = cor }
+                : new Ellipse { Width = tamanho, Height = tamanho, Fill = cor };
             SetLeft(estrela, x);
             SetTop(estrela, y);
             Children.Add(estrela);
-            if (Mexe && (grande || pisca))
-                estrela.BeginAnimation(OpacityProperty, Vaivem(0.1, Math.Min(1, brilho + 0.35), tempo, fase));
         }
     }
 
+
     private void Cadente(double largura, double altura)
     {
-        if (!Mexe || Miniatura) return;
+        if (!animar || Miniatura) return;
         var mover = new TranslateTransform();
         var rastro = new Rectangle
         {
@@ -170,9 +207,7 @@ public sealed class Fundo : Canvas
             SetLeft(rastro, sorte.NextDouble() * largura * 0.65);
             SetTop(rastro, sorte.NextDouble() * altura * 0.35);
             var tempo = TimeSpan.FromSeconds(0.9);
-            mover.BeginAnimation(TranslateTransform.XProperty, new DoubleAnimation(0, 300, tempo));
-            mover.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(0, 134, tempo));
-            rastro.BeginAnimation(OpacityProperty, new DoubleAnimationUsingKeyFrames
+            var brilho = new DoubleAnimationUsingKeyFrames
             {
                 Duration = tempo,
                 KeyFrames =
@@ -180,11 +215,16 @@ public sealed class Fundo : Canvas
                     new LinearDoubleKeyFrame(0.95, KeyTime.FromPercent(0.25)),
                     new LinearDoubleKeyFrame(0, KeyTime.FromPercent(1)),
                 },
-            });
+            };
+            var (andarX, andarY) = (new DoubleAnimation(0, 300, tempo), new DoubleAnimation(0, 134, tempo));
+            foreach (var passo in new Timeline[] { brilho, andarX, andarY }) Timeline.SetDesiredFrameRate(passo, 30);
+            mover.BeginAnimation(TranslateTransform.XProperty, andarX);
+            mover.BeginAnimation(TranslateTransform.YProperty, andarY);
+            rastro.BeginAnimation(OpacityProperty, brilho);
             relogio.Interval = TimeSpan.FromSeconds(4 + sorte.NextDouble() * 7);
         };
         cadente = relogio;
-        relogio.Start();
+        if (!pausado) relogio.Start();
     }
 
     private void Montanhas(double largura, double altura)
@@ -231,9 +271,8 @@ public sealed class Fundo : Canvas
             var mover = new TranslateTransform();
             var faixa = new Path { Data = new PathGeometry(new[] { figura }), Fill = pincel, RenderTransform = mover };
             Children.Add(faixa);
-            if (!Mexe) continue;
-            mover.BeginAnimation(TranslateTransform.XProperty, Vaivem(0, f.Desvio * largura, f.Tempo));
-            faixa.BeginAnimation(OpacityProperty, Vaivem(0.55, 1, f.Tempo / 3));
+            Animar(mover, TranslateTransform.XProperty, Vaivem(0, f.Desvio * largura, f.Tempo));
+            Animar(pincel, Brush.OpacityProperty, Vaivem(0.55, 1, f.Tempo / 3));
         }
     }
 }

@@ -4116,7 +4116,522 @@ en The video stays at {0} fps: only what moves gets a trail.
 es El video sigue a {0} fps: solo lo que se mueve deja estela.
 de Das Video bleibt bei {0} fps: Nur was sich bewegt, bekommt eine Spur.
 
+pt apagado
+en removed
+es borrado
+de entfernt
+
+pt Muda o limite de quadros nas configurações do próprio Roblox. Nada é injetado no jogo. Com isto ligado, não mexa na Taxa máxima de quadros no menu dele.
+en Changes the frame limit in Roblox's own settings. Nothing is injected into the game. While this is on, don't touch the Maximum Frame Rate in the game's menu.
+es Cambia el límite de fotogramas en los ajustes del propio Roblox. No se inyecta nada en el juego. Con esto activado, no toques la Tasa máxima de fotogramas en su menú.
+de Ändert das Bildlimit in den Einstellungen von Roblox selbst. Nichts wird ins Spiel eingeschleust. Solange dies an ist, ändere die maximale Bildrate im Spielmenü nicht.
+
+pt Sem grama
+en No grass
+es Sin césped
+de Kein Gras
+
+pt Tira a grama do terreno.
+en Removes the grass from the terrain.
+es Quita el césped del terreno.
+de Entfernt das Gras vom Gelände.
+
+pt Texturas leves
+en Light textures
+es Texturas ligeras
+de Leichte Texturen
+
+pt Texturas em qualidade menor: usa menos memória de vídeo.
+en Lower quality textures: uses less video memory.
+es Texturas de menor calidad: usa menos memoria de vídeo.
+de Texturen in geringerer Qualität: braucht weniger Grafikspeicher.
+
+pt Sem suavizar as bordas
+en No edge smoothing
+es Sin suavizar los bordes
+de Keine Kantenglättung
+
+pt Desliga o anti-aliasing. As bordas ficam serrilhadas.
+en Turns off anti-aliasing. Edges look jagged.
+es Desactiva el anti-aliasing. Los bordes se ven dentados.
+de Schaltet die Kantenglättung aus. Kanten wirken gezackt.
+
+pt Peças com menos detalhe
+en Less detailed parts
+es Piezas con menos detalle
+de Weniger Details bei Teilen
+
+pt Peças unidas ficam mais simples quando estão longe.
+en Joined parts get simpler when far away.
+es Las piezas unidas se simplifican cuando están lejos.
+de Verbundene Teile werden in der Ferne einfacher.
+
+pt Gráficos no mínimo
+en Minimum graphics
+es Gráficos al mínimo
+de Minimale Grafik
+
+pt Trava a qualidade no nível 1, mesmo que o menu do jogo mostre outra.
+en Locks quality at level 1, even if the game's menu shows another.
+es Fija la calidad en el nivel 1, aunque el menú del juego muestre otro.
+de Sperrt die Qualität auf Stufe 1, auch wenn das Spielmenü etwas anderes zeigt.
+
+pt Céu liso
+en Plain sky
+es Cielo liso
+de Einfacher Himmel
+
+pt Troca o céu por um cinza liso.
+en Replaces the sky with a plain gray.
+es Cambia el cielo por un gris liso.
+de Ersetzt den Himmel durch ein einfaches Grau.
+
+pt Luz parada
+en Frozen lighting
+es Luz detenida
+de Stehendes Licht
+
+pt A iluminação para de ser recalculada. Pode deixar sombras erradas em jogos com dia e noite.
+en Lighting stops being recalculated. It can leave wrong shadows in games with day and night.
+es La iluminación deja de recalcularse. Puede dejar sombras erróneas en juegos con día y noche.
+de Das Licht wird nicht mehr neu berechnet. In Spielen mit Tag und Nacht können falsche Schatten bleiben.
+
+pt Mais FPS no Roblox (FastFlags)
+en More FPS in Roblox (FastFlags)
+es Más FPS en Roblox (FastFlags)
+de Mehr FPS in Roblox (FastFlags)
+
+pt Só as FastFlags que o próprio Roblox libera: as outras ele ignora. Nada é injetado no jogo, e desligar devolve o que estava antes. O ganho depende do jogo e do PC.
+en Only the FastFlags Roblox itself allows: it ignores the others. Nothing is injected into the game, and turning them off brings back what was there before. The gain depends on the game and the PC.
+es Solo las FastFlags que el propio Roblox permite: las demás las ignora. No se inyecta nada en el juego, y al desactivar vuelve lo que había antes. La mejora depende del juego y del PC.
+de Nur die FastFlags, die Roblox selbst erlaubt: andere ignoriert es. Nichts wird ins Spiel eingeschleust, und beim Ausschalten ist alles wieder wie vorher. Der Gewinn hängt von Spiel und PC ab.
+
+pt Equilibrado
+en Balanced
+es Equilibrado
+de Ausgewogen
+
+pt Máximo de FPS
+en Maximum FPS
+es Máximos FPS
+de Maximale FPS
+
+pt Nenhum ajuste ligado.
+en No tweaks turned on.
+es Ningún ajuste activado.
+de Keine Anpassung aktiv.
+
+pt Vale da próxima vez que o Roblox abrir. Depois de uma atualização dele, pode ser preciso abrir duas vezes.
+en Applies the next time Roblox opens. After a Roblox update, you may need to open it twice.
+es Se aplica la próxima vez que abras Roblox. Tras una actualización, puede que haya que abrirlo dos veces.
+de Gilt ab dem nächsten Start von Roblox. Nach einem Update muss man es eventuell zweimal öffnen.
+
+pt Solta o que ocupa o disco e a memória à toa. Nada seu é apagado sem perguntar.
+en Frees what is taking up disk and memory for nothing. Nothing of yours is deleted without asking.
+es Libera lo que ocupa disco y memoria sin necesidad. Nada tuyo se borra sin preguntar.
+de Gibt frei, was unnötig Platz und Speicher belegt. Nichts von dir wird ohne Nachfrage gelöscht.
+
+pt Limpar agora
+en Clean now
+es Limpiar ahora
+de Jetzt aufräumen
+
+pt Limpeza automática
+en Automatic cleanup
+es Limpieza automática
+de Automatisches Aufräumen
+
+pt Limpar sozinho em segundo plano
+en Clean on its own in the background
+es Limpiar solo en segundo plano
+de Selbstständig im Hintergrund aufräumen
+
+pt A cada 6 horas com o Free North aberto ou perto do relógio, nunca durante um jogo ou uma gravação. Para valer desde que o PC liga, ative Abrir junto com o Windows em Ajustes.
+en Every 6 hours while Free North is open or next to the clock, never during a game or a recording. To have it from the moment the PC starts, turn on Open with Windows in Settings.
+es Cada 6 horas con Free North abierto o junto al reloj, nunca durante un juego o una grabación. Para que funcione desde que enciende el PC, activa Abrir con Windows en Ajustes.
+de Alle 6 Stunden, solange Free North offen oder neben der Uhr ist, nie während eines Spiels oder einer Aufnahme. Damit es ab dem PC-Start läuft, aktiviere in den Einstellungen „Mit Windows starten“.
+
+pt O que é apagado
+en What gets deleted
+es Qué se borra
+de Was gelöscht wird
+
+pt Arquivos temporários
+en Temporary files
+es Archivos temporales
+de Temporäre Dateien
+
+pt Sobras de instaladores e programas, paradas há mais de um dia.
+en Leftovers from installers and programs, untouched for more than a day.
+es Restos de instaladores y programas, sin usar desde hace más de un día.
+de Reste von Installationen und Programmen, seit mehr als einem Tag unberührt.
+
+pt Temporários do Windows
+en Windows temporary files
+es Temporales de Windows
+de Temporäre Windows-Dateien
+
+pt O mesmo, na pasta do próprio Windows.
+en The same, in Windows' own folder.
+es Lo mismo, en la carpeta del propio Windows.
+de Dasselbe, im Ordner von Windows selbst.
+
+pt Relatórios de erro
+en Error reports
+es Informes de error
+de Fehlerberichte
+
+pt Despejos de programas que fecharam sozinhos, com mais de três dias.
+en Dumps from programs that closed on their own, more than three days old.
+es Volcados de programas que se cerraron solos, con más de tres días.
+de Abbilder von abgestürzten Programmen, älter als drei Tage.
+
+pt Registros antigos do Roblox
+en Old Roblox logs
+es Registros antiguos de Roblox
+de Alte Roblox-Protokolle
+
+pt Anotações que o jogo faz a cada partida, com mais de três dias.
+en Notes the game writes on every session, more than three days old.
+es Anotaciones que el juego hace en cada partida, con más de tres días.
+de Notizen, die das Spiel bei jeder Runde schreibt, älter als drei Tage.
+
+pt Caches de shader
+en Shader caches
+es Cachés de shaders
+de Shader-Caches
+
+pt Só quando você pedir: os jogos refazem na próxima vez e podem engasgar um pouco. Vale se um jogo passou a travar depois de atualizar.
+en Only when you ask: games rebuild them next time and may stutter a little. Worth it if a game started stuttering after an update.
+es Solo cuando lo pidas: los juegos los rehacen la próxima vez y pueden dar algún tirón. Sirve si un juego empezó a trabarse tras una actualización.
+de Nur auf Wunsch: Spiele erstellen sie beim nächsten Mal neu und können etwas ruckeln. Lohnt sich, wenn ein Spiel nach einem Update ruckelt.
+
+pt Soltar agora
+en Release now
+es Soltar ahora
+de Jetzt freigeben
+
+pt Cache da memória
+en Memory cache
+es Caché de memoria
+de Speicher-Cache
+
+pt Soltar o cache quando a memória acabar
+en Release the cache when memory runs out
+es Soltar la caché cuando se acabe la memoria
+de Cache freigeben, wenn der Speicher knapp wird
+
+pt Só com um jogo aberto e menos de 1 GB livre. Pode diminuir engasgos em PC com pouca memória; não aumenta o FPS médio.
+en Only with a game open and less than 1 GB free. It may reduce stutters on PCs with little memory; it does not raise average FPS.
+es Solo con un juego abierto y menos de 1 GB libre. Puede reducir tirones en PC con poca memoria; no sube los FPS medios.
+de Nur bei geöffnetem Spiel und weniger als 1 GB frei. Kann Ruckler auf PCs mit wenig Speicher verringern; die durchschnittlichen FPS steigen nicht.
+
+pt Arquivos pesados
+en Large files
+es Archivos pesados
+de Große Dateien
+
+pt Os maiores de Downloads, Vídeos, Área de Trabalho, Documentos e Imagens. Você escolhe o que vai para a Lixeira.
+en The biggest ones in Downloads, Videos, Desktop, Documents and Pictures. You choose what goes to the Recycle Bin.
+es Los más grandes de Descargas, Vídeos, Escritorio, Documentos e Imágenes. Tú eliges qué va a la Papelera.
+de Die größten aus Downloads, Videos, Desktop, Dokumente und Bilder. Du wählst, was in den Papierkorb kommt.
+
+pt Ainda não limpei nada neste PC.
+en I haven't cleaned anything on this PC yet.
+es Todavía no limpié nada en este PC.
+de Auf diesem PC wurde noch nichts aufgeräumt.
+
+pt Não consegui ler a memória deste PC.
+en Couldn't read this PC's memory.
+es No pude leer la memoria de este PC.
+de Der Speicher dieses PCs konnte nicht gelesen werden.
+
+pt Cache da memória solto.
+en Memory cache released.
+es Caché de memoria liberada.
+de Speicher-Cache freigegeben.
+
+pt O Windows não deixou. O Free North precisa estar como administrador.
+en Windows didn't allow it. Free North needs to be running as administrator.
+es Windows no lo permitió. Free North tiene que ejecutarse como administrador.
+de Windows hat es nicht erlaubt. Free North muss als Administrator laufen.
+
+pt Apagar as sobras?
+en Delete the leftovers?
+es ¿Borrar los restos?
+de Reste löschen?
+
+pt Feche o jogo antes de apagar os caches de shader.
+en Close the game before deleting shader caches.
+es Cierra el juego antes de borrar las cachés de shaders.
+de Schließe das Spiel, bevor du die Shader-Caches löschst.
+
+pt Apagar os caches de shader?
+en Delete shader caches?
+es ¿Borrar las cachés de shaders?
+de Shader-Caches löschen?
+
+pt Na próxima vez que abrir, cada jogo refaz o dele e pode engasgar por alguns minutos.
+en The next time you open it, each game rebuilds its own and may stutter for a few minutes.
+es La próxima vez que lo abras, cada juego rehará la suya y puede trabarse unos minutos.
+de Beim nächsten Start erstellt jedes Spiel seinen neu und kann ein paar Minuten ruckeln.
+
+pt Nenhum arquivo com mais de 200 MB nessas pastas.
+en No file over 200 MB in these folders.
+es Ningún archivo de más de 200 MB en estas carpetas.
+de Keine Datei über 200 MB in diesen Ordnern.
+
+pt Lixeira
+en Recycle Bin
+es Papelera
+de Papierkorb
+
+pt Mandar para a Lixeira?
+en Send to the Recycle Bin?
+es ¿Enviar a la Papelera?
+de In den Papierkorb verschieben?
+
+pt Não consegui excluir. O arquivo pode estar em uso.
+en Couldn't delete it. The file may be in use.
+es No pude borrarlo. El archivo puede estar en uso.
+de Löschen nicht möglich. Die Datei wird vielleicht verwendet.
+
+pt Última limpeza em {0:dd/MM HH:mm}: {1}. No total já foram {2}.
+en Last cleanup on {0:MMM d, HH:mm}: {1}. In total, {2} so far.
+es Última limpieza el {0:dd/MM HH:mm}: {1}. En total ya van {2}.
+de Letztes Aufräumen am {0:dd.MM. HH:mm}: {1}. Insgesamt bisher {2}.
+
+pt Livre agora: {0}. Cache em espera: {1}.
+en Free now: {0}. Standby cache: {1}.
+es Libre ahora: {0}. Caché en espera: {1}.
+de Jetzt frei: {0}. Standby-Cache: {1}.
+
+pt Cerca de {0} das quatro primeiras linhas. São apagados de vez, sem passar pela Lixeira.
+en About {0} from the first four lines. They are deleted for good, without going through the Recycle Bin.
+es Unos {0} de las cuatro primeras líneas. Se borran del todo, sin pasar por la Papelera.
+de Etwa {0} aus den ersten vier Zeilen. Sie werden endgültig gelöscht, ohne Papierkorb.
+
+pt {0} ({1}). Se não couber na Lixeira, o Windows pergunta antes de apagar de vez.
+en {0} ({1}). If it doesn't fit in the Recycle Bin, Windows asks before deleting it for good.
+es {0} ({1}). Si no cabe en la Papelera, Windows pregunta antes de borrarlo del todo.
+de {0} ({1}). Passt sie nicht in den Papierkorb, fragt Windows vor dem endgültigen Löschen.
+
+pt O jogo ignora o que não está na lista liberada por ele. As que ele libera estão na aba Jogos.
+en The game ignores whatever is not on its allowed list. The ones it allows are in the Games tab.
+es El juego ignora lo que no está en su lista permitida. Las que permite están en la pestaña Juegos.
+de Das Spiel ignoriert, was nicht auf seiner erlaubten Liste steht. Die erlaubten sind im Tab „Spiele“.
+
+pt Estes ajustes são no menu do próprio jogo. É daqui que vem o maior ganho de FPS.
+en These settings are in the game's own menu. This is where the biggest FPS gain comes from.
+es Estos ajustes están en el menú del propio juego. De aquí sale la mayor mejora de FPS.
+de Diese Einstellungen sind im Menü des Spiels selbst. Von hier kommt der größte FPS-Gewinn.
+
+pt Com o Free North aberto ou perto do relógio, nunca durante um jogo ou uma gravação. Para valer desde que o PC liga, ative Abrir junto com o Windows em Ajustes.
+en While Free North is open or next to the clock, never during a game or a recording. To have it from the moment the PC starts, turn on Open with Windows in Settings.
+es Con Free North abierto o junto al reloj, nunca durante un juego o una grabación. Para que funcione desde que enciende el PC, activa Abrir con Windows en Ajustes.
+de Solange Free North offen oder neben der Uhr ist, nie während eines Spiels oder einer Aufnahme. Damit es ab dem PC-Start läuft, aktiviere in den Einstellungen „Mit Windows starten“.
+
+pt De quanto em quanto tempo
+en How often
+es Cada cuánto tiempo
+de Wie oft
+
+pt 6 horas
+en 6 hours
+es 6 horas
+de 6 Stunden
+
+pt 1 dia
+en 1 day
+es 1 día
+de 1 Tag
+
+pt 1 semana
+en 1 week
+es 1 semana
+de 1 Woche
+
+pt Só com um jogo aberto. Pode diminuir engasgos em PC com pouca memória; não aumenta o FPS médio.
+en Only with a game open. It may reduce stutters on PCs with little memory; it does not raise average FPS.
+es Solo con un juego abierto. Puede reducir tirones en PC con poca memoria; no sube los FPS medios.
+de Nur bei geöffnetem Spiel. Kann Ruckler auf PCs mit wenig Speicher verringern; die durchschnittlichen FPS steigen nicht.
+
+pt Soltar quando sobrar menos de
+en Release when less than this is left
+es Soltar cuando quede menos de
+de Freigeben, wenn weniger übrig ist als
+
+pt Maiores que
+en Larger than
+es Mayores que
+de Größer als
+
+pt Nenhum arquivo maior que isso nessas pastas.
+en No file larger than that in these folders.
+es Ningún archivo más grande que eso en estas carpetas.
+de Keine größere Datei in diesen Ordnern.
+
+pt Automático ({0})
+en Automatic ({0})
+es Automático ({0})
+de Automatisch ({0})
+
+pt Cerca de {0} das linhas ligadas. São apagados de vez, sem passar pela Lixeira.
+en About {0} from the lines turned on. They are deleted for good, without going through the Recycle Bin.
+es Unos {0} de las líneas activadas. Se borran del todo, sin pasar por la Papelera.
+de Etwa {0} aus den aktivierten Zeilen. Sie werden endgültig gelöscht, ohne Papierkorb.
+
+pt Ver o recomendado
+en See recommendation
+es Ver lo recomendado
+de Empfehlung ansehen
+
+pt Seu PC
+en Your PC
+es Tu PC
+de Dein PC
+
+pt PC básico
+en Basic PC
+es PC básico
+de Einfacher PC
+
+pt PC intermediário
+en Mid-range PC
+es PC intermedio
+de Mittelklasse-PC
+
+pt PC forte
+en Powerful PC
+es PC potente
+de Starker PC
+
+pt Animações do app: ligadas
+en App animations: on
+es Animaciones de la app: activadas
+de App-Animationen: an
+
+pt Animações do app: desligadas
+en App animations: off
+es Animaciones de la app: desactivadas
+de App-Animationen: aus
+
+pt Soltar o cache da memória: ligado
+en Release the memory cache: on
+es Soltar la caché de memoria: activado
+de Speicher-Cache freigeben: an
+
+pt Soltar o cache da memória: desligado
+en Release the memory cache: off
+es Soltar la caché de memoria: desactivado
+de Speicher-Cache freigeben: aus
+
+pt Usar o recomendado para este PC?
+en Use the recommendation for this PC?
+es ¿Usar lo recomendado para este PC?
+de Empfehlung für diesen PC übernehmen?
+
+pt Você pode mudar cada um depois, na aba dele.
+en You can change each one later, in its own tab.
+es Puedes cambiar cada uno después, en su pestaña.
+de Du kannst jedes später in seinem Tab ändern.
+
+pt Usar
+en Use
+es Usar
+de Übernehmen
+
+pt Pronto: ajustes aplicados.
+en Done: settings applied.
+es Listo: ajustes aplicados.
+de Fertig: Einstellungen übernommen.
+
+pt {0} núcleos  ·  {1:0.0} GB de memória  ·  {2}  ·  monitor {3}p {4} Hz
+en {0} threads  ·  {1:0.0} GB of memory  ·  {2}  ·  {3}p {4} Hz monitor
+es {0} núcleos  ·  {1:0.0} GB de memoria  ·  {2}  ·  monitor {3}p {4} Hz
+de {0} Kerne  ·  {1:0.0} GB Speicher  ·  {2}  ·  {3}p-Monitor mit {4} Hz
+
+pt Roblox, ajustes de FastFlags: {0}
+en Roblox, FastFlag tweaks: {0}
+es Roblox, ajustes de FastFlags: {0}
+de Roblox, FastFlag-Anpassungen: {0}
+
+pt Gravador: {0}p, {1} fps, qualidade {2}
+en Recorder: {0}p, {1} fps, {2} quality
+es Grabador: {0}p, {1} fps, calidad {2}
+de Rekorder: {0}p, {1} fps, Qualität {2}
+
 # ---- Novidades (NOVIDADES.md) ----
+
+pt Nova aba Limpeza: apaga arquivos temporários, relatórios de erro e registros antigos, mostra os arquivos mais pesados e solta o cache da memória. A limpeza sozinha vem desligada.
+en New Cleanup tab: deletes temporary files, error reports and old logs, shows your largest files and releases the memory cache. Automatic cleanup comes turned off.
+es Nueva pestaña Limpieza: borra archivos temporales, informes de error y registros antiguos, muestra los archivos más pesados y libera la caché de memoria. La limpieza automática viene desactivada.
+de Neuer Tab „Aufräumen“: löscht temporäre Dateien, Fehlerberichte und alte Protokolle, zeigt die größten Dateien und gibt den Speicher-Cache frei. Das automatische Aufräumen ist anfangs ausgeschaltet.
+
+pt Roblox: ajustes de FastFlags para ganhar FPS, na aba Jogos, só com as que o próprio Roblox libera. Desligar devolve o que estava antes.
+en Roblox: FastFlag tweaks for more FPS, in the Games tab, using only the ones Roblox itself allows. Turning them off brings back what was there before.
+es Roblox: ajustes de FastFlags para ganar FPS, en la pestaña Juegos, solo con las que el propio Roblox permite. Al desactivarlos vuelve lo que había antes.
+de Roblox: FastFlag-Anpassungen für mehr FPS im Tab „Spiele“, nur mit denen, die Roblox selbst erlaubt. Beim Ausschalten ist alles wieder wie vorher.
+
+pt Seu PC: a aba Otimizar mostra o que o PC tem e sugere ajustes que combinam com ele. Nada muda sem você confirmar.
+en Your PC: the Optimize tab shows what the PC has and suggests settings that suit it. Nothing changes without your confirmation.
+es Tu PC: la pestaña Optimizar muestra lo que tiene el PC y sugiere ajustes que le convienen. Nada cambia sin que lo confirmes.
+de Dein PC: Der Tab „Optimieren“ zeigt, was der PC hat, und schlägt passende Einstellungen vor. Nichts ändert sich ohne deine Bestätigung.
+
+pt Limpeza do seu jeito: de quanto em quanto tempo, o que apagar, quando soltar o cache e o tamanho dos arquivos pesados.
+en Cleanup your way: how often, what to delete, when to release the cache and the size of large files.
+es Limpieza a tu manera: cada cuánto, qué borrar, cuándo soltar la caché y el tamaño de los archivos pesados.
+de Aufräumen nach deinem Geschmack: wie oft, was gelöscht wird, wann der Cache freigegeben wird und ab welcher Größe Dateien zählen.
+
+pt O Free North pesa muito menos na placa de vídeo, principalmente com o tema das estrelas e com a janela atrás de outra.
+en Free North is much lighter on the graphics card, especially with the starry theme and with the window behind another one.
+es Free North pesa mucho menos en la tarjeta gráfica, sobre todo con el tema de estrellas y con la ventana detrás de otra.
+de Free North belastet die Grafikkarte viel weniger, vor allem mit dem Sternen-Design und wenn das Fenster hinter einem anderen liegt.
+
+pt Corrigido: mudar a resolução da tela durante uma gravação deixava a imagem congelada.
+en Fixed: changing the screen resolution during a recording left the picture frozen.
+es Corregido: cambiar la resolución de la pantalla durante una grabación dejaba la imagen congelada.
+de Behoben: Ein Wechsel der Bildschirmauflösung während einer Aufnahme ließ das Bild einfrieren.
+
+pt Corrigido: excluir um vídeo num lugar sem Lixeira, como um pendrive, apagava de vez sem perguntar.
+en Fixed: deleting a video somewhere without a Recycle Bin, such as a USB stick, erased it for good without asking.
+es Corregido: borrar un vídeo en un sitio sin Papelera, como una memoria USB, lo eliminaba del todo sin preguntar.
+de Behoben: Beim Löschen eines Videos an einem Ort ohne Papierkorb, etwa einem USB-Stick, wurde es ohne Nachfrage endgültig gelöscht.
+
+pt Corrigido: depois de um erro de disco, o gravador demorava cerca de um minuto para desligar.
+en Fixed: after a disk error, the recorder took about a minute to turn off.
+es Corregido: tras un error de disco, el grabador tardaba cerca de un minuto en apagarse.
+de Behoben: Nach einem Datenträgerfehler brauchte der Rekorder etwa eine Minute zum Beenden.
+
+pt Corrigido: ao desligar o desbloqueio de FPS do Roblox, o limite de antes (144 ou 240) não voltava.
+en Fixed: when turning off the Roblox FPS unlock, the previous limit (144 or 240) did not come back.
+es Corregido: al desactivar el desbloqueo de FPS de Roblox, el límite anterior (144 o 240) no volvía.
+de Behoben: Beim Ausschalten der FPS-Freigabe für Roblox kam das vorherige Limit (144 oder 240) nicht zurück.
+
+pt Corrigido: a tela podia dizer "Gravando" quando o gravador não tinha conseguido começar.
+en Fixed: the screen could say "Recording" when the recorder had failed to start.
+es Corregido: la pantalla podía decir "Grabando" cuando el grabador no había logrado empezar.
+de Behoben: Auf dem Bildschirm konnte „Aufnahme“ stehen, obwohl der Rekorder nicht starten konnte.
+
+pt Corrigido: um vídeo com o arquivo estragado podia impedir a recuperação dos outros ou fechar o programa.
+en Fixed: a video with a damaged file could block the recovery of the others or close the program.
+es Corregido: un vídeo con el archivo dañado podía impedir la recuperación de los demás o cerrar el programa.
+de Behoben: Ein Video mit beschädigter Datei konnte die Wiederherstellung der anderen verhindern oder das Programm schließen.
+
+pt Corrigido: se a internet parasse no meio de uma atualização, o programa ficava preso na tela de abertura.
+en Fixed: if the internet stopped in the middle of an update, the program stayed stuck on the opening screen.
+es Corregido: si internet se cortaba en mitad de una actualización, el programa se quedaba atascado en la pantalla de inicio.
+de Behoben: Brach das Internet mitten in einem Update ab, blieb das Programm im Startbildschirm hängen.
+
+pt Corrigido: em notebooks com tela pequena ou escala alta, a janela passava da tela e escondia o fim do menu.
+en Fixed: on laptops with a small screen or high scaling, the window went past the screen and hid the end of the menu.
+es Corregido: en portátiles con pantalla pequeña o escala alta, la ventana se salía de la pantalla y escondía el final del menú.
+de Behoben: Auf Laptops mit kleinem Bildschirm oder hoher Skalierung ragte das Fenster über den Bildschirm hinaus und verdeckte das Ende des Menüs.
+
+pt Corrigido: em um Windows em espanhol ou alemão, o app não conseguia ler o sinal e o canal do Wi-Fi.
+en Fixed: on a Windows in Spanish or German, the app could not read the Wi-Fi signal and channel.
+es Corregido: en un Windows en español o alemán, la app no conseguía leer la señal y el canal del Wi-Fi.
+de Behoben: Auf einem spanischen oder deutschen Windows konnte die App Signal und Kanal des WLANs nicht auslesen.
 
 pt Motion blur novo, como o dos editores profissionais: um rastro liso no rumo de cada movimento, sem travar o vídeo e sem perder quadros. Mira, placar e teclas continuam nítidos.
 en New motion blur, like the one in professional editors: a smooth trail in the direction of each movement, with no stutter and no dropped frames. Crosshair, HUD and keys stay sharp.

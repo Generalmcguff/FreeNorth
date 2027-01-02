@@ -17,6 +17,7 @@ public sealed class PaginaFocusAnalises : Pagina
     private readonly Grafico grafico = new() { Height = 150 };
     private readonly StackPanel anteriores = new();
     private EstadoFoco estado;
+    private SessaoFoco? ultima;      // lida do disco só quando a aba abre ou o Focus muda, não a cada segundo
 
     public PaginaFocusAnalises(MainWindow janela) : base(janela, T("Análises"), T("Quanto o Focus liberou de FPS enquanto você joga."))
     {
@@ -51,6 +52,7 @@ public sealed class PaginaFocusAnalises : Pagina
         estado = Motor.Foco;
         anteriores.Children.Clear();
         var lista = HistoricoFoco.Ler().Take(10).ToList();
+        ultima = lista.FirstOrDefault();
         if (lista.Count == 0) anteriores.Children.Add(Ui.Suave(T("Nenhuma ainda."), 13));
         foreach (var s in lista)
         {
@@ -69,7 +71,7 @@ public sealed class PaginaFocusAnalises : Pagina
 
     private void Mostrar()
     {
-        var s = Motor.FocoAtual ?? HistoricoFoco.Ler().FirstOrDefault();
+        var s = Motor.FocoAtual ?? ultima;
         agora.Text = Motor.Foco switch
         {
             EstadoFoco.Ativo => F($"Focus ligado agora no {s?.Jogo}."),

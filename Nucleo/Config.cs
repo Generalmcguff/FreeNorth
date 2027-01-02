@@ -68,6 +68,17 @@ public sealed class Config
     public int RobloxLimite { get; set; } = 9999;        // 9999 = sem limite
     public bool RobloxMexido { get; set; }               // há algo nosso nos arquivos do Roblox para desfazer
     public int? RobloxLimiteAntes { get; set; }
+    public List<string> RobloxAjustes { get; set; } = new();     // ids em Roblox.Ajustes
+    public Dictionary<string, string?> RobloxAntes { get; set; } = new();     // as FastFlags como estavam antes
+    public bool LimparSozinho { get; set; }                   // a aba Limpeza: desligado até a pessoa ligar
+    public bool SoltarCache { get; set; }                     // solta o cache da memória quando ela acaba num jogo
+    public DateTime? FaxinaUltima { get; set; }
+    public long FaxinaUltimaBytes { get; set; }
+    public long FaxinaTotal { get; set; }
+    public int LimparACadaHoras { get; set; } = 6;
+    public List<string> NaoLimpar { get; set; } = new();       // tipos de sobra que a pessoa desligou
+    public int SoltarAbaixoMb { get; set; }                    // 0 = de acordo com a memória do PC
+    public int PesadoMinimoMb { get; set; } = 200;
     public string RoteadorEscolhido { get; set; } = "";       // desenho escolhido à mão na aba Rede
     public string RoteadorEscolhidoEm { get; set; } = "";     // MAC do roteador para o qual a escolha vale
     public string RoteadorUltimo { get; set; } = "";          // MAC do último roteador visto
@@ -140,7 +151,8 @@ public sealed class Config
                 File.Move(temporario, caminho, true);
             }
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        // InvalidOperation: uma lista foi mudada por outra linha no meio da gravação; a próxima salva tudo
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException)
         {
             Registro.Anotar($"Gravar {nome}: {e.Message}");
         }

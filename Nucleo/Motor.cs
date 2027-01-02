@@ -202,9 +202,12 @@ public sealed partial class Motor : IDisposable
     public Motor(Config config) => this.config = config;
 
     // O jogo aberto é a janela que está na frente agora?
+    // Sem a trava: a barrinha pergunta duas vezes por segundo e não pode esperar um congelamento acabar.
+    // (Pids é sempre trocado por uma lista nova, nunca alterado.)
     public bool JogoNaFrente()
     {
-        lock (trava) return ativa is not null && ativa.Pids.Contains(Janelas.PidEmFoco());
+        var partida = Volatile.Read(ref ativa);
+        return partida is not null && partida.Pids.Contains(Janelas.PidEmFoco());
     }
 
     private void MedirFps()
@@ -451,10 +454,10 @@ public sealed partial class Motor : IDisposable
         partida.Aplicado = true;
     }
 
-    public List<Proc> Alvos()
-    {
-        lock (trava) return Protecao.Candidatos(Ultimo.Processos, config, ativa?.Pids ?? new HashSet<int>());
-    }
+    public List<Proc> Alvos() => Protecao.Candidatos(Ultimo.Processos, config, Volatile.Read(ref ativa)?.Pids ?? new HashSet<int>());
+
+    // Congelar leva alguns segundos: quem pede pela tela não pode ficar esperando na linha dela.
+    public Task<int> CongelarAgoraAsync() => Task.Run(CongelarAgora);
 
     public int CongelarAgora()
     {

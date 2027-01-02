@@ -3,6 +3,22 @@
 <!-- Antes de publicar uma versao, escreva aqui o que mudou: "## 1.3.0 - data" e uma linha com "- " para cada item.
      O programa mostra este texto depois de atualizar, e o GitHub usa como descricao da versao. -->
 
+## 1.12.0 - 01/01/2027
+- Nova aba Limpeza: apaga arquivos temporários, relatórios de erro e registros antigos, mostra os arquivos mais pesados e solta o cache da memória. A limpeza sozinha vem desligada.
+- Roblox: ajustes de FastFlags para ganhar FPS, na aba Jogos, só com as que o próprio Roblox libera. Desligar devolve o que estava antes.
+- Seu PC: a aba Otimizar mostra o que o PC tem e sugere ajustes que combinam com ele. Nada muda sem você confirmar.
+- Limpeza do seu jeito: de quanto em quanto tempo, o que apagar, quando soltar o cache e o tamanho dos arquivos pesados.
+- O Free North pesa muito menos na placa de vídeo, principalmente com o tema das estrelas e com a janela atrás de outra.
+- Corrigido: mudar a resolução da tela durante uma gravação deixava a imagem congelada.
+- Corrigido: excluir um vídeo num lugar sem Lixeira, como um pendrive, apagava de vez sem perguntar.
+- Corrigido: depois de um erro de disco, o gravador demorava cerca de um minuto para desligar.
+- Corrigido: ao desligar o desbloqueio de FPS do Roblox, o limite de antes (144 ou 240) não voltava.
+- Corrigido: a tela podia dizer "Gravando" quando o gravador não tinha conseguido começar.
+- Corrigido: um vídeo com o arquivo estragado podia impedir a recuperação dos outros ou fechar o programa.
+- Corrigido: se a internet parasse no meio de uma atualização, o programa ficava preso na tela de abertura.
+- Corrigido: em notebooks com tela pequena ou escala alta, a janela passava da tela e escondia o fim do menu.
+- Corrigido: em um Windows em espanhol ou alemão, o app não conseguia ler o sinal e o canal do Wi-Fi.
+
 ## 1.11.0 - 01/01/2027
 - Motion blur novo, como o dos editores profissionais: um rastro liso no rumo de cada movimento, sem travar o vídeo e sem perder quadros. Mira, placar e teclas continuam nítidos.
 - O motion blur agora é um botão de ligar e uma barra de intensidade, em porcentagem.

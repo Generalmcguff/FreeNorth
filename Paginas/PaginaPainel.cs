@@ -89,7 +89,7 @@ public sealed class PaginaPainel : Pagina
         Janela.Confirmar(T("Congelar apps agora?"),
             F($"Vão parar: {exemplos}.\n\nSão {alvos.Count} processos. Eles voltam como estavam quando você clicar em Desfazer.\nAtalho de emergência: Ctrl+Alt+F11."),
             T("Congelar"),
-            () => Janela.Avisar(F($"{Motor.CongelarAgora()} processos congelados")));
+            async () => Janela.Avisar(F($"{await Motor.CongelarAgoraAsync()} processos congelados")));
     }
 
     public override async void AoMostrar()
